@@ -42,8 +42,9 @@ export default async function () {
   await t.click('#home-who'); await t.sleep(300);
   t.check('“Kim öğreniyor?” penceresi, tek profil “Ben”', /Kim öğreniyor/.test(await t.text('.sheet') || '') && (await t.eval(`document.querySelectorAll('.people-list li').length`)) === 1);
   await t.type('#people-new', 'Ayşe'); await t.click('#people-add'); await t.sleep(2500);
-  // a new profile starts with the welcome steps (no name step: the name was just given)
-  t.check('yeni profil hoş geldin adımlarıyla açılır (ad adımı yok)', (await t.eval('location.hash')) === '#/hosgeldin' && (await t.eval(`document.querySelectorAll('.wl-dots span').length`)) === 4);
+  // a new profile starts with the welcome steps; no name step (the name was just given): hello, language, Home Screen
+  // (the test browser presents itself as an iPhone), key, done = 5
+  t.check('yeni profil hoş geldin adımlarıyla açılır (ad adımı yok)', (await t.eval('location.hash')) === '#/hosgeldin' && (await t.eval(`document.querySelectorAll('.wl-dots span').length`)) === 5, `${await t.eval('location.hash')} · ${await t.eval(`document.querySelectorAll('.wl-dots span').length`)}`);
   await t.click('#wl-skip'); await t.sleep(700);
   t.check('yeni profil açıldı ve boş', /Ayşe/.test(await t.text('#home-who') || '') && /koleksiyonun boş/.test(await t.text('#home-hero') || ''));
   t.check('yeni profilin ayrı veritabanı var', await t.eval(`indexedDB.databases ? indexedDB.databases().then(l=>l.some(d=>/^linguakart2-p/.test(d.name))) : true`));
