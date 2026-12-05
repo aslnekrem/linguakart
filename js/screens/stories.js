@@ -6,7 +6,7 @@ import { LANGS, LEVELS, parseStory, storyToExternal, displayWord, extractJson } 
 import { storyPrompt, topicsFor, STORY_LENGTHS, storySize, GENRES, pickGenre, PAGE_WORDS } from '../prompts.js';
 import { illustrate, pictureChapters, imageKey, FEW } from '../pictures.js';
 import * as ai from '../ai.js';
-import { sendBox, pasteBox } from '../bridge.js';
+import { openKeyGuide } from './keyguide.js';
 import { aiErrorToast } from '../quickadd.js';
 import { focus } from '../profiles.js';
 import { builtinBook, BUILTIN_BOOK_ID } from '../migrate.js';
@@ -90,10 +90,9 @@ function handleStoryText(text, chosenWords, chosenIds = []) {
   }
 }
 
-/** Paste + file controls used by both "new story" and "add book". */
-function pasteControls(getWords = () => [], getIds = () => []) {
-  return pasteBox('story', t => handleStoryText(t, getWords(), getIds()), { fileAccept: '.json,.txt,application/json', maxBytes: 25_000_000 }).el;
-}
+// tests: a ready story file goes through the same preview, with the words chosen on the screen
+let lastPrompt = '', lastWords = [], lastIds = [];
+export const _test = { storyText: text => handleStoryText(text, lastWords, lastIds), get prompt() { return lastPrompt; } };
 
 /** Connected AI: save the new story at once and open it (no extra step). */
 /** notes: things the person should still see after saving (only one toast is shown at a time). */
@@ -158,12 +157,12 @@ export async function renderLibrary(ctx) {
       } },
     ] }));
   });
+  lastWords = []; lastIds = [];
   return h('section.screen.stories',
     header('Hikâyeler', { right: selectBtn }),
     lastBook ? h('a.banner#stories-continue', { href: '#/oku/' + lastBook.id }, h('div', h('strong', 'Kaldığın yerden devam et'), h('p', lastBook.title)), icon('chevron')) : null,
-    h('div.tiles.two',
-      h('a.tile#stories-new', { href: '#/hikaye-yeni' }, icon('star'), h('span', 'Yeni hikâye'), h('small', 'Kelimelerimden, karışık, rastgele')),
-      h('button.tile#stories-import', { type: 'button', onclick: () => sheet(() => h('div', h('p', `Bir ${L.name} hikâye veya resimli kitap dosyası (.json) seç ya da yapay zekânın verdiği kod bloğunu yapıştır.`), pasteControls()), { title: 'Kitap ekle' }) }, icon('file'), h('span', 'Kitap ekle'), h('small', 'Dosya veya yapıştır'))),
+    h('div.tiles.one',
+      h('a.tile#stories-new', { href: '#/hikaye-yeni' }, icon('star'), h('span', 'Yeni hikâye'), h('small', 'Kelimelerimden, karışık, rastgele'))),
     h('div.section-head', h('h2', 'Kitaplığım'), h('small.muted', `${books.length} kitap`)),
     libBox, bar,
     state.lang === 'en' && await db.getMeta('builtinHidden') ? h('button.link', { type: 'button', onclick: async () => { await db.setMeta('builtinHidden', false); ctx.rerender(); } }, 'Örnek kitabı (The Little Bookshop) geri getir') : null);
@@ -275,7 +274,7 @@ export function renderCreate(ctx) {
     if (draft.genre === 'Sürpriz' && !draft.rolledGenre) draft.rolledGenre = pickGenre('Sürpriz');
     const genre = draft.genre === 'Sürpriz' ? draft.rolledGenre : draft.genre;
     const opts = { level: draft.level, length: draft.length, words: picked, topic: draft.topic, genre };
-    const prompt = storyPrompt(state.lang, opts);
+    lastPrompt = storyPrompt(state.lang, opts); lastWords = picked; lastIds = ids;
     const chip = (label, on, onclick) => h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), onclick }, label);
     const progress = h('p.hint#story-progress', { 'aria-live': 'polite' });
     const canWrite = draft.mode === 'random' || picked.length > 0;
@@ -285,7 +284,8 @@ export function renderCreate(ctx) {
 
     // one button: write -> (pictures) -> save and open. While pictures load it becomes "Resimleri bekleme":
     // the story is then saved with the pictures made so far.
-    const autoBtn = h('button.btn.primary.big#story-auto', { type: 'button', disabled: !canWrite, onclick: async () => {
+    const autoBtn = h('button.btn.primary.big#story-auto', { type: 'button', disabled: ai.hasKey() && !canWrite, onclick: async () => {
+      if (!ai.hasKey()) { openKeyGuide({ back: 'hikaye-yeni' }); return; }
       if (pictures) { pictures.abort('cancel'); return; }
       if (running) { running.abort('cancel'); return; }
       running = new AbortController(); autoBtn.replaceChildren('Durdur'); autoBtn.classList.add('busy');
@@ -302,7 +302,7 @@ export function renderCreate(ctx) {
             const p = parseStory(text, state.lang);
             try { p.characters = String(extractJson(text).characters || '').slice(0, 300); } catch (_) {}
             return p;
-          }, { signal: running.signal, onRetry });
+          }, { signal: running.signal, onRetry, onWait: s => { progress.textContent = `Yapay zekâ şu an yoğun; ${s} saniye bekleyip yeniden deniyor…`; } });
         }
         if (wantPictures) {
           pictures = new AbortController(); autoBtn.replaceChildren('Resimleri bekleme');
@@ -320,8 +320,8 @@ export function renderCreate(ctx) {
       catch (e) { progress.textContent = ''; aiErrorToast(e); }
       finally { running = null; pictures = null; autoBtn.classList.remove('busy'); autoBtn.replaceChildren(icon('spark'), 'Hikâyeyi yaz'); }
     } }, icon('spark'), 'Hikâyeyi yaz');
+    if (!ai.hasKey()) autoBtn.replaceChildren(icon('spark'), 'Yapay zekâyı bağla (ücretsiz)');
 
-    const bridge = () => { const send = sendBox('story'); send.update(prompt); return h('div.col', send.el, h('h3.step-sub', 'Cevabı yapıştır'), pasteControls(() => picked, () => ids)); };
     const row = (id, label, value, onclick) => h('button.opt-row', { type: 'button', id, onclick }, h('span.opt-label', label), h('span.opt-value', value), icon('chevron'));
     const set = (k, v) => { draft[k] = v; draw(); };
     fill(box,
@@ -353,9 +353,8 @@ export function renderCreate(ctx) {
       h('p.hint#story-length-hint', `${len.chapters} bölüm · ${size.words} · ${size.minutes} dakikalık okuma${pictureCount ? ` · ${pictureCount} resim` : ''}`),
       ai.hasKey()
         ? [autoBtn, progress, h('p.hint.center', `${ai.provider().short} yazar; hikâye hazır olunca kendiliğinden açılır.`)]
-        : [h('a.promo#story-ai-hint', { href: '#/ai' }, icon('spark'), h('span', h('strong', 'Tek dokunuşla yazsın'), h('small', 'Bir yapay zekâyı bağla (Gemini ile ücretsiz); hikâyeyi kendisi yazar ve açar.')), icon('chevron')),
-          h('div.step', h('h2.step-title', 'Bağlamadan yaz'),
-            h('p.hint', 'Talimat kopyalanır; ChatGPT, Claude veya Gemini sohbetine yapıştırırsın, gelen cevabı buraya yapıştırırsın.'), bridge())]);
+        : [autoBtn,
+          h('p.hint.center#story-ai-hint', 'Hikâyeyi yapay zekâ yazar. Bir kez bağlaman yeter: ücretsiz, 2 dakika.')]);
   }
   draw();
   return h('section.screen.story-new', header('Yeni hikâye', { backTo: '#/hikayeler', sub: `${L.name} hikâye` }), box);

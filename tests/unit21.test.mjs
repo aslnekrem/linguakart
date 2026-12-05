@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkTyped, clozeOf, findForm, normalizeAnswer, editDistance } from '../js/quizlogic.js';
 import { answerText, classify } from '../js/ai.js';
-import { storyPrompt, chatgptUrl, pickGenre, GENRES } from '../js/prompts.js';
+import { storyPrompt, pickGenre, GENRES } from '../js/prompts.js';
 
 test('typed answers: exact, article, umlaut spelling, small typo, wrong article', () => {
   const de = { lang: 'de', word: 'Straße', grammar: { article: 'die' } };
@@ -46,11 +46,10 @@ test('Gemini answers: text, thoughts skipped, cut-off and blocked answers reject
   assert.equal(classify(503, {}).code, 'server');
 });
 
-test('story prompt carries level guide, genre and words; ChatGPT link', () => {
+test('story prompt carries level guide, genre and words', () => {
   const p = storyPrompt('de', { level: 'A1', length: 'short', words: ['der See'], topic: 'Urlaub', genre: 'Gizem' });
   assert.match(p, /A1 seviyesinde/); assert.match(p, /Tür: Gizem/); assert.match(p, /der See/); assert.match(p, /en fazla 8 kelime/);
-  assert.match(chatgptUrl('merhaba dünya'), /^https:\/\/chatgpt\.com\/\?q=merhaba%20d%C3%BCnya$/);
-  assert.equal(chatgptUrl('x'.repeat(8000)), 'https://chatgpt.com/');
+  assert.match(p, /Dil kusursuz olsun/);
   for (let i = 0; i < 30; i++) { const g = pickGenre('Sürpriz'); assert.ok(GENRES.includes(g) && g !== 'Sürpriz'); }
 });
 
@@ -63,9 +62,9 @@ test('2.2: key type detection and model choice per service', async () => {
   assert.equal(detectProvider('sk-proj-abcdefghijkl'), 'openai');
   assert.equal(detectProvider('merhaba'), null);
   assert.deepEqual(pickGemini(['models/gemini-3.8-flash', 'models/gemini-3.6-flash', 'models/gemini-3.5-flash-lite', 'models/gemini-3.8-pro', 'models/gemini-3.9-flash-preview-06', 'models/gemini-flash-latest']).slice(0, 3),
-    ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash']);
+    ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']); // 2.16: the better Flash first
   assert.deepEqual(pickGemini(['gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest']),
-    ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']);
+    ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest']);
   assert.equal(pickClaude(['claude-opus-5-5', 'claude-haiku-5-5', 'claude-haiku-4-5'])[0], 'claude-haiku-5-5');
   assert.equal(pickOpenAI(['gpt-5', 'gpt-5-mini', 'gpt-5.1-mini', 'gpt-4o-mini'])[0], 'gpt-5.1-mini');
   assert.equal(cl(400, { error: { message: 'Your credit balance is too low to access the Anthropic API.' } }, 'claude').code, 'billing');

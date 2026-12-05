@@ -96,7 +96,10 @@ test('prompts list every word on its own line and ask for one code block', () =>
   assert.match(p, /1\. look forward to\n2\. resilient/); assert.match(p, /```json/); assert.match(p, /"language":"en"/);
   assert.doesNotMatch(p, /Artikel|der See/, 'no German rules in an English prompt');
   assert.match(cardPrompt('de', ['der See']), /ARTİKELSİZ/);
-  assert.ok(p.length < 2500, 'prompt stays short: ' + p.length);
+  assert.ok(p.length < 4500, 'prompt stays reasonably short: ' + p.length);
+  assert.match(p, /EN AZ 3 anlam/); assert.match(p, /her anlam en az bir cümlede/); // 2.16: several meanings, examples across them
+  const ctx = cardPrompt('de', ['überging'], { context: { 'überging': 'Er  überging die Frage.' } });
+  assert.match(ctx, /1\. überging\n   \(bu cümlede geçti: "Er überging die Frage\."\)/); assert.match(ctx, /sözlük biçimi/);
   assert.match(storyPrompt('de', { level: 'A2', words: ['der Bahnhof'] }), /der Bahnhof/);
 });
 

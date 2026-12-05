@@ -1,5 +1,5 @@
-// Kelime ekle. Connected AI: type words, press "Ekle", cards are added directly (undo available).
-// Without a connection: words -> instruction to any AI chat -> paste the answer -> preview -> save.
+// Kelime ekle: type words, press "Ekle"; the connected AI prepares the cards and they are added (undo available).
+// Without a connection the same button opens the free key guide; the typed words wait in the box (draft).
 import { h, icon, toast, sheet } from '../ui.js';
 import { state, importCards, createList, removePending } from '../state.js';
 import { header, switchLang, go } from '../main.js';
@@ -8,7 +8,7 @@ import { parseWordInput, looksLikeSentence, MAX_ENTRIES } from '../input.js';
 import { cardPrompt } from '../prompts.js';
 import * as ai from '../ai.js';
 import { autoAddWords, resultSheet, aiErrorToast, queueForTomorrow } from '../quickadd.js';
-import { sendBox, pasteBox } from '../bridge.js';
+import { openKeyGuide } from './keyguide.js';
 import { cardView } from '../cardview.js';
 import { pkey, focus } from '../profiles.js';
 
@@ -16,10 +16,12 @@ const draftKey = () => pkey('lk2.addDraft.' + state.lang);
 const readDraft = () => { try { return localStorage.getItem(draftKey()) || ''; } catch (_) { return ''; } };
 const writeDraft = v => { try { v ? localStorage.setItem(draftKey(), v) : localStorage.removeItem(draftKey()); } catch (_) {} };
 const PLACEHOLDER = { en: 'look forward to\nresilient\nrun out of', de: 'auf jeden Fall\nder See\nsich freuen' };
+// tests: the instruction the AI would get for the words in the box, those words, and how the box is emptied after saving
+let lastPrompt = '', boxWords = [], clearBox = () => {};
 
 export function render(ctx) {
   const L = LANGS[state.lang], auto = ai.hasKey(), prov = ai.provider();
-  const ta = h('textarea.input.word-input#add-words', { rows: auto ? 4 : 5, placeholder: PLACEHOLDER[state.lang], 'aria-label': 'Kelimeler', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'enter' });
+  const ta = h('textarea.input.word-input#add-words', { rows: 4, placeholder: PLACEHOLDER[state.lang], 'aria-label': 'Kelimeler', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'enter' });
   ta.value = readDraft();
   const addLines = words => {
     const have = new Set(parseWordInput(ta.value, state.lang).entries.map(w => w.toLocaleLowerCase()));
@@ -36,6 +38,7 @@ export function render(ctx) {
   const progress = h('p.hint#add-progress', { 'aria-live': 'polite' });
   let running = null;
   const autoBtn = h('button.btn.primary.big.full#add-auto', { type: 'button', onclick: async () => {
+    if (!ai.hasKey()) { openKeyGuide({ back: 'ekle' }); return; }
     if (running) { running.abort('cancel'); return; }
     if (!freshWords.length) { ta.focus(); return; }
     running = new AbortController();
@@ -43,7 +46,7 @@ export function render(ctx) {
     const words = [...freshWords];
     try {
       const onProgress = (i, n, phase, secs) => { progress.textContent = phase === 'wait' ? `Yapay zekâ şu an yoğun; ${secs} saniye bekleyip devam ediyor… (${Math.min(words.length, i * ai.CHUNK)}/${words.length})` : i < n ? `Hazırlanıyor… ${Math.min(words.length, i * ai.CHUNK)}/${words.length}` : 'Kaydediliyor…'; };
-      if (ai.reviewFirst()) { const text = await ai.prepareCards(state.lang, words, { signal: running.signal, onProgress }); progress.textContent = ''; openPreview(text); }
+      if (ai.reviewFirst()) { const text = await ai.prepareCards(state.lang, words, { signal: running.signal, onProgress }); progress.textContent = ''; openPreview(text, words, () => { ta.value = ''; update(); }); }
       else {
         const r = await autoAddWords(words, { signal: running.signal, onProgress });
         progress.textContent = '';
@@ -63,7 +66,11 @@ export function render(ctx) {
     }
     finally { running = null; autoBtn.classList.remove('busy'); drawAutoBtn(); }
   } });
-  const drawAutoBtn = () => { if (!running) { autoBtn.replaceChildren(icon('plus'), freshWords.length > 1 ? `${freshWords.length} kelimeyi ekle` : 'Ekle'); autoBtn.disabled = !freshWords.length; } };
+  const drawAutoBtn = () => {
+    if (running) return;
+    if (!auto) { autoBtn.replaceChildren(icon('spark'), 'Yapay zekâyı bağla (ücretsiz)'); autoBtn.disabled = false; return; }
+    autoBtn.replaceChildren(icon('plus'), freshWords.length > 1 ? `${freshWords.length} kelimeyi ekle` : 'Ekle'); autoBtn.disabled = !freshWords.length;
+  };
   const recent = h('div#add-recent');
   function drawRecent() {
     const last = [...state.cards].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
@@ -71,14 +78,6 @@ export function render(ctx) {
       h('div.card-list.compact', last.map(c => h('a.word-row', { href: '#/kelime/' + c.id },
         h('div.wr-main', h('span.wr-word', displayWord(c)), h('span.wr-tr', c.meanings.find(m => m.tr)?.tr || '')), c.level ? h('span.chip', c.level) : null)))] : []));
   }
-
-  // ----- copy-paste bridge (any AI chat) -----
-  const send = sendBox('add');
-  const paste = pasteBox('add', text => openPreview(text));
-  const stepNo = n => h('span.step-no', String(n));
-  const sendStep = h('div.step#add-step2', { hidden: true }, h('h2.step-title', stepNo(2), 'Yapay zekâya gönder'), send.el);
-  const pasteNo = stepNo(3);
-  const pasteStep = h('div.step#add-step3', h('h2.step-title', pasteNo, 'Cevabı yapıştır'), paste.el);
 
   function update() {
     writeDraft(ta.value);
@@ -95,49 +94,43 @@ export function render(ctx) {
     const known = entries.length - freshWords.length;
     info.textContent = !entries.length ? `Her satıra bir kelime veya ifade. Virgülle de ayırabilirsin (en fazla ${MAX_ENTRIES}).`
       : [`${entries.length} kelime`, known ? `${known} tanesi zaten var` : '', overflow ? `${overflow} tanesi sınırı aştı` : '', entries.some(looksLikeSentence) ? 'sarı olanlar cümle gibi' : ''].filter(Boolean).join(' · ');
-    sendStep.hidden = !freshWords.length;
-    pasteNo.textContent = sendStep.hidden ? '2' : '3';
-    send.update(freshWords.length ? cardPrompt(state.lang, freshWords, { focus: focus() }) : '');
+    lastPrompt = freshWords.length ? cardPrompt(state.lang, freshWords, { focus: focus() }) : ''; boxWords = entries;
     drawAutoBtn();
   }
   ta.addEventListener('input', update);
   ta.addEventListener('keydown', e => { if (auto && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); autoBtn.click(); } });
 
-  function openPreview(text) {
-    let parsed;
-    try { parsed = parseCardPack(text, state.lang, state.byKey); }
-    catch (e) {
-      if (e.wrongLang) {
-        sheet(close => h('div', h('p', e.message), h('div.row-end',
-          h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
-          h('button.btn.primary', { type: 'button', onclick: async () => { close(); await switchLang(e.wrongLang); setTimeout(() => go('#/ekle'), 0); toast(`${LANGS[e.wrongLang].name}ya geçildi. Cevabı yeniden yapıştır.`, 'info', 4000); } },
-            `${LANGS[e.wrongLang].name}ya geç`))), { title: 'Farklı dil' });
-      } else toast(e.message, 'error');
-      return;
-    }
-    const asked = parseWordInput(ta.value, state.lang).entries;
-    previewSheet(parsed, asked, () => { ta.value = ''; paste.clear(); update(); });
-  }
+  clearBox = () => { ta.value = ''; update(); };
   update(); drawRecent();
   const pendingLink = state.pending.length && !ctx.query.hazirla
     ? h('a.link.small#add-pending', { href: '#/ekle?hazirla=1' }, `Hikâyelerden bekleyen ${state.pending.length} kelimeyi ekle`) : null;
   const head = header('Kelime ekle', { backTo: '#/kartlar', sub: `${L.name} koleksiyonuna` });
 
-  if (auto) {
-    return h('section.screen.add.add-auto',
-      head,
-      h('div.step.add-box#add-step1', ta, chips, info, pendingLink, autoBtn, progress,
-        h('p.hint.center', `Anlam, kullanım sıklığı, 5 örnek cümle ve çevirileri ${prov.short} hazırlar.`)),
-      h('details.more#add-manual', h('summary', 'Dosyadan ekle'), pasteStep),
-      recent);
-  }
-  return h('section.screen.add',
+  return h(auto ? 'section.screen.add.add-auto' : 'section.screen.add',
     head,
-    h('a.promo#add-ai-hint', { href: '#/ai' }, icon('spark'),
-      h('span', h('strong', 'Daha kolayı: yaz ve ekle'), h('small', 'Bir yapay zekâyı bağla; kartlar kendiliğinden hazırlanıp eklensin. Gemini ile ücretsiz.')), icon('chevron')),
-    h('div.step#add-step1', h('h2.step-title', stepNo(1), 'Kelimeleri yaz'), ta, info, chips, pendingLink),
-    sendStep, pasteStep);
+    h('div.step.add-box#add-step1', ta, chips, info, pendingLink, autoBtn, progress,
+      h('p.hint.center#add-hint', auto ? `Anlamları, kullanım sıklığı, 5 örnek cümle ve çevirileri ${prov.short} hazırlar.`
+        : 'Kartları yapay zekâ hazırlar. Bir kez bağlaman yeter: ücretsiz, 2 dakika. Yazdığın kelimeler burada bekler.')),
+    recent);
 }
+
+/** The prepared cards before saving ("Eklemeden önce göster"). asked = the words that were sent. */
+function openPreview(text, asked = [], onSaved = () => {}) {
+  let parsed;
+  try { parsed = parseCardPack(text, state.lang, state.byKey); }
+  catch (e) {
+    if (e.wrongLang) {
+      sheet(close => h('div', h('p', e.message), h('div.row-end',
+        h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
+        h('button.btn.primary', { type: 'button', onclick: async () => { close(); await switchLang(e.wrongLang); setTimeout(() => go('#/ekle'), 0); toast(`${LANGS[e.wrongLang].name}ya geçildi. Yeniden dene.`, 'info', 4000); } },
+          `${LANGS[e.wrongLang].name}ya geç`))), { title: 'Farklı dil' });
+    } else toast(e.message, 'error');
+    return;
+  }
+  previewSheet(parsed, asked, onSaved);
+}
+/** Tests: the preview for a ready card pack, and the instruction for the words in the box. */
+export const _test = { preview: text => openPreview(text, boxWords, clearBox), get prompt() { return lastPrompt; } };
 
 function previewSheet(parsed, asked, onSaved) {
   const items = parsed.items;
@@ -174,7 +167,7 @@ function previewSheet(parsed, asked, onSaved) {
     });
     return h('div.preview',
       h('div.stat-row', stat(items.length, 'Toplam'), stat(n('new'), 'Yeni'), stat(n('existing'), 'Zaten var'), stat(n('invalid'), 'Hatalı', n('invalid') ? 'bad' : '')),
-      missing.length ? h('p.warn#pv-missing', `Yapay zekâ bu kelimeler için kart vermemiş: ${missing.join(', ')}. Talimatı yeniden gönderebilirsin.`) : null,
+      missing.length ? h('p.warn#pv-missing', `Yapay zekâ bu kelimeler için kart vermemiş: ${missing.join(', ')}. Yeniden deneyebilirsin.`) : null,
       h('ul.pv-items', items.map((it, i) => {
         const c = it.card || it.draft;
         const badge = { new: ['Yeni', 'ok'], existing: ['Zaten var', 'soft'], invalid: ['Hatalı', 'bad'] }[it.status];

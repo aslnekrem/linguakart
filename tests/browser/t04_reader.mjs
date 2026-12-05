@@ -96,7 +96,6 @@ export default async function () {
   // German illustrated book
   const t = await start('reader_de');
   await t.open('#/hikayeler', { lang: 'de' });
-  await t.click('#stories-import');
   await t.paste('#story-json', germanBook());
   t.check('DE: resimli kitap önizlemesi', !!(await t.waitFor(`document.querySelector('#story-save')`, 4000)));
   await t.click('#story-save');

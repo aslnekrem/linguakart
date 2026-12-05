@@ -57,10 +57,10 @@ export default async function () {
   t.check('Ayarlar: odak varsayılanı “İkisi de”', /İkisi de/.test(await t.text('#set-focus .on') || ''));
   await t.click('#set-focus button:nth-child(2)'); await t.sleep(300);
   await t.go('#/ekle'); await t.type('#add-words', 'die Besprechung'); await t.sleep(200);
-  t.check('iş odağında örnek cümleler iş hayatından istenir', /iş hayatından/.test(await t.eval(`document.querySelector('#add-prompt').textContent`)));
+  t.check('iş odağında örnek cümleler iş hayatından istenir', /iş hayatından/.test(await t.addPrompt()));
   await t.type('#add-words', '');
   await t.go('#/hikaye-yeni', 600);
-  t.check('iş odağında hikâye türü “İş hayatı”', /İş hayatı/.test(await t.text('#story-genre .opt-value') || '') && /iş yerinde geçsin/.test(await t.eval(`document.querySelector('#story-prompt').textContent`)));
+  t.check('iş odağında hikâye türü “İş hayatı”', /İş hayatı/.test(await t.text('#story-genre .opt-value') || '') && /iş yerinde geçsin/.test(await t.storyPrompt()));
   // back to the first profile: its data and language are untouched
   await t.go('#/kartlar', 500); await t.click('#home-who'); await t.sleep(300);
   await t.click('.people-list li:first-child .people-pick'); await t.sleep(2500);

@@ -375,7 +375,8 @@ export async function render(ctx) {
             const btn = e.currentTarget; btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Kart hazırlanıyor…';
             const word = hit?.lemma && hit.lemma.includes(' ') ? hit.lemma : (hit?.display || surface);
             try {
-              const r = await autoAddWords([word]);
+              // the sentence goes along: the card must contain the meaning the word has HERE
+              const r = await autoAddWords([word], { context: { [word]: sentenceAt(paragraph, spanOffset(span)) } });
               if (r.saved.length) { toast(`Kart eklendi: ${displayWord(r.saved[0])}`); if (!panel.hidden) openWord(span); }
               else { btn.disabled = false; btn.classList.remove('busy'); btn.textContent = 'Kartını yap'; toast(r.existing.length ? 'Bu kelimenin kartı zaten var.' : 'Kart hazırlanamadı. Yeniden dene.', 'info'); }
             } catch (err) {

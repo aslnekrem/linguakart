@@ -9,12 +9,14 @@ import * as ai from './ai.js';
 export const QUOTA_QUEUED = 'Gemini’nin bugünkü ücretsiz sınırı doldu; kelime bekleme listesine alındı, yarın uygulamayı açınca kendiliğinden hazırlanır.';
 
 /** Prepares and saves cards for `words`. Returns {saved, existing, invalid, missing}. Nothing is saved on error. */
-export async function autoAddWords(words, { onProgress, signal, listId = null } = {}) {
-  const text = await ai.prepareCards(state.lang, words, { onProgress, signal });
+export async function autoAddWords(words, { onProgress, signal, listId = null, context = null } = {}) {
+  const text = await ai.prepareCards(state.lang, words, { onProgress, signal, context });
   const parsed = parseCardPack(text, state.lang, state.byKey);
   const fresh = parsed.items.filter(i => i.status === 'new');
   const saved = fresh.length ? await importCards(fresh, { listId }) : [];
   const got = new Set(parsed.items.filter(i => i.card || i.draft).flatMap(i => { const c = i.card || i.draft; return [c.word.toLocaleLowerCase(), displayWord(c).toLocaleLowerCase()]; }));
+  // a card in dictionary form answers the inflected word it was asked for ("überging" → übergehen)
+  try { for (const c of JSON.parse(text).cards || []) if (c?.asked) got.add(String(c.asked).toLocaleLowerCase()); } catch (_) {}
   const missing = words.filter(w => !got.has(w.toLocaleLowerCase()) && !state.byKey.has(cardKey({ word: w, lang: state.lang })));
   await removePending([...words, ...saved.map(c => c.word), ...saved.map(displayWord)]);
   return {

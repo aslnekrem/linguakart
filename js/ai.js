@@ -51,15 +51,16 @@ export class AiError extends Error { constructor(message, code) { super(message)
 
 // ---------- Model choice: read what the key can use, pick the cheapest good one ----------
 const num = s => (s || '0').split('.').map(Number).reduce((a, b, i) => a + b / 100 ** i, 0);
-/** Gemini: newest stable Flash-Lite first (fast, highest free daily limit; plenty for cards and
- *  A1–B2 stories), then Flash, then the "latest" aliases. Exported for tests. */
+/** Gemini: the newest stable Flash FIRST — clearly better meanings, translations and German/English than Flash-Lite
+ *  (2.16, the user found Flash-Lite cards poor). It is sometimes busy: then it is waited for (generate). Flash-Lite
+ *  (fast, highest free limit) is the fallback, then the "latest" aliases. Exported for tests. */
 export function pickGemini(names) {
   const ok = names.map(n => n.replace(/^models\//, '')).filter(n => /^gemini-(\d+(?:\.\d+)?)-flash(-lite)?$|^gemini-flash(-lite)?-latest$/.test(n));
   const v = n => num((/^gemini-(\d+(?:\.\d+)?)/.exec(n) || [])[1]);
   const flash = ok.filter(n => /-flash$/.test(n)).sort((a, b) => v(b) - v(a));
   const lite = ok.filter(n => /-flash-lite$/.test(n)).sort((a, b) => v(b) - v(a));
-  const alias = ok.filter(n => /latest$/.test(n)).sort((a, b) => /lite/.test(b) - /lite/.test(a));
-  return [...new Set([...lite.slice(0, 2), ...flash.slice(0, 2), ...alias])];
+  const alias = ok.filter(n => /latest$/.test(n)).sort((a, b) => /lite/.test(a) - /lite/.test(b));
+  return [...new Set([...flash.slice(0, 2), ...lite.slice(0, 2), ...alias])];
 }
 /** Claude: Haiku 5.5 (cheapest current model), else the newest Haiku the key offers. Exported for tests. */
 export function pickClaude(ids) {
@@ -128,8 +129,8 @@ export function classify(http, body, providerId = 'gemini') {
   if (http === 403) return new AiError('Anahtar bu hizmete izinli değil. Yeni bir anahtar oluşturup dene.', 'key');
   if (http === 404) return new AiError('Model bulunamadı.', 'model');
   // Gemini says which limit was hit: the per-minute one passes in a minute, the daily one only tomorrow
-  if (http === 429 && providerId === 'gemini' && /per ?day/i.test(JSON.stringify(body || ''))) return new AiError('Gemini’nin bugünkü ücretsiz sınırı doldu. Yarın yeniden dene; acilse kopyala-yapıştır yolunu kullan.', 'quota-day');
-  if (http === 429) return new AiError(providerId === 'gemini' ? 'Ücretsiz kullanım sınırı şimdilik doldu. Biraz sonra dene ya da kopyala-yapıştır yolunu kullan.' : 'Çok sık istek gönderildi. Bir dakika sonra yeniden dene.', 'quota');
+  if (http === 429 && providerId === 'gemini' && /per ?day/i.test(JSON.stringify(body || ''))) return new AiError('Gemini’nin bugünkü ücretsiz sınırı doldu. Yarın yeniden dene.', 'quota-day');
+  if (http === 429) return new AiError(providerId === 'gemini' ? 'Ücretsiz kullanım sınırı şimdilik doldu. Biraz sonra yeniden dene.' : 'Çok sık istek gönderildi. Bir dakika sonra yeniden dene.', 'quota');
   if (http >= 500) return new AiError(`${name} şu an cevap vermiyor. Biraz sonra yeniden dene.`, 'server');
   return new AiError('İstek reddedildi' + (msg ? ': ' + msg.slice(0, 160) : '.'), 'other');
 }
@@ -188,7 +189,7 @@ export async function connect(key) {
   const data = await send(id, API[id].list(key));
   let models = API[id].models(data);
   if (!models.length) models = API[id].fallback;
-  if (id === 'gemini') { const ok = await firstAnswering(id, key, models); if (ok) models = [ok, ...models.filter(m => m !== ok)]; }
+  if (id === 'gemini') await firstAnswering(id, key, models); // the key works; the order stays best-first
   const cfg = { provider: id, key, models };
   saveConfig(cfg);
   return { provider: id, model: cfg.models[0] };
@@ -196,51 +197,67 @@ export async function connect(key) {
 /** 2.1 name; tests and older screens. */
 export const testKey = async key => { await connect(key); return true; };
 
-/** Sends one prompt, moving to the next model when one is missing, busy or out of free quota
- *  (Gemini also once when a model does not answer in time). */
-export async function generate(prompt, { signal, json = true } = {}) {
+// Gemini's best model is worth waiting for when it is only busy (503) or at its per-minute limit (seconds)
+const BEST_WAIT = [10, 20, 40];
+/** Sends one prompt. Gemini: the best model first (also for keys saved by older versions, which put Flash-Lite
+ *  first); busy → wait and ask it again; still busy, out of its daily quota, missing or not answering → the next
+ *  model. onWait(seconds) is told about each wait. */
+export async function generate(prompt, { signal, json = true, onWait } = {}) {
   const c = config();
   if (!c) throw new AiError('Yapay zekâ bağlantısı yok.', 'nokey');
   const gemini = c.provider === 'gemini';
-  const order = [...new Set([...(c.models || []), ...API[c.provider].fallback])];
-  let last, timeouts = 0;
-  for (const model of order) {
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), gemini ? 90_000 : 150_000);
-    const onAbort = () => ctrl.abort('cancel'); signal?.addEventListener('abort', onAbort);
-    try {
-      const out = API[c.provider].answer(await send(c.provider, API[c.provider].request(model, prompt, c.key, json), ctrl.signal));
-      recordUsage(c.provider, out.in, out.out);
-      if (!out.text.trim()) throw new AiError('Boş cevap geldi. Yeniden dene.', 'empty');
-      if (model !== c.models?.[0]) saveConfig({ ...c, models: [model, ...order.filter(m => m !== model)] });
-      return out.text;
-    } catch (e) {
-      last = e;
-      const next = ['model', 'server'].includes(e.code) || (gemini && (e.code === 'quota' || e.code === 'quota-day' || (e.code === 'timeout' && timeouts++ < 1)));
-      if (!next) throw e;
-    } finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); }
+  const order = gemini ? pickGemini([...(c.models || []), ...API.gemini.fallback]) : [...new Set([...(c.models || []), ...API[c.provider].fallback])];
+  let last, timeouts = 0; const missing = [];
+  for (let mi = 0; mi < order.length; mi++) {
+    const model = order[mi];
+    for (let attempt = 0; ; attempt++) {
+      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), gemini ? 90_000 : 150_000);
+      const onAbort = () => ctrl.abort('cancel'); signal?.addEventListener('abort', onAbort);
+      try {
+        const out = API[c.provider].answer(await send(c.provider, API[c.provider].request(model, prompt, c.key, json), ctrl.signal));
+        recordUsage(c.provider, out.in, out.out);
+        if (!out.text.trim()) throw new AiError('Boş cevap geldi. Yeniden dene.', 'empty');
+        if (missing.length) saveConfig({ ...c, models: (c.models || []).filter(m => !missing.includes(m)) }); // not asked again
+        return out.text;
+      } catch (e) {
+        last = e;
+        if (e.code === 'cancel') throw e;
+        if (gemini && mi === 0 && ['server', 'quota'].includes(e.code) && attempt < BEST_WAIT.length) {
+          onWait?.(BEST_WAIT[attempt]);
+          await pause(BEST_WAIT[attempt] * 1000, signal);
+          continue;
+        }
+        if (e.code === 'model') missing.push(model);
+        const next = ['model', 'server'].includes(e.code) || (gemini && (e.code === 'quota' || e.code === 'quota-day' || (e.code === 'timeout' && timeouts++ < 1)));
+        if (!next) throw e;
+        break;
+      } finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); }
+    }
   }
   throw last;
 }
 
 /** Asks once more when the answer cannot be read (small models sometimes break the JSON). */
 const BROKEN = 'Yapay zekânın cevabı bozuk geldi (iki kez). Biraz sonra yeniden dene.';
-export async function generateParsed(prompt, parse, { signal, onRetry } = {}) {
+export async function generateParsed(prompt, parse, { signal, onRetry, onWait } = {}) {
   for (let attempt = 0; ; attempt++) {
-    const text = await generate(prompt, { signal });
+    const text = await generate(prompt, { signal, onWait });
     try { return parse(text); }
     catch (e) { if (e instanceof AiError || attempt >= 1) throw e instanceof AiError ? e : new AiError(BROKEN, 'format'); onRetry?.(); }
   }
 }
 
-/** Prepares cards for many words in small batches; returns one pack text (old file format). */
-export async function prepareCards(lang, words, { onProgress, signal } = {}) {
+/** Prepares cards for many words in small batches; returns one pack text (old file format).
+ *  context: {word: sentence it came from} — the card must contain that meaning. */
+export async function prepareCards(lang, words, { onProgress, signal, context = null } = {}) {
   const chunks = [];
   for (let i = 0; i < words.length; i += CHUNK) chunks.push(words.slice(i, i + CHUNK));
   const cards = [];
   for (let i = 0; i < chunks.length; i++) {
     onProgress?.(i, chunks.length);
     // many words = many requests: a busy AI or the per-minute limit is waited out instead of losing the batch
-    const data = await patiently(() => generateParsed(cardPrompt(lang, chunks[i], { focus: focus() }), extractJson, { signal }), { signal, onWait: s => onProgress?.(i, chunks.length, 'wait', s) });
+    const onWait = s => onProgress?.(i, chunks.length, 'wait', s);
+    const data = await patiently(() => generateParsed(cardPrompt(lang, chunks[i], { focus: focus(), context }), extractJson, { signal, onWait }), { signal, onWait });
     cards.push(...(Array.isArray(data) ? data : Array.isArray(data?.cards) ? data.cards : []));
   }
   onProgress?.(chunks.length, chunks.length);
@@ -281,7 +298,7 @@ export async function writeLongStory(lang, opts, { signal, onProgress, onRetry, 
       const j = extractJson(text);
       if (!Array.isArray(j?.chapters) || j.chapters.length < 2) throw new Error('Plan eksik geldi.');
       return j;
-    }, { signal, onRetry }), { signal, onWait: s => onProgress?.(0, size.chapters, 'wait', s) });
+    }, { signal, onRetry, onWait: s => onProgress?.(0, size.chapters, 'wait', s) }), { signal, onWait: s => onProgress?.(0, size.chapters, 'wait', s) });
     plan.chapters = plan.chapters.slice(0, size.chapters);
   }
   const n = plan.chapters.length, chapters = [...(resume?.chapters || [])], glossary = {}, parts = [];
@@ -296,7 +313,7 @@ export async function writeLongStory(lang, opts, { signal, onProgress, onRetry, 
         const j = extractJson(text), list = Array.isArray(j) ? j : j?.chapters;
         if (!Array.isArray(list) || !list.length || list.some(c => !Array.isArray(c?.blocks) || !c.blocks.length)) throw new Error('Bölümler eksik geldi.');
         return { list, glossary: (!Array.isArray(j) && j.glossary) || {} };
-      }, { signal, onRetry }), { signal, onWait: s => onProgress?.(from - 1, n, 'wait', s) });
+      }, { signal, onRetry, onWait: s => onProgress?.(from - 1, n, 'wait', s) }), { signal, onWait: s => onProgress?.(from - 1, n, 'wait', s) });
       part.list.slice(0, to - from + 1).forEach((c, i) => {
         const planned = plan.chapters[from - 1 + i] || {};
         chapters.push({ chapter: c.chapter || planned.chapter || `${from + i}`, blocks: c.blocks.map(String), ...(planned.scene ? { scene: planned.scene } : {}) });

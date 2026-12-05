@@ -29,7 +29,7 @@ import { startBadge } from './badge.js';
 import { initUpdates } from './updates.js';
 import { platform } from './screens/install.js';
 
-export const VERSION = '2.15.0';
+export const VERSION = '2.16.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [

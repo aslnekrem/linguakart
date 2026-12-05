@@ -36,7 +36,16 @@ export async function start(name, { width = 390, height = 844 } = {}) {
     /** Story settings row -> choice sheet -> option with data-value. */
     async pick(rowSel, value) { await t.click(rowSel); await b.sleep(250); const ok = await t.click(`.sheet .pick-row[data-value="${value}"]`); await b.sleep(250); return ok; },
     async type(sel, text) { return b.eval(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return false; el.focus(); el.value=${JSON.stringify(text)}; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); return true;})()`); },
-    async paste(sel, text) { return b.eval(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return false; el.focus(); el.value=${JSON.stringify(text)}; el.dispatchEvent(new Event('paste',{bubbles:true})); return true;})()`); },
+    /** 2.16: there is no paste box any more; '#add-json' / '#story-json' hand a ready card pack / story file to the
+     *  app's own preview (the same one the AI result goes through), so the save steps are still tested. */
+    async paste(sel, text) {
+      if (sel === '#add-json') return b.eval(`import('./js/screens/add.js').then(m => { m._test.preview(${JSON.stringify(text)}); return true; })`);
+      if (sel === '#story-json') return b.eval(`import('./js/screens/stories.js').then(m => { m._test.storyText(${JSON.stringify(text)}); return true; })`);
+      return b.eval(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return false; el.focus(); el.value=${JSON.stringify(text)}; el.dispatchEvent(new Event('paste',{bubbles:true})); return true;})()`);
+    },
+    /** The instruction the AI would get: for the words on Kelime ekle / for the story on Yeni hikâye. */
+    addPrompt: () => b.eval(`import('./js/screens/add.js').then(m => m._test.prompt)`),
+    storyPrompt: () => b.eval(`import('./js/screens/stories.js').then(m => m._test.prompt)`),
     text: sel => b.eval(`document.querySelector(${JSON.stringify(sel)})?.textContent.trim() ?? null`),
     exists: sel => b.eval(`!!document.querySelector(${JSON.stringify(sel)}) && document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect().height>0`),
     navVisible: () => b.eval(`(()=>{const n=document.getElementById('tabbar'); const r=n.getBoundingClientRect(); return getComputedStyle(n).display!=='none' && r.height>0 && r.top<innerHeight;})()`),

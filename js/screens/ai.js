@@ -103,7 +103,7 @@ export function render(ctx) {
       sharePanel(cfg),
       h('details.more', h('summary', 'Başka bir yapay zekâ kullan'), OPTIONS.map(option), keyForm),
       h('button.btn.ghost.full#ai-remove', { type: 'button', onclick: async () => {
-        if (!await confirmBox('Bağlantı bu cihazdan kaldırılsın mı? Kartların silinmez; kopyala-yapıştır yolu çalışmaya devam eder.', { ok: 'Kaldır' })) return;
+        if (!await confirmBox('Bağlantı bu cihazdan kaldırılsın mı? Kartların ve hikâyelerin silinmez; yeni kart için yeniden bağlaman gerekir.', { ok: 'Kaldır' })) return;
         ai.clearKey(); toast('Bağlantı kaldırıldı.'); ctx.rerender();
       } }, 'Bağlantıyı kaldır'),
       notes());

@@ -1,20 +1,22 @@
-// Instructions for any AI (ChatGPT, Claude, Gemini…). Short, one language per prompt, one JSON code block back.
+// Instructions for the connected AI (Gemini, Claude or OpenAI). One language per prompt, one JSON code block back.
 import { LANGS } from './model.js';
 
-/** Opens ChatGPT with the instruction already typed in (falls back to plain chatgpt.com if too long). */
-export const chatgptUrl = prompt => { const q = encodeURIComponent(prompt); return q.length < 7000 ? 'https://chatgpt.com/?q=' + q : 'https://chatgpt.com/'; };
 
 const CARD_RULES = {
   en: {
     pos: 'noun, verb, adjective, adverb, phrasal verb, idiom, preposition, conjunction, expression',
     grammar: 'fiil: past, pastParticiple; isim: plural; sıfat: comparative, superlative',
-    sample: '{"word":"run out of","pos":"phrasal verb","level":"B1","frequency":4,"ipa":"/rʌn aʊt əv/","meanings":[{"en":"to have no more of something","tr":"bir şeyi tüketmek, -sız kalmak","frequency":5}],"examples":[{"level":"A1","en":"We ran out of milk.","tr":"Sütümüz bitti."}],"grammar":{"past":"ran out of","pastParticiple":"run out of"}}',
+    sample: '{"word":"charge","asked":"charged","pos":"verb","level":"B1","frequency":4,"ipa":"/tʃɑːdʒ/","meanings":[{"en":"to ask an amount of money for something","tr":"ücret almak","frequency":5},{"en":"to put electricity into a battery","tr":"şarj etmek","frequency":4},{"en":"to accuse someone of a crime officially","tr":"suçlamak","frequency":3}],"examples":[{"level":"A1","en":"I charge my phone at night.","tr":"Telefonumu geceleri şarj ederim."}],"grammar":{"past":"charged","pastParticiple":"charged"}}',
+    inflected: '"went" → "go", "children" → "child", "ran out of" → "run out of"',
+    meanings: 'Phrasal verb ve deyimlerde de farklı anlamları ayrı yaz (ör. "take off": havalanmak / çıkarmak).',
     extra: '',
   },
   de: {
     pos: 'Nomen, Verb, Adjektiv, Adverb, Präposition, Konjunktion, Pronomen, Ausdruck',
     grammar: 'Nomen: article (der/die/das), plural; Verb: praeteritum, perfekt (ör. "ist gegangen"), separable (true/false), reflexive (true/false); Adjektiv: comparative, superlative; Präposition: cases (ör. ["Dativ"])',
-    sample: '{"word":"Straße","pos":"Nomen","level":"A1","frequency":5,"ipa":"/ˈʃtʁaːsə/","meanings":[{"de":"Weg in einer Stadt","tr":"cadde, sokak","frequency":5}],"examples":[{"level":"A1","de":"Die Straße ist lang.","tr":"Cadde uzun."}],"grammar":{"article":"die","plural":"Straßen"}}',
+    sample: '{"word":"Zug","asked":"Züge","pos":"Nomen","level":"A1","frequency":5,"ipa":"/tsuːk/","meanings":[{"de":"Bahn mit mehreren Wagen","tr":"tren","frequency":5},{"de":"Handlung in einem Spiel","tr":"hamle","frequency":3},{"de":"typische Eigenschaft eines Menschen","tr":"özellik","frequency":2}],"examples":[{"level":"A1","de":"Der Zug kommt um acht.","tr":"Tren sekizde geliyor."}],"grammar":{"article":"der","plural":"Züge"}}',
+    inflected: '"überging" → "übergehen", "gab auf" → "aufgeben", "Häuser" → "Haus"',
+    meanings: 'Hem ayrılabilen hem ayrılamayan kullanımı olan fiillerde iki kullanımı da ayrı anlam olarak ver (ör. übergehen: "geçmek, dönüşmek" ve "atlamak, görmezden gelmek"). Edatla değişen anlamları da ayrı yaz (ör. sich freuen auf / über).',
     extra: '- İsimlerde "word" ARTİKELSİZ yazılır; artikel grammar.article içinde. "der See" ve "die See" farklı kartlardır.\n- Umlaut ve ß karakterlerini aynen koru.\n',
   },
 };
@@ -23,26 +25,30 @@ const FOCUS_NOTE = {
   work: ' Bu kişi kelimeleri iş için öğreniyor: en az 3 cümle iş hayatından olsun (toplantı, e-posta, proje, müşteri, iş arkadaşıyla konuşma).',
   mixed: ' Bu kişi hem iş hem günlük hayat için öğreniyor: 2 cümle iş hayatından (toplantı, e-posta, proje, iş arkadaşıyla konuşma), 3 cümle günlük hayattan olsun.',
 };
-export function cardPrompt(lang, words, { focus = 'daily' } = {}) {
+/** context: {word: sentence it came from} (a word added from a story): that meaning must be on the card. */
+export function cardPrompt(lang, words, { focus = 'daily', context = null } = {}) {
   const L = LANGS[lang], R = CARD_RULES[lang];
+  const line = (w, i) => { const s = context?.[w]; return `${i + 1}. ${w}` + (s ? `\n   (bu cümlede geçti: "${String(s).replace(/\s+/g, ' ').slice(0, 300)}")` : ''); };
   return `LinguaKart uygulaması için ${L.name} kelime kartları hazırla.
 
 Kelimeler (her satır TEK kart; çok kelimeli ifadeleri bölme):
-${words.map((w, i) => `${i + 1}. ${w}`).join('\n')}
+${words.map(line).join('\n')}
 
 Yanıtın YALNIZCA tek bir \`\`\`json kod bloğu olsun. Kod bloğunun dışına hiçbir şey yazma.
 
 Biçim:
 {"format":"${L.format}","language":"${lang}","cards":[ ...her kelime için bir kart... ]}
 
-Örnek kart (biçim için; 5 örnek cümle olmalı):
+Örnek kart (biçim için; gerçek kartta 5 örnek cümle olmalı):
 ${R.sample}
 
 Kurallar:
+- word: kelimenin sözlük biçimi. Listede çekimli bir biçim varsa (ör. ${R.inflected}) kartı sözlük biçimiyle yaz. "asked" alanına listedeki yazımı aynen koy.
 - pos: ${R.pos}
 - level: A1–C2 arası kelime seviyesi. frequency: günlük dilde kullanım sıklığı, 1 (nadir) – 5 (çok sık).
-- meanings: kelimenin gerçekten farklı, yaygın 1–3 anlamı. Her anlamda kısa ${L.name} açıklama ("${lang}"), doğal Türkçe karşılık ("tr") ve 1–5 "frequency". Sahte anlam uydurma. Her anlamın "tr" alanında TEK bir Türkçe karşılık olsun: o anlamın en yaygın, sözlükte bulunan, doğru yazılmış karşılığı (virgülle eş anlamlı ekleme; farklı anlamlar zaten ayrı satırda).
-- examples: TAM 5 doğal cümle, sırayla A1, A2, A2+, B1, B2. Her birinde "${lang}" cümle ve doğal Türkçe çevirisi "tr". Cümleler farklı anlamları ve yapıları göstersin.${FOCUS_NOTE[focus] || ''}
+- meanings: kelimenin gerçekten farklı anlamları, en yaygından başlayarak. Kelimenin birden çok yaygın anlamı varsa EN AZ 3 anlam yaz (en fazla 5); yalnız gerçekten tek anlamlı kelimelerde 1–2 anlam yeterli. Anlam uydurma ama bilinen yaygın anlamları da atlama. ${R.meanings} Her anlamda kısa ${L.name} açıklama ("${lang}"), doğal Türkçe karşılık ("tr") ve 1–5 "frequency". Her anlamın "tr" alanında TEK bir Türkçe karşılık olsun: o anlamın en yaygın, sözlükte bulunan, doğru yazılmış karşılığı (virgülle eş anlamlı ekleme; farklı anlamlar zaten ayrı satırda).
+- Kelimenin yanında bir cümle verilmişse: kelimenin O cümledeki anlamı kartta mutlaka bulunsun (ilk anlam olarak) ve örnek cümlelerden biri bu anlamı göstersin. Cümledeki kullanım yanlışsa ona uyan bir anlam uydurma; doğru anlamları ver.
+- examples: TAM 5 doğal cümle, sırayla A1, A2, A2+, B1, B2. Her birinde "${lang}" cümle ve doğal Türkçe çevirisi "tr". Cümleler anlamlara dağılsın: her anlam en az bir cümlede geçsin. Her cümlenin Türkçesi, kelimenin o cümledeki anlamını doğru yansıtsın.${FOCUS_NOTE[focus] || ''}
 - grammar (yalnız emin olduğun biçimler): ${R.grammar}
 ${R.extra}- Alan adlarını değiştirme, Türkçeye çevirme. Tüm kelimeler tek "cards" listesinde olsun.`;
 }
@@ -111,6 +117,7 @@ ${genre ? `Tür: ${genre}${GENRE_GUIDE[genre] ? ' — ' + GENRE_GUIDE[genre] : '
 Uzunluk: TAM ${size.chapters} bölüm. Her bölüm TAM ${size.paragraphs} paragraf olsun, her paragrafta 3–4 cümle (bölüm başına yaklaşık ${size.perChapter} kelime, toplam yaklaşık ${size.total}). Paragrafları ve bölümleri kısa kesme; seviye kolaysa cümleler kısa olur ama paragraf sayısı aynı kalır.
 Dil seviyesi: ${LEVEL_GUIDE[level] || LEVEL_GUIDE.B1}.
 Hikâye sürükleyici olsun: belirgin karakterler, kısa diyaloglar, bir başı, ortası ve sonu, sonda küçük bir sürpriz.
+Dil kusursuz olsun: anadili ${L.name} olan bir yazarın kullanacağı doğru ve doğal cümleler. Listedeki her kelimeyi yalnız gerçek anlamıyla kullan; anlamına uymayan bir yere zorla koyma.
 
 Yanıtın YALNIZCA tek bir \`\`\`json kod bloğu olsun. Kod bloğunun dışına hiçbir şey yazma.
 
@@ -120,7 +127,7 @@ Biçim:
  "chapters":[{"chapter":"Bölüm başlığı",${illustrated ? '"scene":"one English sentence describing a picture for this chapter",' : ''}"blocks":["paragraf 1","paragraf 2"]}]}
 
 Kurallar:
-- glossary: hikâyedeki önemli ve zor kelimelerin (yukarıdaki kelimelerin hepsi dahil) temel biçimi ve Türkçe karşılığı; 20–40 kelime.${lang === 'de' ? ' İsimleri artikelle yaz (ör. "der Bahnhof").' : ''}
+- glossary: hikâyedeki önemli ve zor kelimelerin (yukarıdaki kelimelerin hepsi dahil) temel biçimi ve BU hikâyedeki anlamının Türkçe karşılığı; 20–40 kelime.${lang === 'de' ? ' İsimleri artikelle yaz (ör. "der Bahnhof").' : ''}
 - blocks içinde yalnız hikâye metni olsun; başlık, numara veya çeviri koyma.${illustrated ? '\n- characters: ana karakterlerin görünüşü, tek İngilizce cümle (yaş, saç, kıyafet; ör. "Lena, a woman in her 30s with short red hair and a green jacket"). Resimlerde hep aynı görünsünler.\n- scene: her bölüm için o bölümün en önemli anını tarif eden tek bir İngilizce cümle (kim, nerede, ne yapıyor; yazı yok).' : ''}
 - Alan adlarını değiştirme.`;
 }
@@ -154,10 +161,11 @@ ${outline}
 ${previous ? `\nÖnceki bölümün son paragrafı (oradan devam et, tekrar etme):\n${previous}\n` : '\nHikâye bu bölümle başlıyor.\n'}${words.length ? `\nBu bölümlerde şu kelimeleri doğal biçimde kullan: ${words.join(', ')}\n` : ''}
 Yalnız ${from}–${to}. bölümleri yaz (${to - from + 1} bölüm) ve plana uy. Her bölüm TAM ${size.paragraphs} paragraf olsun, her paragrafta 3–4 cümle (bölüm başına yaklaşık ${size.perChapter} kelime). Paragrafları kısa kesme.${to >= size.chapters ? ' Son bölümde hikâyeyi güzel bir sonla bitir.' : ' Hikâyeyi bitirme; sonraki bölümler gelecek.'}
 Dil seviyesi: ${LEVEL_GUIDE[level] || LEVEL_GUIDE.B1}.
+Dil kusursuz olsun: anadili ${L.name} olan bir yazarın kullanacağı doğru ve doğal cümleler. Listedeki her kelimeyi yalnız gerçek anlamıyla kullan; anlamına uymayan bir yere zorla koyma.
 
 Yanıtın YALNIZCA tek bir \`\`\`json kod bloğu olsun.
 Biçim: {"chapters":[{"chapter":"bölüm başlığı","blocks":["paragraf 1","paragraf 2"]}],"glossary":{"kelime":["Türkçe anlamı","tür"]}}
-- glossary: bu bölümlerdeki önemli ve zor kelimeler (yukarıdaki kelimeler dahil), 8–15 kelime.${lang === 'de' ? ' İsimleri artikelle yaz (ör. "der Bahnhof").' : ''}
+- glossary: bu bölümlerdeki önemli ve zor kelimeler (yukarıdaki kelimeler dahil) ve bu metindeki anlamlarının Türkçe karşılığı, 8–15 kelime.${lang === 'de' ? ' İsimleri artikelle yaz (ör. "der Bahnhof").' : ''}
 - blocks içinde yalnız hikâye metni olsun; başlık, numara veya çeviri koyma.`;
 }
 

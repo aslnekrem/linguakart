@@ -37,20 +37,13 @@ export default async function () {
   t.check('ortada Ekle sekmesi var', await t.exists('#tab-add'));
   await t.click('#tab-add'); await t.sleep(400);
   t.check('Ekle sekmesi kelime eklemeyi açar', (await t.eval('location.hash')) === '#/ekle' && await t.navVisible());
-  // the Paste button only where reading the clipboard works: https and not iPhone (there the field's own menu is used)
-  const canRead = await t.eval(`isSecureContext && !/iPhone|iPad|iPod/.test(navigator.userAgent)`);
-  t.check(canRead ? 'güvenli bağlamda Yapıştır düğmesi var' : 'iPhone’da / yerel ağda Yapıştır yerine yapıştırma kutusu', canRead ? await t.exists('#add-paste') : !(await t.exists('#add-paste')) && /uzun bas/.test(await t.eval(`document.querySelector('#add-json').placeholder`)));
-  // ---------- copy-paste bridge to any AI ----------
+  // ---------- without AI (2.16: no copy-paste path) ----------
   await t.type('#add-words', 'lighthouse\nlook forward to'); await t.sleep(200);
-  const href = await t.eval(`document.querySelector('#add-open').href`);
-  t.check('ChatGPT’de aç talimatla açılır', href.startsWith('https://chatgpt.com/?q=') && decodeURIComponent(href).includes('2. look forward to'), href.slice(0, 80));
-  await t.click('#add-ai button:nth-child(2)');
-  const href2 = await t.eval(`document.querySelector('#add-open').href`);
-  t.check('Claude seçilince Claude’da açılır (seçim hatırlanır)', href2.startsWith('https://claude.ai/new?q=') && /Claude’da aç/.test(await t.text('#add-open')) && (await t.eval(`localStorage.getItem('lk2.chatAi')`)) === 'claude');
-  await t.click('#add-ai button:nth-child(4)');
-  t.check('“Başka” seçilince yalnız kopyalama (“null” yazısı yok)', (await t.eval(`document.querySelector('#add-open').tagName`)) === 'BUTTON' && /Talimatı kopyala/.test(await t.text('#add-open')) && !/null/.test(await t.eval(`document.querySelector('#add-open').parentElement.textContent`)));
-  await t.click('#add-ai button:nth-child(1)');
-  t.check('anahtar yokken otomatik düğme yok', !(await t.exists('#add-auto')) && await t.exists('#add-ai-hint'));
+  t.check('anahtar yokken: kopyala-yapıştır yok, düğme “Yapay zekâyı bağla (ücretsiz)”',
+    !(await t.exists('#add-json')) && !(await t.exists('#add-open')) && !(await t.exists('#add-step2')) && /Yapay zekâyı bağla/.test(await t.text('#add-auto') || ''));
+  await t.click('#add-auto'); await t.sleep(400);
+  t.check('düğme ücretsiz anahtar rehberini açar; kapatınca kelimeler kutuda bekliyor',
+    (await t.eval('location.hash')).startsWith('#/anahtar') && !!(await t.click('#kg-close')) && (await t.sleep(400), (await t.eval('location.hash')) === '#/ekle') && /look forward to/.test(await t.eval(`document.querySelector('#add-words').value`)));
   await t.type('#add-words', '');
   // ---------- automatic preparation (mocked) ----------
   await t.go('#/ai');
@@ -91,7 +84,7 @@ export default async function () {
   // quota error is explained, nothing saved
   await t.go('#/ekle'); await t.eval(mockAi('quota'));
   await t.type('#add-words', 'kettle'); await t.sleep(200); await t.click('#add-auto');
-  const waiting = await t.waitFor(`/yoğun; 15 saniye bekleyip/.test(document.querySelector('#add-progress')?.textContent || '') ? 1 : null`, 6000);
+  const waiting = await t.waitFor(`/yoğun; [0-9]+ saniye bekleyip/.test(document.querySelector('#add-progress')?.textContent || '') ? 1 : null`, 6000);
   t.check('dakikalık sınırda bekleyip yeniden dener (ekranda yazar)', !!waiting);
   await t.click('#add-auto'); await t.sleep(400);
   t.check('“Durdur” ile vazgeçilir, hiçbir şey eklenmez', /Durduruldu/.test(await t.text('#toasts') || '') && !(await t.db('cards', 'en')).some(c => c.word === 'kettle'));

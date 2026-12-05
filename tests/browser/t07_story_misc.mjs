@@ -19,10 +19,10 @@ export default async function () {
 
   // story from my words
   await t.go('#/hikaye-yeni', 900);
-  const prompt = await t.text('#story-prompt');
+  const prompt = await t.storyPrompt();
   t.check('hikâye talimatında kelimelerim var', ['journey', 'brave', 'lighthouse', 'whisper'].every(w => prompt.includes(w)), prompt.slice(0, 160));
   await t.click('#story-mode button:nth-child(3)');
-  const random = await t.text('#story-prompt');
+  const random = await t.storyPrompt();
   t.check('rastgele modda kelime listesi yok, konu var', /Kelime listesi yok/.test(random) && /Konu:/.test(random));
   await t.click('#story-mode button:nth-child(1)');
   const story = { schema: 'linguakart.story.v1', language: 'en', title: 'The Brave Journey', level: 'A2', description: 'Kısa bir yolculuk.',
@@ -54,7 +54,7 @@ export default async function () {
   t.check('ana sayfada "kelime kart bekliyor"', /1 kelime kart bekliyor/.test(await t.text('#home-pending') || ''));
   await t.click('#home-pending'); await t.sleep(700);
   t.check('Kelime ekle bekleyen kelimeyle dolu', /wind/.test(await t.eval(`document.querySelector('#add-words').value`)));
-  t.check('talimat bekleyen kelimeyi içeriyor', /1\. wind/.test(await t.text('#add-prompt') || ''));
+  t.check('talimat bekleyen kelimeyi içeriyor', /1\. wind/.test(await t.addPrompt() || ''));
   await t.paste('#add-json', enPack(['wind'])); await t.waitFor(`document.querySelector('#pv-save')`, 3000); await t.click('#pv-save'); await t.sleep(700);
   await t.go('#/kartlar', 600);
   t.check('kart hazırlanınca bekleyen listeden düştü', !(await t.exists('#home-pending')));

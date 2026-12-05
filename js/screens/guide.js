@@ -7,7 +7,7 @@ const TOURS = {
   add: { title: 'Kelime ekle', icon: 'plus', desc: 'Kelimeyi yaz, kartı hazırlansın.', steps: [
     { route: '#/kartlar', sel: '#tab-add', text: 'Ortadaki büyük “Ekle” düğmesiyle her ekrandan kelime eklersin.' },
     { route: '#/ekle', sel: '#add-words', text: 'Her satıra bir kelime veya ifade yaz. “look forward to” gibi ifadeler bölünmez.' },
-    { route: '#/ekle', sel: '#add-auto, #add-step2', text: 'Yapay zekâ bağlıysa “Ekle”ye basman yeter: kart kendiliğinden hazırlanır ve eklenir. Bağlı değilse talimatı istediğin yapay zekâya (ChatGPT, Claude, Gemini…) gönderirsin.' },
+    { route: '#/ekle', sel: '#add-auto', text: 'Kelimeyi yaz ve “Ekle”ye bas: kart kendiliğinden hazırlanır ve eklenir. Yapay zekâ bağlı değilse bu düğme ücretsiz bağlama adımlarını açar.' },
     { route: '#/profil', sel: '#profile-ai', text: 'Bağlantıyı buradan kurarsın. Google Gemini ile ücretsiz; ücretsiz anahtarı nasıl alacağını adım adım gösteren bir rehber var.' },
   ] },
   study: { title: 'Kart çalış', icon: 'book', desc: 'Kartlara bak, dinle, çevir.', steps: [

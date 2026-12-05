@@ -17,7 +17,7 @@ export default async function () {
   await a.go('#/kartlar'); await a.setLang('de'); await a.sleep(600);
   await a.go('#/ekle'); await a.paste('#add-json', dePack([['See', 'der'], ['Straße', 'die']])); await a.waitFor(`document.querySelector('#pv-save')`, 3000); await a.click('#pv-save'); await a.sleep(600);
   const png = 'data:image/png;base64,' + 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-  await a.go('#/hikayeler'); await a.click('#stories-import');
+  await a.go('#/hikayeler'); 
   await a.paste('#story-json', JSON.stringify({ format: 'linguakart-illustrated-book-v1', language: 'de', story: { language: 'de', title: 'Bild Buch', level: 'A1', chapters: [{ chapter: 'Eins', blocks: ['Hallo.'] }] }, images: [{ chapter: 1, data: png }] }));
   await a.waitFor(`document.querySelector('#story-save')`, 3000); await a.click('#story-save'); await a.sleep(1500);
   await a.go('#/yedek'); await a.click('#backup-export'); await a.sleep(800);

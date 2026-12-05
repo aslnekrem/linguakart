@@ -1,6 +1,11 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.16.0', title: 'Daha iyi kartlar', items: [
+    'Kartları artık Gemini’nin daha güçlü modeli hazırlıyor; yoğunsa biraz bekleyip yeniden dener.',
+    'Birden çok anlamı olan kelimelerde farklı anlamlar ve her anlam için örnek cümle gelir.',
+    'Hikâyeden eklediğin kelimenin kartında, hikâyedeki anlamı da bulunur.',
+    'Kopyala-yapıştır yolu kaldırıldı: yapay zekâ bir kez bağlanır, gerisi kendiliğinden.'] },
   { version: '2.15.0', title: 'Güncelleme senin elinde', items: [
     'Yeni sürüm artık kendiliğinden uygulanmaz: hazır olunca “Güncelle”ye basarsın ya da “Sonra” dersin.',
     'iPhone’da yana kaydırınca ekranlar arasında ileri geri gidilmez; geri dönmek için ‹ düğmesini kullan.'] },

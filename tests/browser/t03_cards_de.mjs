@@ -4,7 +4,7 @@ import { start, dePack, enPack } from './harness.mjs';
 export default async function () {
   const t = await start('cards_de');
   await t.open('#/ekle');
-  await t.waitFor(`document.querySelector('#add-json') ? 1 : null`, 5000);
+  await t.waitFor(`document.querySelector('#add-words') ? 1 : null`, 5000);
   await t.paste('#add-json', enPack(['house', 'garden', 'window', 'street']));
   await t.waitFor(`document.querySelector('#pv-save')`, 6000); await t.click('#pv-save');
   await t.waitFor(`import('./js/state.js').then(m=>m.state.cards.length===4?1:null)`, 5000);
@@ -16,7 +16,7 @@ export default async function () {
   await t.sleep(300);
   const chips = await t.eval(`[...document.querySelectorAll('#add-chips .wchip span:first-child')].map(s=>s.textContent)`);
   t.check('Almanca ifadeler bölünmüyor', JSON.stringify(chips) === JSON.stringify(['auf jeden Fall', 'sich freuen', 'der See', 'die See', 'Straße']), JSON.stringify(chips));
-  const prompt = await t.text('#add-prompt');
+  const prompt = await t.addPrompt();
   t.check('Almanca talimat: artikel kuralı var, İngilizce örnek yok', /ARTİKELSİZ/.test(prompt) && !/run out of/.test(prompt) && /"language":"de"/.test(prompt));
   await t.paste('#add-json', dePack([['auf jeden Fall'], ['sich freuen'], ['See', 'der'], ['See', 'die'], ['Straße', 'die']]));
   await t.waitFor(`document.querySelector('#pv-save')`, 3000);

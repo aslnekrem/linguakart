@@ -63,9 +63,9 @@ export default async function () {
   await t.shot('konu_secimi');
   await t.click('#story-topic-ideas .fchip'); await t.sleep(250);
   const topic = await t.text('#story-topic .opt-value');
-  t.check('seçilen konu satırda ve talimatta', ideas.includes(topic) && (await t.text('#story-prompt')).includes('Konu: ' + topic), topic);
+  t.check('seçilen konu satırda ve talimatta', ideas.includes(topic) && (await t.storyPrompt()).includes('Konu: ' + topic), topic);
   await t.click('#story-topic'); await t.sleep(250); await t.click('#story-topic-auto'); await t.sleep(250);
-  t.check('“Yapay zekâ seçsin”: türe uygun konuyu yapay zekâ seçer', (await t.text('#story-topic .opt-value')) === 'Yapay zekâ seçsin' && /türe uygun, özgün bir konuyu sen seç/.test(await t.text('#story-prompt')));
+  t.check('“Yapay zekâ seçsin”: türe uygun konuyu yapay zekâ seçer', (await t.text('#story-topic .opt-value')) === 'Yapay zekâ seçsin' && /türe uygun, özgün bir konuyu sen seç/.test(await t.storyPrompt()));
   await t.click('#story-topic'); await t.sleep(250); await t.type('#story-topic-input', 'ilk maaş günüm'); await t.click('#story-topic-save'); await t.sleep(250);
   t.check('kendi konusunu yazabilir', (await t.text('#story-topic .opt-value')) === 'ilk maaş günüm');
   await t.shot('hikaye_ayarlari');
