@@ -5,7 +5,7 @@ export default async function () {
   const t = await start('updates');
   await t.open('#/kartlar');
   const sw = await t.eval(`fetch('./sw.js').then(r => r.text())`);
-  t.check('service worker indirme ilerlemesini bildirir ve dosyaları sunucudan taze alır', /lk-update/.test(sw) && /phase: 'progress'/.test(sw) && /cache: 'reload'/.test(sw));
+  t.check('service worker indirme ilerlemesini bildirir ve dosyaları sunucudan taze alır', /lk-update/.test(sw) && /phase: 'progress'/.test(sw) && /cache: 'reload'/.test(sw) && /lk-skip/.test(sw));
   t.check('ilk açılışta “Yenilikler” çıkmaz (karşılama adımları var)', !(await t.exists('#whatsnew')) && (await t.eval(`localStorage.getItem('lk2.seenVersion')`)) === (await t.eval(`import('./js/main.js').then(m => m.VERSION)`)));
 
   // the band (messages as the service worker sends them)
@@ -15,10 +15,10 @@ export default async function () {
   await t.shot('indiriliyor');
   await t.eval(`import('./js/updates.js').then(u => u.handleMessage({ type: 'lk-update', phase: 'ready', version: '9.9.0' }))`);
   await t.sleep(150);
-  t.check('bitince: “LinguaKart 9.9.0 hazır” + Yenile', /LinguaKart 9\.9\.0 hazır/.test(await t.text('#update-band') || '') && await t.exists('#update-reload'));
+  t.check('bitince: “Yeni sürüm hazır (9.9.0)” + Güncelle + Sonra (kendiliğinden uygulanmaz)', /Yeni sürüm hazır \(9\.9\.0\)/.test(await t.text('#update-band') || '') && (await t.text('#update-reload')) === 'Güncelle' && (await t.text('#update-later')) === 'Sonra');
   await t.shot('hazir');
   await t.click('#update-later'); await t.sleep(150);
-  t.check('“×” ile kapanır', !(await t.exists('#update-band')));
+  t.check('“Sonra” ile kapanır', !(await t.exists('#update-band')));
 
   // after an update: what is new since the version this device had
   await t.eval(`localStorage.setItem('lk2.seenVersion', '2.10.0')`);

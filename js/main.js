@@ -27,8 +27,9 @@ import * as keyguide from './screens/keyguide.js';
 import { applyTheme } from './settings.js';
 import { startBadge } from './badge.js';
 import { initUpdates } from './updates.js';
+import { platform } from './screens/install.js';
 
-export const VERSION = '2.14.0';
+export const VERSION = '2.15.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -73,18 +74,30 @@ function parse(hash) {
   return null;
 }
 
+// iPhone: Safari's swipe left/right walks back and forward through the browser history, i.e. through the app's
+// screens (and out of the reader in the middle of a page turn). There the app keeps ONE history entry and goes back
+// with its own list of screens (the ‹ buttons). Android keeps the history: its Back button should go back a screen.
+const ownHistory = platform() === 'ios';
 export function go(hash, { replace = false } = {}) {
   if (!hash.startsWith('#')) hash = '#/' + hash;
-  if (replace) { history.replaceState(null, '', hash); route(); } else location.hash = hash;
+  if (ownHistory && !replace && decodeURIComponent(location.hash) === decodeURIComponent(hash)) return; // like a hash link to the same screen
+  if (replace || ownHistory) { history.replaceState(null, '', hash); route(); } else location.hash = hash;
 }
 /** Back to where the user came from, or to `fallback` when the app was opened on this screen. */
 export function back(fallback = '#/kartlar') {
-  if (stack.length > 1) history.back(); else go(fallback, { replace: true });
+  if (stack.length > 1) { if (ownHistory) go(stack[stack.length - 2], { replace: true }); else history.back(); }
+  else go(fallback, { replace: true });
 }
 /** Always lands on `hash` (e.g. the reader's X → library), reusing the history entry when possible. */
 export function backTo(hash) {
-  if (stack.length > 1 && stack[stack.length - 2] === hash) history.back(); else go(hash, { replace: true });
+  if (stack.length > 1 && stack[stack.length - 2] === hash && !ownHistory) history.back(); else go(hash, { replace: true });
 }
+// links to app screens (tabs, cards) go through go() too, so they add no history entry on iPhone
+if (ownHistory) document.addEventListener('click', e => {
+  const a = e.target.closest?.('a[href^="#/"]');
+  if (!a || e.defaultPrevented || a.target === '_blank') return;
+  e.preventDefault(); go(a.getAttribute('href'));
+});
 
 function setTab(opts) {
   if (opts.tab) activeTab = opts.tab;
@@ -95,12 +108,8 @@ function setTab(opts) {
   document.body.classList.toggle('fullscreen', !!opts.fullscreen);
 }
 
-// a new version installed in the background is applied when the person next opens a main tab (never mid-quiz or mid-story)
-let updateReady = false;
-const MAIN_TABS = ['#/kartlar', '#/kelimeler', '#/hikayeler', '#/profil'];
 async function route() {
   const target = parse(location.hash) || parse('#/kartlar');
-  if (updateReady && MAIN_TABS.includes(target.hash)) { updateReady = false; location.reload(); return; }
   if (!parse(location.hash)) history.replaceState(null, '', '#/kartlar');
   // history bookkeeping: going back to the previous entry pops, anything else pushes
   if (stack.length > 1 && stack[stack.length - 2] === target.hash) stack.pop();
@@ -195,10 +204,5 @@ async function boot() {
   startBadge();
   initUpdates(VERSION);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
-// before start-up: a new version may take over within the first second of a cold start
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  const hadController = !!navigator.serviceWorker.controller; // first install: nothing to apply
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) updateReady = true; });
 }
 boot();

@@ -45,7 +45,7 @@ export function renameProfile(id, name) {
 export function switchTo(id) {
   if (!profiles().some(p => p.id === id)) return;
   ls.set(CURRENT, id === 'default' ? null : id);
-  location.hash = '#/kartlar';
+  history.replaceState(null, '', '#/kartlar');
   location.reload();
 }
 /** Deletes a profile and ALL its data. The first profile and the open profile cannot be deleted. */

@@ -58,6 +58,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* An app, not a web page (2.14): no double-tap or pinch zoom, no Safari link menu on long press, no text selection on
    buttons. Text fields keep their own menu (Yapıştır). The reader and lists set their own gestures below. */
 * { touch-action: pan-x pan-y; }
+html, body { overflow-x: clip; } /* the page itself never slides sideways */
 body { -webkit-touch-callout: none; }
 a, button, summary, label, .tab, .btn, .icon-btn, .chip, .tile, .daily { -webkit-user-select: none; user-select: none; }
 input, textarea, [contenteditable] { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
@@ -753,7 +754,7 @@ body:has(#reader) .update-band { top: calc(var(--safe-top) + 62px); }
 .ub-bar { flex-basis: 100%; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .22); overflow: hidden; }
 .ub-bar i { display: block; height: 100%; background: #fff; border-radius: 999px; transition: width .3s ease; }
 .update-band .btn.light { background: #fff; color: #1d1f33; border-color: #fff; }
-.update-band .icon-btn { color: #fff; border-color: rgba(255, 255, 255, .3); background: transparent; }
+.update-band .icon-btn, .update-band .btn.on-dark { color: #fff; border-color: rgba(255, 255, 255, .35); background: transparent; }
 .whatsnew { display: flex; flex-direction: column; gap: 12px; }
 .whatsnew section { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; }
 .whatsnew h3 { font-size: 17px; }
