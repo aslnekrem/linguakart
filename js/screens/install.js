@@ -26,13 +26,17 @@ const SHARE = '<svg viewBox="0 0 24 24"><path d="M12 15V3.5M8 7l4-4 4 4M7 10H5.5
 const PLUS = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
 const svg = s => { const span = h('span.ico'); span.innerHTML = s; return span; };
 const phone = (...body) => h('div.ih-shot', ...body);
+// iOS 26 Safari: ⋯ next to the address bar › Paylaş › (scroll) Ana Ekrana Ekle › Ekle. Older iOS: the Share icon in the bar.
 const IOS = [
-  ['Safari’de alttaki Paylaş simgesine bas (kare ve yukarı ok). Görmüyorsan önce ⋯ (üç nokta) düğmesine bas.',
-    () => phone(h('div.ih-page', 'LinguaKart'), h('div.ih-bar', h('span', '‹'), h('span.ih-hot', svg(SHARE)), h('span', '⋯')))],
-  ['Açılan listede “Ana Ekrana Ekle”yi seç. Görmüyorsan listeyi biraz aşağı kaydır.',
+  ['Safari’de adres çubuğunun yanındaki ⋯ düğmesine, sonra “Paylaş”a bas.',
+    () => phone(h('div.ih-menu', h('div.ih-row.ih-hot', h('span', 'Paylaş'), svg(SHARE)), h('div.ih-row', 'Yer İmi Ekle')),
+      h('div.ih-bar', h('span', '‹'), h('span.ih-url', 'aslnekrem.github.io'), h('span.ih-hot', '⋯'))),
+    'Eski iPhone’larda: alttaki Paylaş simgesine bas.'],
+  ['Listeyi aşağı kaydır, “Ana Ekrana Ekle”yi seç.',
     () => phone(h('div.ih-list', h('div.ih-row', 'Kopyala'), h('div.ih-row', 'Yer İmi Ekle'), h('div.ih-row.ih-hot', h('span', 'Ana Ekrana Ekle'), svg(PLUS))))],
-  ['Sağ üstte “Ekle”ye bas. LinguaKart simgesi ana ekranında belirir; bundan sonra oradan aç.',
-    () => phone(h('div.ih-head', h('span', 'Vazgeç'), h('strong', 'Ana Ekrana Ekle'), h('span.ih-hot', 'Ekle')), h('div.ih-app', h('span.ih-icon', 'L'), h('span', 'LinguaKart')))],
+  ['Sağ üstte “Ekle”ye bas. Simge ana ekranında belirir; bundan sonra oradan aç.',
+    () => phone(h('div.ih-head', h('span', 'Vazgeç'), h('strong', 'Ana Ekrana Ekle'), h('span.ih-hot', 'Ekle')), h('div.ih-app', h('span.ih-icon', 'L'), h('span', 'LinguaKart')),
+      h('div.ih-row.ih-toggle', h('span', 'Web uygulaması olarak aç'), h('span.ih-switch')))],
 ];
 const ANDROID = [
   ['Chrome’da sağ üstteki ⋮ (üç nokta) menüsüne bas.', () => phone(h('div.ih-bar.ih-top', h('span.ih-url', 'linguakart'), h('span.ih-hot', '⋮')), h('div.ih-page', 'LinguaKart'))],
@@ -43,12 +47,11 @@ const ANDROID = [
 /** The steps for this phone (with drawings). On a computer: open it on the phone. */
 export function installSteps() {
   const p = platform();
-  if (p === 'other') return h('div.ih', h('p', 'Bu sayfayı telefonunda aç: iPhone’da Safari, Android’de Chrome ile. Sonra orada “Ana ekrana ekle” adımlarını izle.'));
+  if (p === 'other') return h('div.ih', h('p', 'Bu sayfayı telefonunda aç (iPhone’da Safari, Android’de Chrome). Adımlar orada görünür.'));
   const steps = p === 'ios' ? IOS : ANDROID;
   return h('div.ih#install-steps',
     p === 'android' && canPromptInstall() ? h('button.btn.primary.full#install-now', { type: 'button', onclick: async e => { e.currentTarget.disabled = true; await promptInstall(); } }, icon('plus'), 'Uygulamayı yükle') : null,
-    steps.map(([text, draw], i) => h('div.ih-step', h('span.step-no', String(i + 1)), h('div', h('p', text), draw()))),
-    h('p.hint', 'Ana ekrandan açılan LinguaKart tam ekran açılır, internetsiz de çalışır ve simgesinde tekrar sayısını gösterebilir.'));
+    steps.map(([text, draw, alt], i) => h('div.ih-step', h('span.step-no', String(i + 1)), h('div', h('p', text), draw(), alt ? h('p.ih-alt', alt) : null))));
 }
 export const openInstallSteps = () => sheet(() => installSteps(), { title: 'Ana ekrana ekle' });
 

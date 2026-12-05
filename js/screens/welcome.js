@@ -7,7 +7,7 @@ import { LANGS } from '../model.js';
 import * as P from '../profiles.js';
 import * as db from '../db.js';
 import { hasKey } from '../ai.js';
-import { openKeyGuide, guideInProgress } from './keyguide.js';
+import { openKeyGuide } from './keyguide.js';
 import { isStandalone, platform, installSteps } from './install.js';
 
 const STEP_KEY = 'lk2.welcomeStep';
@@ -46,9 +46,9 @@ export function render(ctx) {
         h('div.wl-logo', 'L'),
         h('h1', 'LinguaKart’a hoş geldin'),
         h('ul.wl-list',
-          h('li', icon('plus'), h('span', 'Duyduğun kelimeleri ekle: anlamı, örnek cümleleri ve Türkçesi kendiliğinden hazırlanır.')),
-          h('li', icon('repeat'), h('span', 'Kart ve Quiz ile tekrar et; unuttuklarını uygulama yeniden sorar.')),
-          h('li', icon('book'), h('span', 'Kendi kelimelerinle yazılan hikâyeleri oku ve dinle.'))),
+          h('li', icon('plus'), h('span', 'Kelime ekle: anlamı ve örnekleri kendiliğinden gelir.')),
+          h('li', icon('repeat'), h('span', 'Kart ve Quiz ile tekrar et.')),
+          h('li', icon('book'), h('span', 'Kendi kelimelerinle hikâye oku, dinle.'))),
         h('button.btn.primary.big.full#wl-next', { type: 'button', onclick: next }, 'Başlayalım')];
       case 'name': {
         const input = h('input.input#wl-name', { placeholder: 'Adın (ör. Ayşe)', maxlength: 30, autocomplete: 'given-name' });
@@ -58,7 +58,7 @@ export function render(ctx) {
           next();
         };
         input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
-        return [h('h1', 'Adın ne?'), h('p.muted', 'Profilinde görünür. Telefonu başkası da kullanırsa herkes kendi profilini seçer.'), input, err,
+        return [h('h1', 'Adın ne?'), input, err,
           h('button.btn.primary.big.full#wl-next', { type: 'button', onclick: save }, 'Devam')];
       }
       case 'lang': return [
@@ -66,26 +66,23 @@ export function render(ctx) {
         h('div.wl-langs#wl-langs', Object.values(LANGS).map(x => h('button.wl-lang', { type: 'button', class: x.code === state.lang ? 'on' : '', dataset: { lang: x.code },
           onclick: async () => { await loadLang(x.code); document.documentElement.dataset.lang = x.code; next(); } },
           h('strong', x.short), h('span', x.name)))),
-        h('p.hint', 'İkisini de öğreniyorsan sonra Bugün ekranının sağ üstündeki EN/DE düğmesiyle geçersin. Her dilin kartları ayrıdır.')];
+        h('p.hint', 'Sonra Bugün ekranındaki EN/DE düğmesiyle değiştirebilirsin.')];
       case 'install': return [
         h('h1', 'Telefonuna uygulama gibi ekle'),
-        h('p.muted', 'Ana ekrandan açınca tam ekran açılır, internetsiz de çalışır.'),
+        h('p.muted', 'Tam ekran açılır, internetsiz de çalışır.'),
         installSteps(),
         h('button.btn.primary.big.full#wl-next', { type: 'button', onclick: next }, 'Tamam, devam'),
         h('button.btn.ghost.full#wl-later', { type: 'button', onclick: next }, 'Şimdi değil')];
-      case 'ai': {
-        if (guideInProgress()) setTimeout(() => { if (!document.querySelector('#key-guide')) openKeyGuide({ onConnected: next }); }, 350);
-        return [
-          h('h1', 'Yapay zekâyı bağla (ücretsiz)'),
-          h('p', `Bağlarsan kelimeyi yazıp “Ekle”ye basman yeter; kart kendiliğinden hazırlanır. Hikâyeleri de tek dokunuşla yazdırırsın.`),
-          h('p.muted', 'Google Gemini ücretsizdir. Kendi Google hesabınla 2 dakikada kendi anahtarını alırsın; herkesin günlük sınırı ayrı olur.'),
-          h('button.btn.primary.big.full#wl-key', { type: 'button', onclick: () => openKeyGuide({ start: 0, onConnected: next }) }, icon('spark'), 'Adım adım göster'),
-          h('button.btn.ghost.full#wl-later', { type: 'button', onclick: next }, 'Sonra bağlarım')];
-      }
+      case 'ai': return [
+        h('h1', 'Yapay zekâyı bağla'),
+        h('p', 'Kelimeyi yazarsın, kart kendiliğinden hazırlanır. Hikâyeler de tek dokunuşla yazılır.'),
+        h('p.muted', 'Ücretsiz. Google hesabınla 2 dakikada kendi anahtarını alırsın.'),
+        h('button.btn.primary.big.full#wl-key', { type: 'button', onclick: () => openKeyGuide({ back: 'hosgeldin', start: 0 }) }, icon('spark'), 'Adım adım göster'),
+        h('button.btn.ghost.full#wl-later', { type: 'button', onclick: next }, 'Sonra bağlarım')];
       default: return [
         h('div.wl-logo.ok', icon('check')),
         h('h1', `Hazırsın${P.current().name !== 'Ben' ? ', ' + P.current().name : ''}!`),
-        h('p.muted', `${L.name} öğreniyorsun.${hasKey() ? ' Yapay zekâ bağlı.' : ' Yapay zekâyı sonra Profil › Yapay zekâ bağlantısı’ndan bağlayabilirsin.'}`),
+        h('p.muted', `${L.name} öğreniyorsun.${hasKey() ? ' Yapay zekâ bağlı.' : ' Yapay zekâyı sonra Profil’den bağlayabilirsin.'}`),
         h('button.btn.primary.big.full#wl-add', { type: 'button', onclick: () => finish('#/ekle') }, icon('plus'), 'İlk kelimeni ekle'),
         h('button.btn.ghost.full#wl-home', { type: 'button', onclick: () => finish('#/kartlar') }, 'Önce etrafa bakayım')];
     }

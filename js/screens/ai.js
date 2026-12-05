@@ -2,7 +2,7 @@
 import { h, icon, toast, confirmBox, copyText, canReadClipboard, readClipboard } from '../ui.js';
 import { header, go } from '../main.js';
 import * as ai from '../ai.js';
-import { keyGuideButton, openKeyGuide, guideInProgress } from './keyguide.js';
+import { keyGuideButton } from './keyguide.js';
 
 const mask = k => (k.length > 12 ? k.slice(0, 6) + '…' + k.slice(-4) : '••••');
 
@@ -62,9 +62,8 @@ function sharePanel(cfg) {
 
 export function render(ctx) {
   const cfg = ai.config(), prov = ai.provider();
-  if (!cfg && !ctx.query.baglan && guideInProgress()) setTimeout(() => { if (!document.querySelector('#key-guide')) openKeyGuide({ onConnected: () => ctx.rerender() }); }, 350);
   const invite = ctx.query.baglan ? invitePanel(ctx) : null;
-  const input = h('input.input.mono#ai-key', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'Anahtarı buraya yapıştır', 'aria-label': 'API anahtarı' });
+  const input = h('input.input.mono#ai-key', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: canReadClipboard() ? 'Anahtarı buraya yapıştır' : 'Buraya basılı tut › Yapıştır', 'aria-label': 'API anahtarı' });
   const detected = h('p.hint#ai-detected', { 'aria-live': 'polite' });
   input.addEventListener('input', () => {
     const id = ai.detectProvider(input.value);
@@ -82,7 +81,7 @@ export function render(ctx) {
   const pasteKey = canReadClipboard() ? h('button.btn.ghost#ai-paste', { type: 'button', onclick: async () => {
     const t = await readClipboard(); if (t) { input.value = t.trim(); input.dispatchEvent(new Event('input')); } else toast('Panoda metin yok. Önce anahtarı kopyala.', 'info');
   } }, icon('paste'), 'Yapıştır') : null;
-  const keyForm = h('div.col#ai-form', h('label.field', h('span', cfg ? 'Başka bir anahtar kullan' : 'Anahtar'), h('div.row', input, pasteKey)), detected, saveBtn, status);
+  const keyForm = h('div.col#ai-form', h('label.field', h('span', cfg ? 'Başka bir anahtar kullan' : 'Anahtarın zaten varsa'), h('div.row', input, pasteKey)), detected, saveBtn, status);
 
   const option = o => h('details.ai-option', { open: !cfg && o.open, id: 'ai-opt-' + o.id },
     h('summary', h('span', h('strong', o.title), h('span.chip', { class: o.cls }, o.badge)), icon('chevron')),
@@ -112,17 +111,15 @@ export function render(ctx) {
   return h('section.screen.ai-settings',
     header('Yapay zekâ bağlantısı', { backTo: '#/profil', sub: 'İsteğe bağlı' }),
     invite,
-    h('p.lead', 'Bir yapay zekâyı bağlarsan kelimeyi yazıp “Ekle”ye basman yeter; kart kendiliğinden hazırlanıp eklenir. Google Gemini ücretsizdir; herkes kendi Google hesabıyla kendi anahtarını alır.'),
-    keyGuideButton({ onConnected: () => ctx.rerender() }),
-    h('p.hint.center', 'Anahtarın zaten varsa aşağıdaki kutuya yapıştırman yeter.'),
-    h('div.ai-options', OPTIONS.map(option)),
+    h('p.lead', 'Bağlarsan kelimeyi yazman yeter; kart kendiliğinden hazırlanır. Google Gemini ücretsizdir.'),
+    keyGuideButton({ back: 'ai' }),
     h('div.step', keyForm),
+    h('details.more#ai-paid', h('summary', 'Ücretli seçenekler (Claude, OpenAI)'), h('div.ai-options', OPTIONS.filter(o => o.id !== 'gemini').map(option))),
     notes());
 }
 
-const notes = () => h('div.panel.soft',
-  h('h2', 'Bilmen gerekenler'),
+const notes = () => h('details.more#ai-notes', h('summary', 'Bilmen gerekenler'),
   h('ul.plain',
-    h('li', h('strong', 'Anahtar: '), 'yalnız bu cihazda saklanır, yedeklere girmez. Telefonda da kullanmak istersen orada da bir kez yapıştır.'),
-    h('li', h('strong', 'Gönderilen: '), 'yalnız eklediğin kelimeler ve hikâye ayarları. Kişisel bilgi yazma.'),
-    h('li', h('strong', 'Abonelik: '), 'ChatGPT Plus veya Claude Pro aboneliği bu bağlantıyı kapsamaz; anahtar ayrı alınır.')));
+    h('li', 'Anahtar yalnız bu cihazda saklanır, yedeklere girmez.'),
+    h('li', 'Yapay zekâya yalnız eklediğin kelimeler ve hikâye ayarları gider.'),
+    h('li', 'ChatGPT Plus veya Claude Pro aboneliği bu bağlantıyı kapsamaz.')));

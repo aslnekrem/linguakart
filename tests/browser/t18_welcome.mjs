@@ -15,16 +15,18 @@ export default async function () {
   await t.type('#wl-name', 'Ayşe'); await t.click('#wl-next'); await t.sleep(150);
   t.check('dil adımı: İngilizce / Almanca', (await t.eval(`[...document.querySelectorAll('.wl-lang')].map(b => b.dataset.lang).join(',')`)) === 'en,de');
   await t.click('.wl-lang[data-lang="de"]'); await t.sleep(400);
-  t.check('iPhone’da ana ekrana ekleme adımı: 3 resimli adım, “Ana Ekrana Ekle”', (await t.eval(`document.querySelectorAll('#install-steps .ih-step').length`)) === 3 && /Ana Ekrana Ekle/.test(await t.text('#install-steps') || '') && (await t.eval('document.documentElement.dataset.lang')) === 'de');
+  t.check('iPhone’da ana ekrana ekleme adımı (iOS 26): ⋯ › Paylaş › Ana Ekrana Ekle › Ekle; eski iOS notu', (await t.eval(`document.querySelectorAll('#install-steps .ih-step').length`)) === 3 && /⋯ düğmesine, sonra “Paylaş”/.test(await t.text('#install-steps') || '') && /Ana Ekrana Ekle/.test(await t.text('#install-steps') || '') && await t.exists('#install-steps .ih-alt') && (await t.eval('document.documentElement.dataset.lang')) === 'de');
   await t.shot('4_ana_ekran');
   await t.click('#wl-next'); await t.sleep(150);
   t.check('yapay zekâ adımı: “Adım adım göster” + “Sonra bağlarım”', await t.exists('#wl-key') && await t.exists('#wl-later'));
-  await t.click('#wl-key'); await t.sleep(300);
-  t.check('anahtar rehberi açılır', await t.exists('#key-guide'));
-  // a trip to Safari: the app is reopened at the same step and the key guide opens again
+  await t.click('#wl-key'); await t.sleep(400);
+  t.check('anahtar rehberi ayrı ekranda açılır', await t.exists('#key-guide') && (await t.eval('location.hash')).startsWith('#/anahtar'));
+  await t.click('#kg-next'); await t.sleep(120);
+  // a trip to AI Studio: the page is reloaded at the same step (and no tour pops up over it)
   await t.eval(`location.reload()`); await t.sleep(2200);
-  t.check('geri dönünce aynı adım ve rehber yeniden açık', (await t.eval('location.hash')) === '#/hosgeldin' && await t.exists('#wl-key') && !!(await t.waitFor(`document.querySelector('#key-guide') ? 1 : null`, 2000)));
-  await t.click('.sheet-close'); await t.sleep(200);
+  t.check('geri dönünce rehber aynı adımda, üstünde başka pencere yok', /2 \/ 4/.test(await t.text('.kg-step') || '') && !(await t.exists('.sheet')));
+  await t.click('#kg-close'); await t.sleep(400);
+  t.check('× hoş geldin adımına döner', (await t.eval('location.hash')) === '#/hosgeldin' && await t.exists('#wl-key'));
   await t.click('#wl-later'); await t.sleep(150);
   t.check('son adım: “Hazırsın, Ayşe!” ve Almanca', /Hazırsın, Ayşe!/.test(await t.text('#welcome') || '') && /Almanca öğreniyorsun/.test(await t.text('#welcome') || ''));
   await t.shot('6_hazir');

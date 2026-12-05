@@ -37,8 +37,9 @@ export default async function () {
   t.check('ortada Ekle sekmesi var', await t.exists('#tab-add'));
   await t.click('#tab-add'); await t.sleep(400);
   t.check('Ekle sekmesi kelime eklemeyi açar', (await t.eval('location.hash')) === '#/ekle' && await t.navVisible());
-  const secure = await t.eval('isSecureContext');
-  t.check(secure ? 'güvenli bağlamda Yapıştır düğmesi var' : 'yerel ağda Yapıştır yerine yapıştırma kutusu', secure ? await t.exists('#add-paste') : !(await t.exists('#add-paste')) && /uzun bas/.test(await t.eval(`document.querySelector('#add-json').placeholder`)));
+  // the Paste button only where reading the clipboard works: https and not iPhone (there the field's own menu is used)
+  const canRead = await t.eval(`isSecureContext && !/iPhone|iPad|iPod/.test(navigator.userAgent)`);
+  t.check(canRead ? 'güvenli bağlamda Yapıştır düğmesi var' : 'iPhone’da / yerel ağda Yapıştır yerine yapıştırma kutusu', canRead ? await t.exists('#add-paste') : !(await t.exists('#add-paste')) && /uzun bas/.test(await t.eval(`document.querySelector('#add-json').placeholder`)));
   // ---------- copy-paste bridge to any AI ----------
   await t.type('#add-words', 'lighthouse\nlook forward to'); await t.sleep(200);
   const href = await t.eval(`document.querySelector('#add-open').href`);
@@ -53,7 +54,7 @@ export default async function () {
   await t.type('#add-words', '');
   // ---------- automatic preparation (mocked) ----------
   await t.go('#/ai');
-  t.check('Yapay zekâ bağlantısı ekranı: Gemini açık, 3 seçenek', (await t.text('h1')) === 'Yapay zekâ bağlantısı' && (await t.eval(`document.querySelector('#ai-opt-gemini').open`)) && (await t.eval(`document.querySelectorAll('.ai-option').length`)) === 3);
+  t.check('Yapay zekâ bağlantısı ekranı: ücretsiz anahtar düğmesi + 2 ücretli seçenek', (await t.text('h1')) === 'Yapay zekâ bağlantısı' && await t.exists('#ai-howto') && (await t.eval(`document.querySelectorAll('#ai-paid .ai-option').length`)) === 2);
   await t.type('#ai-key', 'sk-ant-api03-abcdefghijklmnop'); await t.sleep(100);
   t.check('anahtar türü tanınıyor', /Claude/.test(await t.text('#ai-detected')));
   await t.type('#ai-key', '');

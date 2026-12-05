@@ -167,8 +167,10 @@ export async function copyText(text) {
     const ok = document.execCommand('copy'); ta.remove(); return ok;
   } catch (_) { return false; }
 }
-/** False on plain-HTTP pages (phone over the home network) and browsers without clipboard reading. */
-export const canReadClipboard = () => !!(window.isSecureContext && navigator.clipboard?.readText);
+/** False on plain-HTTP pages (phone over the home network), browsers without clipboard reading, and iPhone/iPad: there
+ * reading needs an extra system tap and often does nothing in a Home Screen app; the field's own "Yapıştır" menu works. */
+const appleTouch = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const canReadClipboard = () => !!(window.isSecureContext && navigator.clipboard?.readText) && !appleTouch();
 export async function readClipboard() {
   try { return await navigator.clipboard.readText(); } catch (_) { return null; }
 }

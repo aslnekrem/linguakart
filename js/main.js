@@ -23,11 +23,12 @@ import * as backup from './screens/backup.js';
 import * as aiScreen from './screens/ai.js';
 import * as prefs from './screens/prefs.js';
 import * as welcome from './screens/welcome.js';
+import * as keyguide from './screens/keyguide.js';
 import { applyTheme } from './settings.js';
 import { startBadge } from './badge.js';
 import { initUpdates } from './updates.js';
 
-export const VERSION = '2.12.0';
+export const VERSION = '2.13.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -50,6 +51,7 @@ const ROUTES = [
   ['ai', aiScreen.render, { tab: 'profil' }],
   ['ayarlar', prefs.render, { tab: 'profil' }],
   ['hosgeldin', welcome.render, { tab: null, fullscreen: true }],
+  ['anahtar', keyguide.render, { tab: null, fullscreen: true }],
 ];
 
 const view = () => document.getElementById('view');
@@ -184,8 +186,10 @@ async function boot() {
   if (!offered) {
     // a new person starts with the welcome steps (not when they opened a shared link, e.g. an AI connection link)
     const landing = !location.hash || location.hash === '#/kartlar';
-    if (landing && await welcome.needsWelcome()) go('#/hosgeldin', { replace: true });
-    else maybeShowGuide();
+    // back from AI Studio after the phone closed the app: the key steps continue where they were
+    if (landing && keyguide.guideInProgress()) go('#/anahtar', { replace: true });
+    else if (landing && await welcome.needsWelcome()) go('#/hosgeldin', { replace: true });
+    else if (!/^#\/(hosgeldin|anahtar)/.test(location.hash)) maybeShowGuide(); // not over the first steps (reopened there)
   }
   pcsync.start().catch(() => {});
   startBadge();
