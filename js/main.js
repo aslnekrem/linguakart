@@ -28,7 +28,7 @@ import { applyTheme } from './settings.js';
 import { startBadge } from './badge.js';
 import { initUpdates } from './updates.js';
 
-export const VERSION = '2.13.0';
+export const VERSION = '2.14.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -194,10 +194,11 @@ async function boot() {
   pcsync.start().catch(() => {});
   startBadge();
   initUpdates(VERSION);
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    const hadController = !!navigator.serviceWorker.controller; // first install: nothing to apply
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) updateReady = true; });
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+// before start-up: a new version may take over within the first second of a cold start
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller; // first install: nothing to apply
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) updateReady = true; });
 }
 boot();

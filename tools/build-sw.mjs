@@ -19,6 +19,8 @@ const FILES = ${JSON.stringify(files, null, 0)};
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil((async () => {
+    // an update (not the first install): let the open app finish starting, so it can show the download
+    if (self.registration.active) await new Promise(r => setTimeout(r, 2500));
     const cache = await caches.open(CACHE);
     const tell = async msg => { for (const c of await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })) c.postMessage(msg); };
     for (let i = 0; i < FILES.length; i += 6) {

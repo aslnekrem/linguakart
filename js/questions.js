@@ -1,6 +1,6 @@
 // Comprehension questions at the end of a book (like graded readers). Made once by the connected AI when the person
 // first asks for them at the end of the book (no AI request for books that are never finished), then kept in the book.
-import { h, sheet, shuffle } from './ui.js';
+import { h, sheet, shuffle, fill } from './ui.js';
 import { generateParsed } from './ai.js';
 import { questionsPrompt } from './prompts.js';
 import { extractJson } from './model.js';
@@ -62,7 +62,7 @@ export function questionsSheet(book) {
         for (const b of box.querySelectorAll('.qz-opt')) b.disabled = true;
         next.hidden = false;
       } }, q.options[k]));
-      box.replaceChildren(
+      fill(box,
         h('p.muted', `Soru ${i + 1} / ${qs.length}`),
         h('h3.qz-q', q.q),
         q.tr ? h('button.link.small#qz-tr', { type: 'button', onclick: () => { trLine.hidden = !trLine.hidden; } }, 'Türkçesi') : null, trLine,

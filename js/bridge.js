@@ -1,6 +1,6 @@
 // Copy-paste bridge to any AI chat (ChatGPT, Claude, Gemini or another one): pick the chat once,
 // one button opens it with the instruction (and copies it), the answer is pasted back.
-import { h, icon, toast, copyText, readClipboard, canReadClipboard } from './ui.js';
+import { h, icon, toast, copyText, readClipboard, canReadClipboard, fill } from './ui.js';
 
 export const CHAT_AIS = {
   chatgpt: { name: 'ChatGPT', open: 'ChatGPT’de aç', url: q => 'https://chatgpt.com/?q=' + q, home: 'https://chatgpt.com/' },
@@ -35,7 +35,7 @@ export function sendBox(idPrefix) {
     const cur = chatAi(), a = CHAT_AIS[cur];
     choice.replaceChildren(...Object.entries(CHAT_AIS).map(([k, v]) => h('button', { type: 'button', class: k === cur ? 'on' : '', 'aria-pressed': String(k === cur), onclick: () => { setChatAi(k); draw(); } }, v.name)));
     const link = chatLink(cur, prompt);
-    actions.replaceChildren(
+    fill(actions,
       link ? h('a.btn.primary', { id: idPrefix + '-open', href: link, target: '_blank', rel: 'noopener', onclick: () => { copyText(prompt); } }, a.open, icon('external'))
         : h('button.btn.primary', { id: idPrefix + '-open', type: 'button', onclick: copy }, icon('copy'), a.open),
       link ? h('button.btn.ghost', { id: idPrefix + '-copy', type: 'button', onclick: copy }, icon('copy'), 'Kopyala') : null);

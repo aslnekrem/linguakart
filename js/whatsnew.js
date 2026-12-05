@@ -1,6 +1,10 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.14.0', title: 'iPhone düzeltmeleri', items: [
+    'Ekran artık kendiliğinden büyümüyor (çift dokunma, iki parmak).',
+    'Basılı tutunca Safari menüsü açılmıyor.',
+    'Güncelleme bandı uygulama açılırken de görünüyor.'] },
   { version: '2.13.0', title: 'Daha kolay kurulum', items: [
     'Ücretsiz anahtar rehberi artık ayrı ekranda ve daha kısa.',
     'Anahtarı kutuya yapıştırınca kendiliğinden bağlanır.',

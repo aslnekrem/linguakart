@@ -1,11 +1,18 @@
 // New versions: a small band shows the download ("Yeni sürüm indiriliyor… %80"), then "hazır · Yenile"; after the
 // update the highlights are shown once ("Yenilikler"). No server and no notifications: the app looks for a new version
 // when it opens and when it comes back to the foreground. A first install (no app yet) shows nothing.
-import { h, icon, sheet } from './ui.js';
+import { h, icon, sheet, fill } from './ui.js';
 import { NOTES } from './whatsnew.js';
 
 const SEEN = 'lk2.seenVersion';
 let band = null, firstInstall = true;
+// Listen from the first moment (module load), not at the end of start-up: on a cold start the browser fetches the new
+// version in the first second, and messages sent before a listener exists are lost (no band, no "hazır").
+if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+  firstInstall = !navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('message', e => handleMessage(e.data));
+  try { navigator.serviceWorker.startMessages(); } catch (_) {}
+}
 
 /** -1, 0, 1 for dotted versions ("2.10.0" > "2.9.0"). Exported for tests. */
 export function compareVersions(a, b) {
@@ -17,7 +24,7 @@ export function compareVersions(a, b) {
 function show(text, frac, readyVersion = null) {
   if (!band) { band = h('div.update-band#update-band', { role: 'status', 'aria-live': 'polite' }); document.body.append(band); }
   const pct = Math.round(frac * 100);
-  band.replaceChildren(
+  fill(band, // fill, not replaceChildren: that would write the empty parts as "null"
     h('div.ub-text', h('strong', text), readyVersion ? h('small', 'Yenilikleri görmek için yenile. Yenilemezsen ana sekmeye geçince kendisi uygulanır.') : null),
     readyVersion ? h('button.btn.small.light#update-reload', { type: 'button', onclick: () => location.reload() }, 'Yenile') : null,
     readyVersion ? h('button.icon-btn.small#update-later', { type: 'button', 'aria-label': 'Sonra', onclick: () => { band?.remove(); band = null; } }, icon('close')) : null,
@@ -49,8 +56,6 @@ let lastCheck = 0;
 export function initUpdates(version) {
   showWhatsNew(version);
   if (!('serviceWorker' in navigator)) return;
-  firstInstall = !navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('message', e => handleMessage(e.data));
   const check = () => {
     if (Date.now() - lastCheck < 30 * 60e3) return;
     lastCheck = Date.now();

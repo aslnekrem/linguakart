@@ -11,7 +11,7 @@ export default async function () {
   // the band (messages as the service worker sends them)
   await t.eval(`import('./js/updates.js').then(u => { u._test.setFirstInstall(false); u.handleMessage({ type: 'lk-update', phase: 'progress', done: 44, total: 55, version: '9.9.0' }); })`);
   await t.sleep(150);
-  t.check('indirirken: “Yeni sürüm indiriliyor… %80” ve çubuk', /Yeni sürüm indiriliyor… %80/.test(await t.text('#update-band') || '') && (await t.eval(`document.querySelector('.ub-bar i').style.width`)) === '80%');
+  t.check('indirirken: “Yeni sürüm indiriliyor… %80” ve çubuk (“null” yazısı yok)', /Yeni sürüm indiriliyor… %80/.test(await t.text('#update-band') || '') && !/null/.test(await t.text('#update-band') || '') && (await t.eval(`document.querySelector('.ub-bar i').style.width`)) === '80%');
   await t.shot('indiriliyor');
   await t.eval(`import('./js/updates.js').then(u => u.handleMessage({ type: 'lk-update', phase: 'ready', version: '9.9.0' }))`);
   await t.sleep(150);

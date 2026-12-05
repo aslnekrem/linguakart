@@ -48,7 +48,7 @@ export default async function () {
   const href2 = await t.eval(`document.querySelector('#add-open').href`);
   t.check('Claude seçilince Claude’da açılır (seçim hatırlanır)', href2.startsWith('https://claude.ai/new?q=') && /Claude’da aç/.test(await t.text('#add-open')) && (await t.eval(`localStorage.getItem('lk2.chatAi')`)) === 'claude');
   await t.click('#add-ai button:nth-child(4)');
-  t.check('“Başka” seçilince yalnız kopyalama', (await t.eval(`document.querySelector('#add-open').tagName`)) === 'BUTTON' && /Talimatı kopyala/.test(await t.text('#add-open')));
+  t.check('“Başka” seçilince yalnız kopyalama (“null” yazısı yok)', (await t.eval(`document.querySelector('#add-open').tagName`)) === 'BUTTON' && /Talimatı kopyala/.test(await t.text('#add-open')) && !/null/.test(await t.eval(`document.querySelector('#add-open').parentElement.textContent`)));
   await t.click('#add-ai button:nth-child(1)');
   t.check('anahtar yokken otomatik düğme yok', !(await t.exists('#add-auto')) && await t.exists('#add-ai-hint'));
   await t.type('#add-words', '');

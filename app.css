@@ -55,7 +55,12 @@ html { background: var(--bg); }
 body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.45; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
 body.has-sheet { overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button, a, summary, label, .w { touch-action: manipulation; } /* no double-tap zoom delay */
+/* An app, not a web page (2.14): no double-tap or pinch zoom, no Safari link menu on long press, no text selection on
+   buttons. Text fields keep their own menu (Yapıştır). The reader and lists set their own gestures below. */
+* { touch-action: pan-x pan-y; }
+body { -webkit-touch-callout: none; }
+a, button, summary, label, .tab, .btn, .icon-btn, .chip, .tile, .daily { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable] { -webkit-touch-callout: default; -webkit-user-select: text; user-select: text; }
 a { color: var(--accent-ink); text-decoration: none; }
 h1, h2, h3 { margin: 0; line-height: 1.2; }
 p { margin: 0; }
@@ -352,7 +357,7 @@ details.prompt summary, details.ed-grammar summary, details.cv-grammar summary {
 .rd-top .icon-btn { border-color: transparent; background: transparent; color: var(--read-btn); }
 .rd-close .ico { width: 26px; height: 26px; }
 .rd-title { flex: 1; min-width: 0; text-align: center; font-size: 13px; color: var(--read-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rd-viewport { flex: 1; min-height: 0; overflow: hidden; position: relative; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+.rd-viewport { flex: 1; min-height: 0; overflow: hidden; position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .rd-flow { column-gap: 0; column-fill: auto; will-change: transform; font-family: Georgia, "Times New Roman", serif; }
 .rd-flow.size-s { font-size: 17px; } .rd-flow.size-m { font-size: 19px; } .rd-flow.size-l { font-size: 22px; }
 .rd-flow > * { margin-left: 22px; margin-right: 22px; }

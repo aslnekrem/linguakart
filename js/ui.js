@@ -1,6 +1,9 @@
 // Small DOM helpers shared by every screen.
 
 /** h('div.card#x', {onclick, hidden, 'aria-label': ..}, child, [children], 'text') */
+// iPhone Safari ignores user-scalable=no: its own pinch gesture is stopped here (the app has no zoomable content)
+if (typeof document !== 'undefined') for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+
 export function h(tag, attrs, ...children) {
   const m = /^([a-z0-9]+)?((?:[.#][\w-]+)*)$/i.exec(tag) || [];
   const el = document.createElement(m[1] || 'div');
