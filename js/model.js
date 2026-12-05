@@ -71,7 +71,6 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
     frequency: clampInt(isObj(m) ? m.frequency : null, 1, 5),
   })).filter(m => m.t || m.tr);
   if (!meanings.length) errors.push('En az bir anlam (meanings) gerekli.');
-  if (meaningsIn.length > 3) warnings.push(`${meaningsIn.length} anlam var (en fazla 3 önerilir).`);
   const examples = examplesIn.slice(0, 8).map((e, i) => ({
     level: str(isObj(e) ? e.level : '', 4) || EXAMPLE_LEVELS[i] || '', t: t(e), tr: isObj(e) ? str(e.tr, 650) : '',
   })).filter(e => e.t);
@@ -87,6 +86,8 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
     lang, word, pos, level, frequency, ipa: str(raw.ipa, 100), meanings, examples, grammar,
     learned: raw.learned === true,
     createdAt: validTime(raw.createdAt) || now, updatedAt: validTime(raw.updatedAt) || now,
+    gen: clampInt(raw.gen, 1, 99) || undefined, // version of the card rules it was prepared with (2.17)
+    edited: raw.edited === true || undefined,   // changed by hand: never renewed
   };
   return { card: errors.length ? null : card, draft: card, errors, warnings };
 }
@@ -99,7 +100,8 @@ export function toExternal(card) {
   const out = { id: card.id, word: card.word, pos: card.pos, level: card.level, frequency: card.frequency, ipa: card.ipa || undefined,
     meanings: card.meanings.map(m => ({ [L]: m.t, tr: m.tr, frequency: m.frequency || undefined })),
     examples: card.examples.map(e => ({ level: e.level, [L]: e.t, tr: e.tr })),
-    grammar: Object.keys(card.grammar || {}).length ? card.grammar : undefined, learned: card.learned || undefined };
+    grammar: Object.keys(card.grammar || {}).length ? card.grammar : undefined, learned: card.learned || undefined,
+    gen: card.gen || undefined, edited: card.edited || undefined };
   return JSON.parse(JSON.stringify(out));
 }
 

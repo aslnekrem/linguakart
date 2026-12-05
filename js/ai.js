@@ -3,8 +3,9 @@
 // The key stays on this device (localStorage, never in backups or PC backups).
 // Plain fetch on purpose: the app has no build step and must work without third-party scripts.
 import { LANGS, extractJson } from './model.js';
-import { cardPrompt, storyPrompt, scenePrompt, storyPlanPrompt, storyPartPrompt, storySize } from './prompts.js';
+import { cardPrompt, storyPrompt, scenePrompt, storyPlanPrompt, storyPartPrompt, storySize, CARD_RULES_VERSION } from './prompts.js';
 import { focus } from './profiles.js';
+import { busy } from './updates.js';
 
 export const PROVIDERS = {
   gemini: { name: 'Google Gemini', short: 'Gemini', paid: false, badge: 'Ücretsiz', keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'AQ.… veya AIza…' },
@@ -199,14 +200,25 @@ export const testKey = async key => { await connect(key); return true; };
 
 // Gemini's best model is worth waiting for when it is only busy (503) or at its per-minute limit (seconds)
 const BEST_WAIT = [10, 20, 40];
+// Free Gemini (Oct 2026): Flash ~20 requests a day, Flash-Lite ~500. A model that said "daily limit" is skipped until
+// tomorrow instead of being asked (and refused) again for every request.
+const DAY_OUT = 'lk2.aiDayOut';
+const outToday = () => { try { const v = JSON.parse(ls.get(DAY_OUT) || 'null'); return v && v.day === new Date().toDateString() ? v.models : []; } catch (_) { return []; } };
+const markOut = model => { const m = outToday(); if (!m.includes(model)) ls.set(DAY_OUT, JSON.stringify({ day: new Date().toDateString(), models: [...m, model] })); };
 /** Sends one prompt. Gemini: the best model first (also for keys saved by older versions, which put Flash-Lite
  *  first); busy → wait and ask it again; still busy, out of its daily quota, missing or not answering → the next
- *  model. onWait(seconds) is told about each wait. */
-export async function generate(prompt, { signal, json = true, onWait } = {}) {
+ *  model. onWait(seconds) is told about each wait. prefer: 'lite' puts Flash-Lite first (long stories: many requests,
+ *  Flash's small daily limit stays for cards). bestOnly: no fallback (background card renewal: only the best model).
+ *  While it runs, a downloaded new app version waits (busy). */
+export const generate = (prompt, opts) => busy(() => generateNow(prompt, opts));
+async function generateNow(prompt, { signal, json = true, onWait, prefer = 'best', bestOnly = false, onModel } = {}) {
   const c = config();
   if (!c) throw new AiError('Yapay zekâ bağlantısı yok.', 'nokey');
   const gemini = c.provider === 'gemini';
-  const order = gemini ? pickGemini([...(c.models || []), ...API.gemini.fallback]) : [...new Set([...(c.models || []), ...API[c.provider].fallback])];
+  let order = gemini ? pickGemini([...(c.models || []), ...API.gemini.fallback]) : [...new Set([...(c.models || []), ...API[c.provider].fallback])];
+  if (gemini && prefer === 'lite') order = [...order.filter(m => /lite/.test(m)), ...order.filter(m => !/lite/.test(m))];
+  if (bestOnly) order = order.slice(0, 1);
+  if (gemini) { const out = outToday(), left = order.filter(m => !out.includes(m)); if (left.length) order = left; else if (bestOnly) throw new AiError('Gemini’nin bugünkü ücretsiz sınırı doldu. Yarın yeniden dene.', 'quota-day'); }
   let last, timeouts = 0; const missing = [];
   for (let mi = 0; mi < order.length; mi++) {
     const model = order[mi];
@@ -218,6 +230,7 @@ export async function generate(prompt, { signal, json = true, onWait } = {}) {
         recordUsage(c.provider, out.in, out.out);
         if (!out.text.trim()) throw new AiError('Boş cevap geldi. Yeniden dene.', 'empty');
         if (missing.length) saveConfig({ ...c, models: (c.models || []).filter(m => !missing.includes(m)) }); // not asked again
+        onModel?.(model);
         return out.text;
       } catch (e) {
         last = e;
@@ -228,6 +241,7 @@ export async function generate(prompt, { signal, json = true, onWait } = {}) {
           continue;
         }
         if (e.code === 'model') missing.push(model);
+        if (gemini && e.code === 'quota-day') markOut(model);
         const next = ['model', 'server'].includes(e.code) || (gemini && (e.code === 'quota' || e.code === 'quota-day' || (e.code === 'timeout' && timeouts++ < 1)));
         if (!next) throw e;
         break;
@@ -239,17 +253,19 @@ export async function generate(prompt, { signal, json = true, onWait } = {}) {
 
 /** Asks once more when the answer cannot be read (small models sometimes break the JSON). */
 const BROKEN = 'Yapay zekânın cevabı bozuk geldi (iki kez). Biraz sonra yeniden dene.';
-export async function generateParsed(prompt, parse, { signal, onRetry, onWait } = {}) {
+export async function generateParsed(prompt, parse, { signal, onRetry, onWait, prefer, bestOnly, onModel } = {}) {
   for (let attempt = 0; ; attempt++) {
-    const text = await generate(prompt, { signal, onWait });
+    const text = await generate(prompt, { signal, onWait, prefer, bestOnly, onModel });
     try { return parse(text); }
     catch (e) { if (e instanceof AiError || attempt >= 1) throw e instanceof AiError ? e : new AiError(BROKEN, 'format'); onRetry?.(); }
   }
 }
 
-/** Prepares cards for many words in small batches; returns one pack text (old file format).
- *  context: {word: sentence it came from} — the card must contain that meaning. */
-export async function prepareCards(lang, words, { onProgress, signal, context = null } = {}) {
+/** Prepares cards for many words in small batches; returns one pack text (old file format). Cards carry the version of
+ *  the card rules (gen) so older cards can be renewed. context: {word: sentence it came from} — that meaning must be on
+ *  the card. keepWords + bestOnly: renewal of existing cards (same word, best model only). */
+export const prepareCards = (lang, words, opts) => busy(() => prepareCardsNow(lang, words, opts));
+async function prepareCardsNow(lang, words, { onProgress, signal, context = null, keepWords = false, bestOnly = false } = {}) {
   const chunks = [];
   for (let i = 0; i < words.length; i += CHUNK) chunks.push(words.slice(i, i + CHUNK));
   const cards = [];
@@ -257,8 +273,12 @@ export async function prepareCards(lang, words, { onProgress, signal, context = 
     onProgress?.(i, chunks.length);
     // many words = many requests: a busy AI or the per-minute limit is waited out instead of losing the batch
     const onWait = s => onProgress?.(i, chunks.length, 'wait', s);
-    const data = await patiently(() => generateParsed(cardPrompt(lang, chunks[i], { focus: focus(), context }), extractJson, { signal, onWait }), { signal, onWait });
-    cards.push(...(Array.isArray(data) ? data : Array.isArray(data?.cards) ? data.cards : []));
+    let used = '';
+    const data = await patiently(() => generateParsed(cardPrompt(lang, chunks[i], { focus: focus(), context, keepWords }), extractJson, { signal, onWait, bestOnly, onModel: m => { used = m; } }), { signal, onWait });
+    const list = Array.isArray(data) ? data : Array.isArray(data?.cards) ? data.cards : [];
+    // made by Flash-Lite (Flash's daily limit was used up): marked one version lower, so Flash renews it on a later day
+    const gen = /flash-lite/.test(used) ? CARD_RULES_VERSION - 1 : CARD_RULES_VERSION;
+    cards.push(...list.map(c => (c && typeof c === 'object' ? { ...c, gen } : c)));
   }
   onProgress?.(chunks.length, chunks.length);
   return JSON.stringify({ format: LANGS[lang].format, language: lang, cards });
@@ -289,7 +309,8 @@ async function patiently(fn, { signal, onWait } = {}) {
  *  last paragraph before it). Returns {text (story file JSON), incomplete, continuation}. If a later part still fails
  *  after waiting, the chapters written so far are kept and `continuation` (the plan) lets the book be finished later
  *  (resume: {plan, chapters}). onProgress(done, total, phase) with phase 'plan' | 'write' | 'wait' (+ seconds). */
-export async function writeLongStory(lang, opts, { signal, onProgress, onRetry, resume = null } = {}) {
+export const writeLongStory = (lang, opts, more) => busy(() => writeLongStoryNow(lang, opts, more));
+async function writeLongStoryNow(lang, opts, { signal, onProgress, onRetry, resume = null } = {}) {
   const size = storySize(opts.length, opts.level);
   let plan = resume?.plan;
   if (!plan) {
@@ -298,7 +319,7 @@ export async function writeLongStory(lang, opts, { signal, onProgress, onRetry, 
       const j = extractJson(text);
       if (!Array.isArray(j?.chapters) || j.chapters.length < 2) throw new Error('Plan eksik geldi.');
       return j;
-    }, { signal, onRetry, onWait: s => onProgress?.(0, size.chapters, 'wait', s) }), { signal, onWait: s => onProgress?.(0, size.chapters, 'wait', s) });
+    }, { signal, onRetry, prefer: 'lite', onWait: s => onProgress?.(0, size.chapters, 'wait', s) }), { signal, onWait: s => onProgress?.(0, size.chapters, 'wait', s) });
     plan.chapters = plan.chapters.slice(0, size.chapters);
   }
   const n = plan.chapters.length, chapters = [...(resume?.chapters || [])], glossary = {}, parts = [];
@@ -313,7 +334,7 @@ export async function writeLongStory(lang, opts, { signal, onProgress, onRetry, 
         const j = extractJson(text), list = Array.isArray(j) ? j : j?.chapters;
         if (!Array.isArray(list) || !list.length || list.some(c => !Array.isArray(c?.blocks) || !c.blocks.length)) throw new Error('Bölümler eksik geldi.');
         return { list, glossary: (!Array.isArray(j) && j.glossary) || {} };
-      }, { signal, onRetry, onWait: s => onProgress?.(from - 1, n, 'wait', s) }), { signal, onWait: s => onProgress?.(from - 1, n, 'wait', s) });
+      }, { signal, onRetry, prefer: 'lite', onWait: s => onProgress?.(from - 1, n, 'wait', s) }), { signal, onWait: s => onProgress?.(from - 1, n, 'wait', s) });
       part.list.slice(0, to - from + 1).forEach((c, i) => {
         const planned = plan.chapters[from - 1 + i] || {};
         chapters.push({ chapter: c.chapter || planned.chapter || `${from + i}`, blocks: c.blocks.map(String), ...(planned.scene ? { scene: planned.scene } : {}) });

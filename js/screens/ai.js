@@ -3,6 +3,7 @@ import { h, icon, toast, confirmBox, copyText, canReadClipboard, readClipboard }
 import { header, go } from '../main.js';
 import * as ai from '../ai.js';
 import { keyGuideButton } from './keyguide.js';
+import { cardsToRenew } from '../quickadd.js';
 
 const mask = k => (k.length > 12 ? k.slice(0, 6) + '…' + k.slice(-4) : '••••');
 
@@ -98,6 +99,7 @@ export function render(ctx) {
       h('div.connected#ai-connected',
         h('div.connected-head', icon('check'), h('div', h('strong', `Bağlı: ${prov.name}`), h('small', `${prov.badge} · ${mask(cfg.key)}${cfg.models?.[0] ? ' · ' + cfg.models[0] : ''}`))),
         h('p', 'Kelimeyi yazıp “Ekle”ye basman yeter: anlamı, kullanım sıklığı, örnek cümleler ve çevirileri kendiliğinden hazırlanıp eklenir. Hikâyeler de tek dokunuşla yazılır.'),
+        cardsToRenew().length ? h('p.hint#ai-renew', `Eski kartların arka planda yeni kurallarla yenileniyor (birden çok anlam): ${cardsToRenew().length} kart kaldı, günde en fazla 48.`) : null,
         u ? h('p.hint#ai-usage', `Bu ay: ${u.calls} istek` + (u.free ? ' · ücretsiz' : u.usd !== null ? ` · tahmini maliyet ${usd(u.usd)}` : ` · ${Math.round((u.in + u.out) / 1000)} bin token`)) : null),
       h('label.check.panel', review, h('span', h('strong', 'Eklemeden önce göster'), h('br'), h('small.muted', 'Açıksa hazırlanan kartları ve hikâyeleri kaydetmeden önce kontrol edersin. Kapalıysa doğrudan eklenir (geri alabilirsin).'))),
       sharePanel(cfg),

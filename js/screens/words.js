@@ -207,7 +207,7 @@ export function renderEdit(ctx) {
       examples: rows(examples).filter(e => e.t).map(e => ({ level: e.level, [L]: e.t, tr: e.tr })) };
     const r = fromExternal(raw, L);
     if (!r.card) { toast(r.errors.join(' '), 'error'); return; }
-    try { await updateCard({ ...r.card, id: card.id, createdAt: card.createdAt }); toast('Kart kaydedildi.'); back('#/kelime/' + card.id); }
+    try { await updateCard({ ...r.card, id: card.id, createdAt: card.createdAt, gen: card.gen, edited: true }); toast('Kart kaydedildi.'); back('#/kelime/' + card.id); }
     catch (e) { toast(e.message, 'error'); }
   };
   return h('section.screen.edit',

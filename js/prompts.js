@@ -21,13 +21,19 @@ const CARD_RULES = {
   },
 };
 
+/** Version of the card rules: cards prepared with older rules (no or lower `gen`) are renewed in the background.
+ *  Raise it only when the card content really changes (every renewal costs requests). 2 = 2.16: several meanings. */
+export const CARD_RULES_VERSION = 2;
+
 const FOCUS_NOTE = {
   work: ' Bu kişi kelimeleri iş için öğreniyor: en az 3 cümle iş hayatından olsun (toplantı, e-posta, proje, müşteri, iş arkadaşıyla konuşma).',
   mixed: ' Bu kişi hem iş hem günlük hayat için öğreniyor: 2 cümle iş hayatından (toplantı, e-posta, proje, iş arkadaşıyla konuşma), 3 cümle günlük hayattan olsun.',
 };
 /** context: {word: sentence it came from} (a word added from a story): that meaning must be on the card. */
-export function cardPrompt(lang, words, { focus = 'daily', context = null } = {}) {
+export function cardPrompt(lang, words, { focus = 'daily', context = null, keepWords = false } = {}) {
   const L = LANGS[lang], R = CARD_RULES[lang];
+  const wordRule = keepWords ? '- word: listedeki yazımı aynen koru (bu kartlar yenileniyor; kelimeyi değiştirme, Almanca isimde artikeli grammar.article içine yaz).'
+    : `- word: kelimenin sözlük biçimi. Listede çekimli bir biçim varsa (ör. ${R.inflected}) kartı sözlük biçimiyle yaz. "asked" alanına listedeki yazımı aynen koy.`;
   const line = (w, i) => { const s = context?.[w]; return `${i + 1}. ${w}` + (s ? `\n   (bu cümlede geçti: "${String(s).replace(/\s+/g, ' ').slice(0, 300)}")` : ''); };
   return `LinguaKart uygulaması için ${L.name} kelime kartları hazırla.
 
@@ -43,7 +49,7 @@ Biçim:
 ${R.sample}
 
 Kurallar:
-- word: kelimenin sözlük biçimi. Listede çekimli bir biçim varsa (ör. ${R.inflected}) kartı sözlük biçimiyle yaz. "asked" alanına listedeki yazımı aynen koy.
+${wordRule}
 - pos: ${R.pos}
 - level: A1–C2 arası kelime seviyesi. frequency: günlük dilde kullanım sıklığı, 1 (nadir) – 5 (çok sık).
 - meanings: kelimenin gerçekten farklı anlamları, en yaygından başlayarak. Kelimenin birden çok yaygın anlamı varsa EN AZ 3 anlam yaz (en fazla 5); yalnız gerçekten tek anlamlı kelimelerde 1–2 anlam yeterli. Anlam uydurma ama bilinen yaygın anlamları da atlama. ${R.meanings} Her anlamda kısa ${L.name} açıklama ("${lang}"), doğal Türkçe karşılık ("tr") ve 1–5 "frequency". Her anlamın "tr" alanında TEK bir Türkçe karşılık olsun: o anlamın en yaygın, sözlükte bulunan, doğru yazılmış karşılığı (virgülle eş anlamlı ekleme; farklı anlamlar zaten ayrı satırda).

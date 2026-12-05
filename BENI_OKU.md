@@ -16,7 +16,11 @@ Kendi İngilizce ve Almanca kelimelerinle kart, Quiz ve hikâye. Ücretsiz, hesa
   Ekle ekranındaki "Yapay zekâyı bağla (ücretsiz)" veya Profil › Yapay zekâ bağlantısı › "Ücretsiz anahtar al: adım adım".
   Rehber tam ekran, 4 kısa adım; anahtar kutuya yapıştırılınca kendiliğinden bağlanır. Anahtar yalnız o cihazda durur.
 - Ücretli seçenekler (isteğe bağlı): Claude veya OpenAI anahtarı, önceden yüklenen krediyle.
-- Kartları Gemini'nin güçlü modeli (Flash) hazırlar; yoğunsa biraz bekleyip yeniden dener, olmazsa hafif modele geçer.
+- Kartları Gemini'nin güçlü modeli (Flash) hazırlar; yoğunsa biraz bekleyip yeniden dener. Ücretsiz Flash günde ~20 istek verir;
+  bitince hafif model (Flash-Lite, ~500/gün) devralır, o kartlar sonraki günlerde Flash ile kendiliğinden yenilenir.
+  Uzun hikâyeleri hafif model yazar (çok istek gerekir).
+- Eski kartlar arka planda, günde en fazla 48 kart, yeni kurallarla yenilenir. Tekrar geçmişi, listeler ve "öğrenildi" korunur;
+  elle düzenlenen kartlara dokunulmaz.
 - Kartta: kelimenin farklı anlamları (çok anlamlıysa en az 3), kullanım sıklığı, 5 örnek cümle (anlamlara dağılmış) ve Türkçeleri.
   Hikâyeden eklenen kelimenin kartında hikâyedeki anlamı da bulunur.
 - Günlük ücretsiz sınır dolarsa kelimeler kaybolmaz: bekleme listesine alınır, ertesi gün kendiliğinden hazırlanır.
@@ -30,9 +34,9 @@ Kendi İngilizce ve Almanca kelimelerinle kart, Quiz ve hikâye. Ücretsiz, hesa
 - Bugün ekranında "Bugünün hikâyesi"; hikâyenin sonunda anlama soruları.
 
 ## Güncellemeler
-- Yeni sürüm arka planda iner: üstte "Yeni sürüm indiriliyor… %" ve sonra "Yeni sürüm hazır · Güncelle · Sonra".
-  Yalnız "Güncelle"ye basınca uygulanır (uygulama tamamen kapanıp açılınca telefon kendisi de uygular). Veriler silinmez.
-  Güncellemeden sonra "Yenilikler" bir kez görünür.
+- Yeni sürüm arka planda iner ve soru sormadan, fark edilmeden uygulanır: uygulama arka plana geçerken veya yeniden açılırken
+  (quiz, kart çalışma, okuma veya yapay zekâ işi sürerken asla). Sonra "Yenilikler" neyin değiştiğini bir kez gösterir.
+  Veriler silinmez.
 
 ## Diğer
 - Tekrar: yanlış bildiğin kart aynı gün yeniden sorulur, sonra eski aralığının yarısıyla devam eder.
@@ -47,4 +51,4 @@ node tests/browser/run.mjs [t01 t17 …]     # gerçek Chrome'da, iPhone gibi; h
 node tools/build-sw.mjs                    # dosya değişince: çevrimdışı listesi + sürüm (version.json = js/main.js VERSION)
 ```
 Tarayıcı testleri için LinguaKart klasöründe `python -m http.server 18898 --bind 127.0.0.1` açık olmalı (`LK_BASE` ile değişir).
-Ayrıntılı geliştirici belgesi depo dışında: `Desktop/LinguaKart/DEVIR_TESLIM.md`.
+Geliştirici belgeleri: `AGENTS.md` (Claude ve Codex için ortak kurallar), `docs/DEVIR_TESLIM.md`, `docs/GUNLUK.md`.

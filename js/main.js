@@ -27,9 +27,10 @@ import * as keyguide from './screens/keyguide.js';
 import { applyTheme } from './settings.js';
 import { startBadge } from './badge.js';
 import { initUpdates } from './updates.js';
+import { renewOldCards } from './quickadd.js';
 import { platform } from './screens/install.js';
 
-export const VERSION = '2.16.0';
+export const VERSION = '2.17.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -202,6 +203,9 @@ async function boot() {
   }
   pcsync.start().catch(() => {});
   startBadge();
+  // older cards get the richer content in the background (a few a day), once the app has settled
+  setTimeout(() => renewOldCards(), 20_000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => renewOldCards(), 20_000); });
   initUpdates(VERSION);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 }

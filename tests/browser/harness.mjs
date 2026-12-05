@@ -24,6 +24,7 @@ export async function start(name, { width = 390, height = 844 } = {}) {
       await b.goto(BASE + 'index.html', 1500);
       if (skipFirstRun) await b.eval(`(async()=>{ const db=await new Promise(r=>{const q=indexedDB.open('linguakart2',1);q.onsuccess=()=>r(q.result);});
         const tx=db.transaction('meta','readwrite'); tx.objectStore('meta').put({key:'guideSeen',value:true}); tx.objectStore('meta').put({key:'migration',value:{none:true}}); tx.objectStore('meta').put({key:'welcomeDone',value:true}); await new Promise(r=>tx.oncomplete=r); db.close(); })()`);
+      await b.eval(`localStorage.setItem('lk2.noRenew','1')`); // background card renewal off (t21 turns it on)
       if (lang) await b.eval(`localStorage.setItem('lk2.lang','${lang}')`);
       await b.eval(`location.hash=${JSON.stringify(hash)}; location.reload()`); await b.sleep(2200); // real reload, not a hash-only jump
     },

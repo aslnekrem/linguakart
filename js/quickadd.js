@@ -5,6 +5,9 @@ import { state, importCards, removePending, deleteCard, addPending } from './sta
 import * as db from './db.js';
 import { parseCardPack, displayWord, cardKey } from './model.js';
 import * as ai from './ai.js';
+import { CARD_RULES_VERSION } from './prompts.js';
+import { isBusy, IN_USE } from './updates.js';
+import { pkey } from './profiles.js';
 
 export const QUOTA_QUEUED = 'Gemini’nin bugünkü ücretsiz sınırı doldu; kelime bekleme listesine alındı, yarın uygulamayı açınca kendiliğinden hazırlanır.';
 
@@ -91,4 +94,49 @@ export async function maybeRetryPending({ force = false } = {}) {
     if (force) aiErrorToast(e);   // asked by hand: say why; on its own: try again later quietly
     return null;
   } finally { retrying = false; }
+}
+
+// ---------- 2.17: older cards get the richer content (several meanings, examples across them) in the background ----------
+// Quietly, a few a day: free Gemini Flash allows only ~20 requests a day and the person's own new words come first.
+// Kept: id, review history, lists, "learned". Cards changed by hand (edited) are never touched. Only the best model is
+// used (no fallback): a card renewed with the light model would not be better. A card that fails twice is left as it is.
+const RENEW = { batch: 8, perDay: 6, gap: 30_000 };   // 8 words a request, at most 6 requests (48 cards) a day, 30 s apart
+const tries = () => { try { return JSON.parse(localStorage.getItem(pkey('lk2.renewTries')) || '{}'); } catch (_) { return {}; } };
+const saveTries = t => { try { localStorage.setItem(pkey('lk2.renewTries'), JSON.stringify(t)); } catch (_) {} };
+const renewDay = () => { try { const v = JSON.parse(localStorage.getItem(pkey('lk2.renewDay')) || 'null'); return v && v.day === todayKey() ? v : { day: todayKey(), n: 0, stop: false }; } catch (_) { return { day: todayKey(), n: 0, stop: false }; } };
+const saveRenewDay = v => { try { localStorage.setItem(pkey('lk2.renewDay'), JSON.stringify(v)); } catch (_) {} };
+/** Cards still made with older card rules (this language). */
+export function cardsToRenew() {
+  const t = tries();
+  return state.cards.filter(c => (c.gen || 1) < CARD_RULES_VERSION && !c.edited && (t[c.id] || 0) < 2);
+}
+const nap = ms => new Promise(r => setTimeout(r, ms));
+let renewing = false;
+/** Runs while the app is in front: one small batch, a pause, the next… until today's share is used. */
+export async function renewOldCards({ gap = RENEW.gap } = {}) {
+  if (renewing || !ai.hasKey()) return;
+  try { if (localStorage.getItem('lk2.noRenew')) return; } catch (_) {} // switched off (browser tests)
+  renewing = true;
+  try {
+    while (document.visibilityState === 'visible') {
+      const day = renewDay();
+      if (day.stop || day.n >= RENEW.perDay) return;
+      if (isBusy() || IN_USE.test(location.hash)) { await nap(gap); continue; } // the person's own work first
+      const todo = cardsToRenew().slice(0, RENEW.batch);
+      if (!todo.length) return;
+      saveRenewDay({ ...day, n: day.n + 1 });
+      const t = tries(); for (const c of todo) t[c.id] = (t[c.id] || 0) + 1; saveTries(t);
+      try {
+        const text = await ai.prepareCards(state.lang, todo.map(displayWord), { keepWords: true, bestOnly: true });
+        const ids = new Set(todo.map(c => c.id));
+        const items = parseCardPack(text, state.lang, state.byKey).items
+          .filter(i => i.status === 'existing' && ids.has(i.existing?.id) && !i.existing.edited && !state.byId.get(i.existing.id)?.edited);
+        if (items.length) await importCards(items, { updateExisting: true });
+      } catch (e) {
+        if (['quota-day', 'quota', 'nokey', 'key', 'billing'].includes(e.code)) saveRenewDay({ ...renewDay(), stop: true });
+        return; // busy, network, a broken answer: next time the app comes to the front
+      }
+      await nap(gap);
+    }
+  } finally { renewing = false; }
 }

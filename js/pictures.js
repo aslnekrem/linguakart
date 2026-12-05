@@ -7,6 +7,7 @@
 // draws a simple SVG picture instead.
 import { imagePrompt } from './prompts.js';
 import { drawScene } from './ai.js';
+import { busy } from './updates.js';
 
 const FREE = 'https://image.pollinations.ai/prompt/';
 const KEYED = 'https://gen.pollinations.ai/image/';
@@ -64,7 +65,8 @@ export async function realPicture(prompt, { seed = 1, signal, key = '', maxWait 
 
 /** Pictures for a book: {images: [{chapter (1-based), data}], failed, kind}. Stops quietly (keeping what it has)
  *  when `signal` aborts. mode: 'few' | 'all'. onProgress(done, total, kind) with kind 'keyed' | 'free' | 'drawn'. */
-export async function illustrate(book, { characters = '', mode = 'few', signal, onProgress, onNotice } = {}) {
+export const illustrate = (book, opts) => busy(() => illustrateNow(book, opts)); // a new app version waits meanwhile
+async function illustrateNow(book, { characters = '', mode = 'few', signal, onProgress, onNotice } = {}) {
   const picks = pictureChapters(book.chapters.length, mode), images = [], seed = seedOf(book.title);
   let key = imageKey(), kind = key ? 'keyed' : 'free', failed = 0;
   for (let k = 0; k < picks.length; k++) {
