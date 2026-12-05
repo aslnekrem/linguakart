@@ -1,0 +1,197 @@
+// LinguaKart 2 — app shell and router.
+// The bottom tab bar is shown or hidden in ONE place: the `fullscreen` flag of the current route.
+import { h, icon, clearToasts, closeAllSheets, toast, installTapGuard } from './ui.js';
+import { state, loadLang, storedLang, onChange } from './state.js';
+import { LANGS } from './model.js';
+import * as db from './db.js';
+import { stop as stopSpeech } from './speech.js';
+import { maybeOfferMigration } from './migrate.js';
+import * as pcsync from './pcsync.js';
+import { isDefault } from './profiles.js';
+import { maybeShowGuide } from './screens/guide.js';
+import * as home from './screens/home.js';
+import * as words from './screens/words.js';
+import * as add from './screens/add.js';
+import * as lists from './screens/lists.js';
+import * as study from './screens/study.js';
+import * as quiz from './screens/quiz.js';
+import * as stories from './screens/stories.js';
+import * as reader from './screens/reader.js';
+import * as profile from './screens/profile.js';
+import * as stats from './screens/stats.js';
+import * as backup from './screens/backup.js';
+import * as aiScreen from './screens/ai.js';
+import * as prefs from './screens/prefs.js';
+import * as welcome from './screens/welcome.js';
+import { applyTheme } from './settings.js';
+import { startBadge } from './badge.js';
+
+export const VERSION = '2.11.0';
+
+// path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
+const ROUTES = [
+  ['kartlar', home.render, { tab: 'kartlar' }],
+  ['kelimeler', words.renderList, { tab: 'kelimeler' }],
+  ['kelime/:id', words.renderDetail, { tab: null, param: true }],
+  ['duzenle/:id', words.renderEdit, { tab: null, param: true }],
+  ['ekle', add.render, { tab: 'ekle' }],
+  ['listeler', lists.renderLists, { tab: 'kelimeler' }],
+  ['liste/:id', lists.renderList, { tab: null, param: true }],
+  ['calis', study.render, { tab: null, fullscreen: true }],
+  ['quiz', quiz.renderSetup, { tab: null }],
+  ['quiz-oyna', quiz.renderPlay, { tab: null, fullscreen: true }],
+  ['hikayeler', stories.renderLibrary, { tab: 'hikayeler' }],
+  ['hikaye-yeni', stories.renderCreate, { tab: 'hikayeler' }],
+  ['oku/:id', reader.render, { tab: 'hikayeler', fullscreen: true, param: true }],
+  ['profil', profile.render, { tab: 'profil' }],
+  ['istatistik', stats.render, { tab: 'profil' }],
+  ['yedek', backup.render, { tab: 'profil' }],
+  ['ai', aiScreen.render, { tab: 'profil' }],
+  ['ayarlar', prefs.render, { tab: 'profil' }],
+  ['hosgeldin', welcome.render, { tab: null, fullscreen: true }],
+];
+
+const view = () => document.getElementById('view');
+let current = null, cleanups = [], activeTab = 'kartlar', renderSeq = 0, rerenderQueued = false;
+const stack = [];               // in-app navigation history (hashes)
+const scrollMemory = new Map(); // hash -> scrollY, so lists reopen where you left them
+
+function parse(hash) {
+  const raw = decodeURIComponent((hash || '').replace(/^#\/?/, ''));
+  const [path, query = ''] = raw.split('?');
+  for (const [pattern, fn, opts] of ROUTES) {
+    const pp = pattern.split('/'), hp = path.split('/');
+    if (pp.length !== hp.length) continue;
+    const params = {};
+    if (pp.every((p, i) => (p.startsWith(':') ? (params[p.slice(1)] = hp[i], true) : p === hp[i]))) {
+      return { pattern, fn, opts, params, query: Object.fromEntries(new URLSearchParams(query)), hash: '#/' + raw };
+    }
+  }
+  return null;
+}
+
+export function go(hash, { replace = false } = {}) {
+  if (!hash.startsWith('#')) hash = '#/' + hash;
+  if (replace) { history.replaceState(null, '', hash); route(); } else location.hash = hash;
+}
+/** Back to where the user came from, or to `fallback` when the app was opened on this screen. */
+export function back(fallback = '#/kartlar') {
+  if (stack.length > 1) history.back(); else go(fallback, { replace: true });
+}
+/** Always lands on `hash` (e.g. the reader's X → library), reusing the history entry when possible. */
+export function backTo(hash) {
+  if (stack.length > 1 && stack[stack.length - 2] === hash) history.back(); else go(hash, { replace: true });
+}
+
+function setTab(opts) {
+  if (opts.tab) activeTab = opts.tab;
+  for (const a of document.querySelectorAll('.tab')) {
+    const on = a.dataset.tab === activeTab;
+    a.classList.toggle('active', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  }
+  document.body.classList.toggle('fullscreen', !!opts.fullscreen);
+}
+
+// a new version installed in the background is applied when the person next opens a main tab (never mid-quiz or mid-story)
+let updateReady = false;
+const MAIN_TABS = ['#/kartlar', '#/kelimeler', '#/hikayeler', '#/profil'];
+async function route() {
+  const target = parse(location.hash) || parse('#/kartlar');
+  if (updateReady && MAIN_TABS.includes(target.hash)) { updateReady = false; location.reload(); return; }
+  if (!parse(location.hash)) history.replaceState(null, '', '#/kartlar');
+  // history bookkeeping: going back to the previous entry pops, anything else pushes
+  if (stack.length > 1 && stack[stack.length - 2] === target.hash) stack.pop();
+  else if (stack[stack.length - 1] !== target.hash) stack.push(target.hash);
+  if (stack.length > 60) stack.splice(0, stack.length - 60);
+
+  if (current) scrollMemory.set(current.hash, window.scrollY);
+  cleanups.forEach(fn => { try { fn(); } catch (_) {} }); cleanups = [];
+  stopSpeech(); closeAllSheets(); clearToasts();
+  current = target;
+  setTab(target.opts);
+  const seq = ++renderSeq;
+  const ctx = {
+    params: target.params, query: target.query, hash: target.hash,
+    onLeave: fn => cleanups.push(fn),
+    onChange: fn => cleanups.push(onChange(fn)),
+    // Coalesced and deferred: many changes in one tick cause a single re-render.
+    rerender: () => {
+      if (seq !== renderSeq || rerenderQueued) return;
+      rerenderQueued = true;
+      setTimeout(() => { rerenderQueued = false; if (seq === renderSeq) route.rerender(); }, 0);
+    },
+  };
+  const isRerender = route.rerendering; route.rerendering = false;
+  let node;
+  try { node = await target.fn(ctx); }
+  catch (e) { console.error(e); node = h('section.screen', h('div.empty', h('h2', 'Bu ekran açılamadı'), h('p', e.message), h('a.btn.primary', { href: '#/kartlar' }, 'Kartlara dön'))); }
+  if (seq !== renderSeq) return; // user navigated meanwhile
+  if (!isRerender && !target.opts.fullscreen && node?.classList?.contains('screen')) node.classList.add('enter');
+  view().replaceChildren(node);
+  window.scrollTo(0, scrollMemory.get(target.hash) || 0);
+}
+route.rerender = async () => {
+  if (!current) return;
+  const y = window.scrollY;
+  scrollMemory.set(current.hash, y);
+  const t = current; current = null; stack.pop(); // route() pushes it again
+  history.replaceState(null, '', t.hash);
+  route.rerendering = true;
+  await route();
+};
+export const rerender = () => route.rerender();
+
+// The learning language is switched in ONE place: the switch at the top of the Bugün screen.
+export async function switchLang(lang) {
+  if (lang === state.lang) return;
+  await loadLang(lang);
+  toast(`${LANGS[lang].name} açıldı.`);
+  // id-based screens belong to the other language: return to the tab root
+  if (current?.opts.param || current?.opts.fullscreen) go('#/' + (activeTab || 'kartlar'), { replace: true }); else rerender();
+}
+
+/** Standard screen header: back button (optional), title, right-side content. */
+export function header(title, { backTo = null, right = null, sub = null } = {}) {
+  return h('header.screen-head',
+    backTo ? h('button.icon-btn.back', { type: 'button', 'aria-label': 'Geri', onclick: () => back(backTo) }, icon('back')) : null,
+    h('div.titles', h('h1', title), sub ? h('p.sub', sub) : null),
+    h('div.head-right', right === undefined ? null : right));
+}
+
+const paintLang = () => { document.documentElement.dataset.lang = state.lang; };
+
+async function boot() {
+  applyTheme();
+  installTapGuard();
+  onChange(what => { if (what === 'lang') paintLang(); });
+  try {
+    await db.open();
+    await loadLang(storedLang());
+    paintLang();
+  } catch (e) {
+    view().replaceChildren(h('section.screen', h('div.empty', h('h2', 'Veriler açılamadı'), h('p', e.message),
+      h('p.muted', 'Gizli sekmede veya depolaması kapalı bir tarayıcıda olabilirsin.'))));
+    return;
+  }
+  window.addEventListener('hashchange', route);
+  await route();
+  db.persist();
+  // first run helpers (each shows at most once)
+  // old 1.x data belongs to the first profile only
+  let offered = isDefault() ? await maybeOfferMigration().catch(e => { console.warn('Eski veri kontrolü:', e); return false; }) : false;
+  if (!offered) offered = await pcsync.maybeOfferRestore().catch(() => false);
+  if (!offered) {
+    // a new person starts with the welcome steps (not when they opened a shared link, e.g. an AI connection link)
+    const landing = !location.hash || location.hash === '#/kartlar';
+    if (landing && await welcome.needsWelcome()) go('#/hosgeldin', { replace: true });
+    else maybeShowGuide();
+  }
+  pcsync.start().catch(() => {});
+  startBadge();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    const hadController = !!navigator.serviceWorker.controller; // first install: nothing to apply
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) updateReady = true; });
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+boot();

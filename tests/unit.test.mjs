@@ -1,0 +1,119 @@
+// Logic tests (Node). Browser behaviour is tested separately in tests/browser/*.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseWordInput } from '../js/input.js';
+import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal } from '../js/model.js';
+import { nextInterval, applyAnswer } from '../js/srs.js';
+import { cardPrompt, storyPrompt } from '../js/prompts.js';
+import { enUnitToPosition } from '../js/migrate.js';
+
+const ex5 = lang => ['A1', 'A2', 'A2+', 'B1', 'B2'].map(l => ({ level: l, [lang]: `Sentence ${l}.`, tr: `Cümle ${l}.` }));
+const enCard = (word, extra = {}) => ({ word, pos: 'noun', level: 'A2', frequency: 3, meanings: [{ en: 'meaning', tr: 'anlam', frequency: 4 }], examples: ex5('en'), ...extra });
+const deCard = (word, extra = {}) => ({ word, pos: 'Nomen', level: 'A1', frequency: 4, meanings: [{ de: 'Bedeutung', tr: 'anlam' }], examples: ex5('de'), ...extra });
+
+test('phrases are never split by spaces (old bug: "look forward to" -> 3 words)', () => {
+  assert.deepEqual(parseWordInput('look forward to\nrun out of\nresilient', 'en').entries, ['look forward to', 'run out of', 'resilient']);
+  assert.deepEqual(parseWordInput('auf jeden Fall\nsich freuen\nder See\ndie See\nStraße', 'de').entries, ['auf jeden Fall', 'sich freuen', 'der See', 'die See', 'Straße']);
+  assert.deepEqual(parseWordInput('"ice cream", book; 1. go on\n- take off', 'en').entries, ['ice cream', 'book', 'go on', 'take off']);
+  assert.deepEqual(parseWordInput('Book\nbook\nBOOK', 'en').entries, ['Book'], 'case-insensitive duplicates');
+  assert.deepEqual(parseWordInput('z.B.', 'de').entries, ['z.B.']);
+  const many = parseWordInput(Array.from({ length: 55 }, (_, i) => 'w' + i).join('\n'), 'en');
+  assert.equal(many.entries.length, 50); assert.equal(many.overflow, 5);
+});
+
+test('card conversion: en/de fields -> internal t, and back', () => {
+  const r = fromExternal(enCard('book'), 'en');
+  assert.equal(r.errors.length, 0); assert.equal(r.card.meanings[0].t, 'meaning'); assert.equal(r.card.examples.length, 5);
+  const back = toExternal(r.card);
+  assert.equal(back.meanings[0].en, 'meaning'); assert.equal(back.examples[4].en, 'Sentence B2.');
+});
+
+test('German noun: article moves to grammar, umlaut and ß kept, der/die See are different cards', () => {
+  const a = fromExternal(deCard('der See'), 'de').card, b = fromExternal(deCard('die See'), 'de').card;
+  assert.equal(a.word, 'See'); assert.equal(a.grammar.article, 'der'); assert.equal(displayWord(b), 'die See');
+  assert.notEqual(cardKey(a), cardKey(b));
+  assert.equal(fromExternal(deCard('Straße', { grammar: { article: 'die', plural: 'Straßen' } }), 'de').card.grammar.plural, 'Straßen');
+  const clash = fromExternal(deCard('der See', { grammar: { article: 'die' } }), 'de');
+  assert.ok(clash.errors.length, 'conflicting article is an error');
+});
+
+test('wrong language is rejected, never silently mixed', () => {
+  const dePack = JSON.stringify({ format: 'linguakart-de-v1', language: 'de', cards: [deCard('Haus')] });
+  assert.throws(() => parseCardPack(dePack, 'en'), e => e.wrongLang === 'de');
+  const sneaky = JSON.stringify({ cards: [deCard('Haus')] }); // no header: detected from fields
+  assert.throws(() => parseCardPack(sneaky, 'en'), e => e.wrongLang === 'de');
+  const mixed = fromExternal({ ...enCard('house'), meanings: [{ de: 'Haus', tr: 'ev' }] }, 'en');
+  assert.ok(mixed.errors.some(e => /Almanca/.test(e)));
+});
+
+test('pasted text: code fences, chat text around JSON, smart quotes, trailing commas', () => {
+  const pack = { format: 'linguakart-v1', language: 'en', cards: [enCard('book')] };
+  assert.equal(extractJson('Here you go:\n```json\n' + JSON.stringify(pack) + '\n```\nEnjoy!').cards.length, 1);
+  assert.equal(extractJson('Sure! ' + JSON.stringify(pack) + ' Let me know.').cards[0].word, 'book');
+  assert.equal(extractJson('{"a":[1,2,],}').a.length, 2);
+  assert.equal(extractJson('{“a”: “b”}').a, 'b');
+  assert.throws(() => extractJson('ChatGPT could not create the file.'), /JSON bulunamadı/);
+  assert.throws(() => extractJson('{"cards": [{"word": "x"'), /yarım|bozuk/);
+});
+
+test('preview statuses: new, existing, invalid, duplicate inside pack', () => {
+  const existing = fromExternal(enCard('book'), 'en').card; existing.id = 'c1';
+  const text = JSON.stringify({ format: 'linguakart-v1', language: 'en', cards: [enCard('book'), enCard('Table'), enCard('table'), { word: '', meanings: [] }] });
+  const { items } = parseCardPack(text, 'en', new Map([[cardKey(existing), existing]]));
+  assert.deepEqual(items.map(i => i.status), ['existing', 'new', 'invalid', 'invalid']);
+  assert.equal(items[0].existing.id, 'c1');
+});
+
+test('incomplete cards: 4 examples is a warning (still saved), no example is an error', () => {
+  const four = fromExternal(enCard('old', { examples: ex5('en').slice(0, 4) }), 'en');
+  assert.ok(four.card); assert.ok(four.warnings.some(w => /4 örnek/.test(w)));
+  assert.equal(fromExternal(enCard('none', { examples: [] }), 'en').card, null);
+});
+
+test('spaced repetition', () => {
+  assert.equal(nextInterval(0, true), 1); assert.equal(nextInterval(1, true), 3); assert.equal(nextInterval(3, true), 7);
+  assert.equal(nextInterval(30, false), 0); assert.equal(nextInterval(100, true), 180);
+  const at = new Date(2026, 10, 22, 10);
+  const r1 = applyAnswer(null, 'c1', 'en', true, at);
+  assert.equal(r1.due, '2026-11-23'); assert.equal(r1.correct, 1);
+  const r2 = applyAnswer(r1, 'c1', 'en', false, at);
+  assert.equal(r2.due, '2026-11-22'); assert.equal(r2.wrong, 1); assert.equal(r2.count, 2); assert.ok(r2.lastWrong);
+  // gentle lapse: a 60-day card answered wrong comes back today, then continues at 30 days (not 1, 3, 7…)
+  const long = { cardId: 'c2', lang: 'en', interval: 60, due: '2026-11-22', count: 6, correct: 6, wrong: 0 };
+  const w = applyAnswer(long, 'c2', 'en', false, at);
+  assert.equal(w.due, '2026-11-22'); assert.equal(w.lapse, 30);
+  const w2 = applyAnswer(w, 'c2', 'en', false, at);             // wrong again the same day: still half of the old 60
+  assert.equal(w2.lapse, 30);
+  const back = applyAnswer(w2, 'c2', 'en', true, at);
+  assert.equal(back.interval, 30); assert.equal(back.due, '2026-12-22'); assert.equal(back.lapse, undefined);
+  assert.equal(applyAnswer(back, 'c2', 'en', true, at).interval, 66); // and grows normally again
+  const young = applyAnswer({ interval: 1 }, 'c3', 'en', false, at);  // a new card that slipped: starts again at 1 day
+  assert.equal(applyAnswer(young, 'c3', 'en', true, at).interval, 1);
+});
+
+test('prompts list every word on its own line and ask for one code block', () => {
+  const p = cardPrompt('en', ['look forward to', 'resilient']);
+  assert.match(p, /1\. look forward to\n2\. resilient/); assert.match(p, /```json/); assert.match(p, /"language":"en"/);
+  assert.doesNotMatch(p, /Artikel|der See/, 'no German rules in an English prompt');
+  assert.match(cardPrompt('de', ['der See']), /ARTİKELSİZ/);
+  assert.ok(p.length < 2500, 'prompt stays short: ' + p.length);
+  assert.match(storyPrompt('de', { level: 'A2', words: ['der Bahnhof'] }), /der Bahnhof/);
+});
+
+test('story parsing: plain, illustrated, wrong language, card file', () => {
+  const story = { schema: 'linguakart.story.v1', language: 'en', title: 'T', level: 'A2', glossary: { home: ['ev', 'noun'] }, chapters: [{ chapter: 'One', blocks: ['Hello.', 'THE END'] }] };
+  const r = parseStory(JSON.stringify(story), 'en');
+  assert.equal(r.book.chapters[0].blocks.length, 1, '"THE END" removed'); assert.equal(r.book.glossary.home.tr, 'ev');
+  const ill = parseStory(JSON.stringify({ format: 'linguakart-illustrated-book-v1', language: 'en', story, images: [{ chapter: 1, data: 'data:image/png;base64,iVBORw0KGgo=' }, { chapter: 9, data: 'data:image/png;base64,AAAA' }] }), 'en');
+  assert.equal(ill.images.length, 1, 'image for a missing chapter is dropped');
+  assert.throws(() => parseStory(JSON.stringify({ ...story, language: 'de' }), 'en'), e => e.wrongLang === 'de');
+  assert.throws(() => parseStory(JSON.stringify({ format: 'linguakart-v1', cards: [] }), 'en'), /kart dosyası/);
+});
+
+test('old English reading position (sentence unit) -> chapter + paragraph', () => {
+  const chapters = [{ blocks: ['a', 'b', 'c'] }, { blocks: [] }, { blocks: ['d', 'e'] }];
+  assert.deepEqual(enUnitToPosition(chapters, 0), { chapter: 0, para: 0 });
+  assert.deepEqual(enUnitToPosition(chapters, 2), { chapter: 0, para: 2 });
+  assert.deepEqual(enUnitToPosition(chapters, 3), { chapter: 1, para: 0 });
+  assert.deepEqual(enUnitToPosition(chapters, 5), { chapter: 2, para: 1 });
+});

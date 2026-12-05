@@ -1,0 +1,475 @@
+// Okuyucu — the whole book flows through CSS columns; every chapter starts a new page.
+// Pages are exact multiples of the viewport width, so text is never cut and the
+// book-wide page counter is simply scrollWidth / width. Position = chapter + paragraph.
+import { h, icon, sheet, toast, toastShowing, fill } from '../ui.js';
+import { state, addPending, findCardByWord } from '../state.js';
+import { backTo, go } from '../main.js';
+import { LANGS, displayWord } from '../model.js';
+import { speak, stop as stopSpeech, supported as ttsSupported } from '../speech.js';
+import { cardWithToggle } from '../cardview.js';
+import * as db from '../db.js';
+import { logActivity } from './stats.js';
+import { ensureBuiltin, bookCardIds } from './stories.js';
+import { BUILTIN_BOOK_ID } from '../migrate.js';
+import { hasKey as aiConnected, generate as aiGenerate } from '../ai.js';
+import { autoAddWords, aiErrorToast, queueForTomorrow, QUOTA_QUEUED } from '../quickadd.js';
+import { ensureQuestions, questionsSheet, questionCount } from '../questions.js';
+
+const EN_IRREGULAR = { went: 'go', gone: 'go', was: 'be', were: 'be', been: 'be', is: 'be', are: 'be', am: 'be', had: 'have', has: 'have', did: 'do', does: 'do', done: 'do',
+  said: 'say', made: 'make', took: 'take', taken: 'take', came: 'come', saw: 'see', seen: 'see', got: 'get', gave: 'give', given: 'give', found: 'find', thought: 'think',
+  told: 'tell', felt: 'feel', left: 'leave', ran: 'run', ate: 'eat', eaten: 'eat', wrote: 'write', written: 'write', bought: 'buy', brought: 'bring', began: 'begin', begun: 'begin',
+  knew: 'know', known: 'know', sat: 'sit', stood: 'stand', children: 'child', men: 'man', women: 'woman', people: 'person', mice: 'mouse', feet: 'foot', teeth: 'tooth',
+  chose: 'choose', chosen: 'choose', kept: 'keep', slept: 'sleep', met: 'meet', paid: 'pay', sent: 'send', spent: 'spend', built: 'build', lost: 'lose', held: 'hold',
+  heard: 'hear', understood: 'understand', taught: 'teach', caught: 'catch', fell: 'fall', fallen: 'fall', flew: 'fly', drew: 'draw', grew: 'grow', threw: 'throw', wore: 'wear',
+  better: 'good', best: 'good', worse: 'bad', worst: 'bad' };
+const DE_ENDINGS = ['en', 'n', 'e', 'er', 'es', 's', 'em', 'et', 'st', 't', 'te', 'ten', 'test', 'tet', 'ste', 'sten', 'ern'];
+const WORD_RE = { en: /[A-Za-z]+(?:['’][A-Za-z]+)?/g, de: /[A-Za-zÄÖÜäöüß]+/g };
+const SIZES = ['s', 'm', 'l'];
+
+function candidates(token, lang) {
+  const t = token.toLocaleLowerCase(lang === 'de' ? 'de-DE' : 'en-US').replace(/['’]s$/, '');
+  const out = [t];
+  if (lang === 'en') {
+    if (EN_IRREGULAR[t]) out.push(EN_IRREGULAR[t]);
+    const rules = [[/ies$/, 'y'], [/ied$/, 'y'], [/(ss|sh|ch|x|z|o)es$/, '$1'], [/s$/, ''], [/ed$/, ''], [/d$/, ''], [/ing$/, ''], [/ing$/, 'e'], [/([b-df-hj-np-tv-z])\1(ed|ing)$/, '$1'], [/est$/, ''], [/er$/, ''], [/ly$/, '']];
+    for (const [re, rep] of rules) if (re.test(t)) out.push(t.replace(re, rep));
+  } else {
+    // stems by removing endings, and the infinitive guess stem+en / stem+n ("freut" -> "freuen").
+    // A guess is only shown when it exists in the glossary or in my cards (see lookup).
+    for (const e of DE_ENDINGS) if (t.length > e.length + 2 && t.endsWith(e)) { const s = t.slice(0, -e.length); out.push(s, s + 'en', s + 'n'); }
+    out.push(t + 'en', t + 'n');
+    out.push(t.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u'));
+  }
+  return [...new Set(out.filter(Boolean))];
+}
+
+/** lemma -> {display, tr, type, card} from the book glossary and my cards. */
+function buildLexicon(book) {
+  const lex = new Map(), phrases = [];
+  const add = (lemma, entry) => {
+    lemma = lemma.trim().toLocaleLowerCase(); if (!lemma) return;
+    const prev = lex.get(lemma);
+    lex.set(lemma, { ...prev, ...entry, tr: prev?.tr || entry.tr, card: entry.card || prev?.card, display: prev?.display || entry.display });
+    if (lemma.includes(' ')) phrases.push(lemma);
+  };
+  for (const [key, g] of Object.entries(book.glossary || {})) {
+    const lemma = book.lang === 'de' ? key.replace(/^(der|die|das)\s+/i, '') : key.replace(/^to\s+/i, '');
+    add(lemma, { display: key, tr: g.tr, type: g.type });
+    // reflexive verbs: "sich freuen" is also found from "freut" (word order varies)
+    if (book.lang === 'de' && /^sich\s+\S+$/i.test(lemma)) add(lemma.replace(/^sich\s+/i, ''), { display: key, tr: g.tr, type: g.type, alias: lemma.toLocaleLowerCase() });
+  }
+  for (const c of state.cards) {
+    add(c.word, { display: displayWord(c), tr: c.meanings.find(m => m.tr)?.tr || '', card: c });
+    if (c.lang === 'de' && /^sich\s+\S+$/i.test(c.word)) add(c.word.replace(/^sich\s+/i, ''), { display: c.word, tr: c.meanings.find(m => m.tr)?.tr || '', card: c, alias: c.word.toLocaleLowerCase() });
+  }
+  // word -> phrases containing it, each with a ready regex (first word may be inflected:
+  // "looking forward to"). \p{L} keeps umlauts and ß inside words.
+  const byWord = new Map();
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const ph of new Set(phrases)) {
+    const words = ph.split(/\s+/);
+    const re = new RegExp('(?<!\\p{L})' + words.map((w, i) => (i === 0 ? esc(w.replace(/e$/, '')) + '\\p{L}*' : esc(w))).join('\\s+') + '(?!\\p{L})', 'gu');
+    for (const w of words) { if (!byWord.has(w)) byWord.set(w, []); byWord.get(w).push({ ph, re }); }
+  }
+  return { lex, byWord, lowerCache: new Map() };
+}
+/**
+ * offset = position of the token in the paragraph. A phrase only matches when that
+ * occurrence lies inside it: in "freut sich auf das Fest, auf jeden Fall" only the
+ * second "auf" belongs to "auf jeden Fall".
+ */
+function lookup(lexicon, token, paragraph, lang, offset = -1) {
+  const cands = candidates(token, lang);
+  let text = lexicon.lowerCache.get(paragraph);
+  if (text === undefined) { text = paragraph.toLocaleLowerCase(); if (lexicon.lowerCache.size > 2000) lexicon.lowerCache.clear(); lexicon.lowerCache.set(paragraph, text); }
+  for (const c of cands) for (const { ph, re } of lexicon.byWord.get(c) || []) {
+    re.lastIndex = 0;
+    for (const m of text.matchAll(re)) if (offset < 0 || (offset >= m.index && offset < m.index + m[0].length)) return { lemma: ph, ...lexicon.lex.get(ph) };
+  }
+  for (const c of cands) { const e = lexicon.lex.get(c); if (e) return { lemma: e.alias || c, ...e }; }
+  return null;
+}
+/** Character offset of a word span inside its paragraph. */
+/** Sentences of a paragraph (keeps the end marks and closing quotes). */
+export const sentencesOf = text => (String(text).match(/[^.!?…]+[.!?…]+["”»“)]*\s*|[^.!?…]+$/g) || [String(text)]).map(x => x.trim()).filter(Boolean);
+/** The sentence that contains character `offset` of the paragraph. */
+function sentenceAt(text, offset) {
+  let pos = 0;
+  for (const part of String(text).match(/[^.!?…]+[.!?…]+["”»“)]*\s*|[^.!?…]+$/g) || [text]) { if (offset < pos + part.length) return part.trim(); pos += part.length; }
+  return String(text).trim();
+}
+
+function spanOffset(span) {
+  let n = 0;
+  for (let node = span.previousSibling; node; node = node.previousSibling) n += node.textContent.length;
+  return n;
+}
+
+export async function render(ctx) {
+  const id = ctx.params.id;
+  let book = await db.get('books', id);
+  if (!book && id === BUILTIN_BOOK_ID && state.lang === 'en') { await ensureBuiltin(); book = await db.get('books', id); } // sample book not added yet
+  if (!book || book.lang !== state.lang) {
+    return h('section.reader.fs', h('div.rd-top', h('button.icon-btn.rd-close#reader-close', { type: 'button', 'aria-label': 'Kitaplığa dön', onclick: () => backTo('#/hikayeler') }, icon('close'))),
+      h('div.empty', h('h2', 'Kitap bulunamadı'), h('p', 'Silinmiş ya da diğer dile ait olabilir.')));
+  }
+  const L = book.lang;
+  const saved = (await db.get('reading', id)) || { bookId: id, lang: L, chapter: 0, para: 0, marks: [] };
+  const marks = new Set(saved.marks || []);
+  let size = (await db.getMeta('readerSize')) || 'm';
+  const lexicon = buildLexicon(book);
+  logActivity('read');
+  // one-time tip, shown when no other message is on screen (e.g. "Hikâye hazır")
+  db.getMeta('tipHoldWord').then(seen => {
+    if (seen) return;
+    let tries = 0;
+    const show = () => { if (!root.isConnected) return; if (toastShowing() && ++tries < 12) { setTimeout(show, 1500); return; }
+      db.setMeta('tipHoldWord', true); toast('İpucu: bir kelimenin anlamı için üstüne basılı tut.', 'info', 5000); };
+    setTimeout(show, 900);
+  }).catch(() => {});
+
+  // ---------- pictures ----------
+  const urls = [];
+  const pictures = await Promise.all(book.chapters.map(async (ch, i) => {
+    let src = ch.image || null;
+    if (!src) { const im = await db.get('images', `${id}:${i + 1}`); if (im?.blob) { src = URL.createObjectURL(im.blob); urls.push(src); } }
+    if (!src) return null;
+    const img = new Image(); img.src = src;
+    try { await img.decode(); } catch (_) {}
+    return { src, w: img.naturalWidth || 4, h: img.naturalHeight || 3, alt: ch.imageAlt || '' };
+  }));
+
+  // ---------- DOM ----------
+  const flow = h('div.rd-flow#reader-flow', { class: 'size-' + size, lang: L });
+  book.chapters.forEach((ch, c) => {
+    const head = h('div.rd-chapter', { dataset: { c }, class: c ? 'break' : '' },
+      /^\s*(chapter|kapitel)\s*\d/i.test(ch.title) ? null : h('p.rd-eyebrow', `${LANGS[L].chapterWord} ${c + 1}`),
+      h('h2.rd-heading', ch.title));
+    flow.append(head);
+    const pic = pictures[c];
+    if (pic) flow.append(h('figure.rd-figure', h('img', { src: pic.src, width: pic.w, height: pic.h, alt: pic.alt, decoding: 'async' })));
+    ch.blocks.forEach((text, p) => {
+      const para = h('p.rd-p', { dataset: { c, p } });
+      let last = 0;
+      for (const m of text.matchAll(WORD_RE[L])) {
+        if (m.index > last) para.append(text.slice(last, m.index));
+        const hit = lookup(lexicon, m[0], text, L, m.index);
+        const key = hit?.lemma || m[0].toLocaleLowerCase();
+        para.append(h('span.w', { class: [hit ? (hit.card ? 'mine' : 'gl') : '', marks.has(key) ? 'marked' : ''].filter(Boolean).join(' ') || null }, m[0]));
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) para.append(text.slice(last));
+      flow.append(para);
+    });
+  });
+  const quizIds = bookCardIds(book);
+  // comprehension questions: made when first asked (no AI request for books that are never finished)
+  function questionsButton() {
+    const label = () => `Anlama soruları (${book.questions?.length || questionCount(book)})${book.questionsBest != null ? ` · en iyi ${book.questionsBest}/${book.questions.length}` : ''}`;
+    const btn = h('button.btn.ghost#reader-questions', { type: 'button', onclick: async () => {
+      if (btn.disabled) return;
+      if (!book.questions?.length) {
+        btn.disabled = true; btn.textContent = 'Sorular hazırlanıyor…';
+        try { await ensureQuestions(book); } catch (e) { btn.disabled = false; btn.textContent = label(); aiErrorToast(e); return; }
+        btn.disabled = false; btn.textContent = label();
+      }
+      questionsSheet(book);
+    } }, label());
+    return btn;
+  }
+  flow.append(h('div.rd-end', h('p', 'Son'),
+    (aiConnected() || book.questions?.length) ? questionsButton() : null,
+    quizIds.length ? h('button.btn.primary#reader-quiz', { type: 'button', onclick: async () => { if (closing) return; closing = true; clearTimeout(saveTimer); await savePosition(); go('#/quiz?pool=' + encodeURIComponent('ids:' + quizIds.join(','))); } }, `Kelimeleriyle Quiz (${quizIds.length})`) : null,
+    h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Kitaplığa dön')));
+
+  const viewport = h('div.rd-viewport#reader-viewport', flow);
+  const counter = h('span.rd-counter#reader-counter', { 'aria-live': 'polite' });
+  const chapterTitle = h('span.rd-title#reader-chapter');
+  const panel = h('div.rd-panel#reader-panel', { hidden: true, role: 'dialog', 'aria-label': 'Kelime' });
+  let listening = false, autoTurn = false;
+  const listenBtn = ttsSupported() ? h('button.icon-btn#reader-listen', { type: 'button', 'aria-label': 'Sesli oku', 'aria-pressed': 'false', onclick: () => (listening ? stopListening() : startListening()) }, icon('speaker')) : null;
+  const root = h('section.reader.fs#reader', { class: 'lang-' + L },
+    h('div.rd-top',
+      h('button.icon-btn.rd-close#reader-close', { type: 'button', 'aria-label': 'Kitaplığa dön', onclick: () => close() }, icon('close')),
+      chapterTitle,
+      listenBtn,
+      h('button.icon-btn#reader-menu', { type: 'button', 'aria-label': 'Okuyucu seçenekleri', onclick: () => openMenu() }, icon('more'))),
+    viewport,
+    h('div.rd-bottom', counter),
+    panel);
+
+  // ---------- layout & paging ----------
+  let W = 1, page = 0, total = 1, chapterPages = [], settleTimer = null, saveTimer = null;
+  function layout() {
+    const r = viewport.getBoundingClientRect();
+    if (r.width < 40 || r.height < 40) return false; // hidden: keep everything as it is
+    W = Math.floor(r.width);
+    flow.style.width = W + 'px'; flow.style.height = Math.floor(r.height) + 'px';
+    flow.style.columnWidth = W + 'px';
+    const base = flow.getBoundingClientRect().left;
+    total = Math.max(1, Math.round(flow.scrollWidth / W));
+    chapterPages = [...flow.querySelectorAll('.rd-chapter')].map(el => Math.floor((el.getBoundingClientRect().left - base + 1) / W));
+    return true;
+  }
+  function pageOf(el) {
+    const rect = el.getClientRects()[0] || el.getBoundingClientRect();
+    return Math.max(0, Math.min(total - 1, Math.floor((rect.left - flow.getBoundingClientRect().left + 1) / W)));
+  }
+  function anchor() {
+    const vr = viewport.getBoundingClientRect();
+    for (const p of flow.querySelectorAll('.rd-p')) {
+      if ([...p.getClientRects()].some(r => r.width > 0 && r.right > vr.left + 4 && r.left < vr.right - 4)) return { chapter: +p.dataset.c, para: +p.dataset.p };
+    }
+    let c = 0; chapterPages.forEach((pg, i) => { if (pg <= page) c = i; });
+    // the closing "Son" page has no paragraph: remember that the book was finished
+    if (page === total - 1) return { chapter: book.chapters.length - 1, para: book.chapters.at(-1).blocks.length - 1, end: true };
+    return { chapter: c, para: 0 };
+  }
+  function goToAnchor(a) {
+    if (a.end) return setPage(total - 1, false);
+    const el = flow.querySelector(`.rd-p[data-c="${a.chapter}"][data-p="${a.para}"]`) || flow.querySelector(`.rd-chapter[data-c="${a.chapter}"]`);
+    setPage(el ? pageOf(el) : 0, false);
+  }
+  function setPage(n, animate = true) {
+    if (listening && !autoTurn) stopListening();     // turning pages by hand stops reading aloud
+    page = Math.max(0, Math.min(total - 1, n));
+    flow.style.transition = animate ? 'transform .28s cubic-bezier(.2,.8,.25,1)' : 'none';
+    flow.style.transform = `translate3d(${-page * W}px,0,0)`;
+    counter.textContent = total > 1 ? `${page + 1} / ${total}` : '';
+    let c = 0; chapterPages.forEach((pg, i) => { if (pg <= page) c = i; });
+    chapterTitle.textContent = book.chapters[c]?.title || book.title;
+    clearTimeout(saveTimer); saveTimer = setTimeout(savePosition, 450);
+  }
+  // progress = the furthest point ever reached (going back to page 5 of a finished book keeps it "finished")
+  let furthest = Math.max(saved.maxPct || 0, saved.total > 1 && Number.isInteger(saved.page) ? Math.round((saved.page + 1) / saved.total * 100) : 0);
+  let finished = !!(saved.finished || saved.end);
+  async function savePosition() {
+    if (!layoutReady) return;
+    const a = anchor();
+    if (a.end || (total > 1 && page === total - 1)) finished = true;
+    if (total > 1) furthest = Math.max(furthest, Math.round((page + 1) / total * 100));
+    const rec = { bookId: id, lang: L, ...a, page, total, size, marks: [...marks], maxPct: furthest, finished, updatedAt: Date.now() };
+    try { await db.put('reading', rec); } catch (e) { toast('Okuma konumu kaydedilemedi: ' + e.message, 'error'); }
+  }
+  let layoutReady = false;
+  function relayout() {
+    const first = !layoutReady;
+    const a = first ? { chapter: saved.chapter || 0, para: saved.para || 0, end: !!saved.end } : anchor();
+    if (!layout()) return;
+    layoutReady = true;
+    // Same screen and text size as when saved: the saved page is exact (also the
+    // last "Son" page, which has no paragraph to anchor to). Otherwise use the anchor.
+    if (first && Number.isInteger(saved.page) && saved.total === total && saved.size === size) setPage(saved.page, false);
+    else goToAnchor(a);
+  }
+
+  // ---------- swipe (pointer events: touch and mouse) ----------
+  // A word opens with a LONG PRESS (~0.45 s, finger still); a short tap only closes an open panel, so reading
+  // and turning pages never opens words by accident. Right-click (desktop) also opens the word.
+  let drag = null, holdTimer = null;
+  const stopHold = d => { clearTimeout(holdTimer); holdTimer = null; d?.word?.classList.remove('pressing'); };
+  viewport.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stopHold(drag);
+    // while the word panel is open, gestures on the page never turn it
+    drag = { x: e.clientX, y: e.clientY, dx: 0, axis: null, t: performance.now(), panelOpen: !panel.hidden, word: e.target.closest?.('.w'), held: false };
+    const d = drag;
+    if (d.word) {
+      d.word.classList.add('pressing');
+      holdTimer = setTimeout(() => { holdTimer = null; d.word.classList.remove('pressing'); if (drag === d && !d.axis) { d.held = true; navigator.vibrate?.(12); openWord(d.word); } }, 450);
+    }
+  });
+  viewport.addEventListener('pointermove', e => {
+    if (!drag || drag.panelOpen || drag.held) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.axis && Math.hypot(dx, dy) > 8) { drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; stopHold(drag); }
+    if (drag.axis !== 'x') return;
+    drag.dx = dx;
+    const edge = (page === 0 && dx > 0) || (page === total - 1 && dx < 0);
+    flow.style.transition = 'none';
+    flow.style.transform = `translate3d(${-page * W + (edge ? dx / 3 : dx)}px,0,0)`;
+  });
+  const endDrag = e => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    stopHold(d);
+    if (d.held) return;                                  // the long press already opened the word
+    // a short tap: closes an open panel (it does not open words)
+    if (!d.axis && e?.type === 'pointerup' && performance.now() - d.t < 600) { if (d.panelOpen) closePanel(); return; }
+    if (d.axis !== 'x' || d.panelOpen) return;
+    suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
+    const fast = Math.abs(d.dx) / Math.max(1, performance.now() - d.t) > 0.45;
+    if ((Math.abs(d.dx) > W * 0.18 || (fast && Math.abs(d.dx) > 24)) && !((page === 0 && d.dx > 0) || (page === total - 1 && d.dx < 0))) setPage(page + (d.dx < 0 ? 1 : -1));
+    else setPage(page);
+  };
+  let suppressClick = false;
+  viewport.addEventListener('pointerup', endDrag);
+  viewport.addEventListener('pointercancel', endDrag);
+  viewport.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') endDrag(e); });
+
+  // ---------- word panel ----------
+  let currentKey = null;
+  // Clicks from the keyboard or assistive tech (detail 0) still open a word; taps and mouse clicks do not.
+  viewport.addEventListener('click', e => {
+    if (suppressClick || e.detail !== 0) return;
+    const w = e.target.closest('.w'); if (!w) return;
+    openWord(w);
+  });
+  viewport.addEventListener('contextmenu', e => {
+    const w = e.target.closest('.w'); if (!w) return;
+    e.preventDefault();                                  // no system menu on long press / right-click
+    if (!(drag?.held) && panel.hidden) openWord(w);
+  });
+  // ---------- read aloud (device voice): the visible page sentence by sentence, then the next pages ----------
+  // Sentence by sentence because some browsers cut off long utterances.
+  let spoken = new Set(), queue = [];
+  const visibleParas = () => { const vr = viewport.getBoundingClientRect(); return [...flow.querySelectorAll('.rd-p')].filter(p => [...p.getClientRects()].some(r => r.width > 0 && r.right > vr.left + 4 && r.left < vr.right - 4)); };
+  function startListening() {
+    if (!panel.hidden) closePanel();
+    listening = true; spoken = new Set(); queue = [];
+    listenBtn.classList.add('playing'); listenBtn.setAttribute('aria-pressed', 'true');
+    readNext();
+  }
+  function stopListening() {
+    listening = false; queue = []; stopSpeech();
+    listenBtn?.classList.remove('playing'); listenBtn?.setAttribute('aria-pressed', 'false');
+    for (const p of flow.querySelectorAll('.rd-p.reading')) p.classList.remove('reading');
+  }
+  function readNext() {
+    if (!listening || !root.isConnected) return;
+    if (!queue.length) {
+      const p = visibleParas().find(x => !spoken.has(x));
+      if (!p) {
+        if (page < total - 1) { autoTurn = true; setPage(page + 1); autoTurn = false; setTimeout(readNext, 450); }
+        else stopListening();
+        return;
+      }
+      spoken.add(p);
+      for (const x of flow.querySelectorAll('.rd-p.reading')) x.classList.remove('reading');
+      p.classList.add('reading');
+      queue = sentencesOf(p.textContent);
+    }
+    if (!speak(queue.shift(), L, null, { onEnd: () => setTimeout(readNext, 150) })) stopListening();
+  }
+  const translations = new Map();
+
+  function openWord(span) {
+    if (listening) stopListening();
+    const surface = span.textContent, paragraph = span.closest('.rd-p')?.textContent || '';
+    const hit = lookup(lexicon, surface, paragraph, L, spanOffset(span));
+    const card = hit?.card || findCardByWord(hit?.lemma || surface);
+    currentKey = hit?.lemma || surface.toLocaleLowerCase();
+    const inPending = state.pending.some(p => p.word.toLocaleLowerCase() === (hit?.lemma || surface).toLocaleLowerCase());
+    const markBtn = h('button.btn.small.ghost#panel-mark', { type: 'button', onclick: () => toggleMark() }, marks.has(currentKey) ? '★ İşareti kaldır' : '☆ İşaretle');
+    fill(panel,
+      h('div.rp-head', h('h3#panel-word', surface),
+        ttsSupported() ? h('button.icon-btn#panel-speak', { type: 'button', 'aria-label': 'Dinle', onclick: e => speak(surface, L, e.currentTarget) }, icon('speaker')) : null,
+        h('button.icon-btn#panel-close', { type: 'button', 'aria-label': 'Kapat', onclick: () => closePanel() }, icon('close'))),
+      hit && hit.lemma !== surface.toLocaleLowerCase() ? h('p.muted', 'temel biçim: ' + (hit.display || hit.lemma)) : null,
+      h('p.rp-meaning#panel-meaning', hit?.tr || card?.meanings.find(m => m.tr)?.tr || 'Bu kelimenin anlamı kitabın sözlüğünde ve kartlarında yok.'),
+      translateRow(sentenceAt(paragraph, spanOffset(span))),
+      hit?.type ? h('p.muted', hit.type) : null,
+      h('div.row', markBtn,
+        card ? h('button.btn.small.primary#panel-card', { type: 'button', onclick: () => sheet(cardWithToggle(card), { title: displayWord(card), wide: true }) }, 'Kartı gör')
+          : aiConnected() ? h('button.btn.small.primary#panel-make', { type: 'button', onclick: async e => {
+            const btn = e.currentTarget; btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Kart hazırlanıyor…';
+            const word = hit?.lemma && hit.lemma.includes(' ') ? hit.lemma : (hit?.display || surface);
+            try {
+              const r = await autoAddWords([word]);
+              if (r.saved.length) { toast(`Kart eklendi: ${displayWord(r.saved[0])}`); if (!panel.hidden) openWord(span); }
+              else { btn.disabled = false; btn.classList.remove('busy'); btn.textContent = 'Kartını yap'; toast(r.existing.length ? 'Bu kelimenin kartı zaten var.' : 'Kart hazırlanamadı. Yeniden dene.', 'info'); }
+            } catch (err) {
+              btn.disabled = false; btn.classList.remove('busy'); btn.textContent = 'Kartını yap';
+              if (err.code === 'quota-day') { await queueForTomorrow([word]); toast(QUOTA_QUEUED, 'info', 7000); } else aiErrorToast(err);
+            }
+          } }, '+ Kartını yap')
+          : h('button.btn.small.primary#panel-prepare', { type: 'button', disabled: inPending, onclick: async e => {
+            const btn = e.currentTarget; // currentTarget is null after an await
+            btn.disabled = true;
+            const n = await addPending([hit?.lemma && hit.lemma.includes(' ') ? hit.lemma : (hit?.display || surface)], 'story');
+            btn.textContent = '✓ Hazırlama listesinde';
+            toast(n ? 'Kart hazırlama listesine eklendi. Kelime ekle ekranında hazırlayabilirsin.' : 'Bu kelime zaten listede.');
+          } }, inPending ? '✓ Hazırlama listesinde' : '+ Kart hazırlama listesine ekle')));
+    panel.hidden = false;
+    for (const s of flow.querySelectorAll('.w.active')) s.classList.remove('active');
+    span.classList.add('active');
+    panel.querySelector('#panel-close').focus({ preventScroll: true });
+  }
+  /** "Cümleyi çevir": the Turkish of the sentence around the word (connected AI; remembered while reading). */
+  function translateRow(sentence) {
+    if (!aiConnected() || !sentence) return null;
+    const out = h('p.rp-translation#panel-translation', { 'aria-live': 'polite' }, translations.get(sentence) || '');
+    const btn = h('button.btn.small.ghost#panel-translate', { type: 'button', hidden: translations.has(sentence), onclick: async () => {
+      btn.disabled = true; out.textContent = 'Çevriliyor…';
+      try {
+        const tr = (await aiGenerate(`Şu ${LANGS[L].name} cümleyi doğal Türkçeye çevir. Yalnız Türkçe çeviriyi yaz, başka hiçbir şey yazma.\n\n${sentence}`, { json: false }))
+          .trim().replace(/^["“„«]|["”»]$/g, '');
+        translations.set(sentence, tr); out.textContent = tr; btn.hidden = true;
+      } catch (e) { out.textContent = ''; btn.disabled = false; aiErrorToast(e); }
+    } }, 'Cümleyi çevir');
+    return h('div.rp-sentence', btn, out);
+  }
+  function closePanel() { stopSpeech(); panel.hidden = true; for (const s of flow.querySelectorAll('.w.active')) s.classList.remove('active'); }
+  function toggleMark() {
+    if (marks.has(currentKey)) marks.delete(currentKey); else marks.add(currentKey);
+    const on = marks.has(currentKey);
+    for (const s of flow.querySelectorAll('.w')) {
+      const hit = lookup(lexicon, s.textContent, s.closest('.rd-p').textContent, L, spanOffset(s));
+      if ((hit?.lemma || s.textContent.toLocaleLowerCase()) === currentKey) s.classList.toggle('marked', on);
+    }
+    panel.querySelector('#panel-mark').textContent = on ? '★ İşareti kaldır' : '☆ İşaretle';
+    savePosition();
+  }
+  root.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target) && !e.target.closest('.w')) closePanel(); }, true);
+
+  // ---------- menu ----------
+  function openMenu() {
+    closePanel();
+    sheet(close2 => h('div.reader-menu',
+      h('h3', 'Bölümler'),
+      h('div.chapter-list', book.chapters.map((ch, i) => h('button.chapter-choice', { type: 'button', class: chapterPages[i] <= page && (chapterPages[i + 1] ?? Infinity) > page ? 'on' : '', onclick: () => { close2(); setPage(chapterPages[i] || 0, false); } },
+        h('span', `${i + 1}. ${ch.title}`), h('small', `s. ${(chapterPages[i] || 0) + 1}`)))),
+      h('h3', 'Yazı boyutu'),
+      h('div.segmented', SIZES.map(s => h('button', { type: 'button', class: s === size ? 'on' : '', onclick: async () => { size = s; flow.className = 'rd-flow size-' + s; await db.setMeta('readerSize', s); close2(); relayout(); } }, { s: 'Küçük', m: 'Orta', l: 'Büyük' }[s]))),
+      h('h3', `İşaretlediğim kelimeler (${marks.size})`),
+      marks.size ? h('div', h('ul.marked-list', [...marks].map(k => h('li', h('strong', lexicon.lex.get(k)?.display || k), ' — ', lexicon.lex.get(k)?.tr || '?'))),
+        h('button.btn.small.ghost', { type: 'button', onclick: async () => { const n = await addPending([...marks].filter(k => !lexicon.lex.get(k)?.card), 'story'); toast(n ? `${n} kelime kart hazırlama listesine eklendi.` : 'Hepsinin kartı var ya da zaten listede.'); } }, 'Kartı olmayanları hazırlama listesine ekle'))
+        : h('p.muted', 'Bir kelimeye basılı tutup “İşaretle” dersen burada görünür.'),
+      h('button.btn.ghost.full', { type: 'button', onclick: () => { close2(); setPage(0, false); } }, 'Baştan başla'),
+      h('p.muted', `${book.title} · ${total} sayfa`)), { title: 'Okuyucu' });
+  }
+
+  // ---------- keyboard, resize, leave ----------
+  const onKey = e => {
+    if (document.body.classList.contains('has-sheet')) return;
+    if (e.key === 'Escape') { if (!panel.hidden) closePanel(); else close(); return; }
+    if (!panel.hidden) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); setPage(page + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); setPage(page - 1); }
+  };
+  let resizeTimer = null;
+  const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(relayout, 160); };
+  const onHide = () => { if (document.visibilityState === 'hidden') savePosition(); };
+  document.addEventListener('keydown', onKey);
+  window.addEventListener('resize', onResize);
+  window.visualViewport?.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', onHide);
+  window.addEventListener('pagehide', savePosition);
+  for (const img of flow.querySelectorAll('img')) if (!img.complete) img.addEventListener('load', onResize, { once: true });
+  let closing = false;
+  // the position is written before leaving, so the library shows the right progress
+  async function close() { if (closing) return; closing = true; clearTimeout(saveTimer); await savePosition(); backTo('#/hikayeler'); }
+  ctx.onLeave(() => {
+    if (!closing) savePosition();
+    clearTimeout(saveTimer); clearTimeout(resizeTimer); clearTimeout(settleTimer);
+    document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize);
+    window.visualViewport?.removeEventListener('resize', onResize);
+    document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', savePosition);
+    urls.forEach(u => URL.revokeObjectURL(u));
+  });
+  // first layout after the element is in the document
+  requestAnimationFrame(() => requestAnimationFrame(() => { relayout(); document.fonts?.ready?.then(() => relayout()); }));
+  // test/diagnostic hook (read-only)
+  root.lkReader = { get page() { return page; }, get total() { return total; }, get chapterPages() { return chapterPages.slice(); }, get closing() { return closing; } };
+  return root;
+}

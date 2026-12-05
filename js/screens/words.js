@@ -1,0 +1,223 @@
+// Kelimeler: searchable alphabetical archive, card detail, card edit.
+import { h, icon, toast, sheet, menu, confirmBox, todayKey, trLower, selection, selectionBar } from '../ui.js';
+import { state, deleteCard, deleteCards, setLearned, updateCard, listsOf, setCardLists, createList, saveList } from '../state.js';
+import { header, back, go } from '../main.js';
+import { LANGS, LEVELS, EXAMPLE_LEVELS, displayWord, fromExternal } from '../model.js';
+import { cardWithToggle } from '../cardview.js';
+
+const FILTERS = [['all', 'Tümü'], ['due', 'Tekrar zamanı'], ['new', 'Yeni'], ['learned', 'Öğrenilen'], ['recent', 'Son eklenenler']];
+let lastFilter = 'all', lastSearch = '';
+
+export function segmented(active) {
+  return h('div.segmented', { role: 'tablist' },
+    h('a', { href: '#/kelimeler', class: active === 'words' ? 'on' : '', role: 'tab', 'aria-selected': String(active === 'words') }, 'Kelimeler'),
+    h('a', { href: '#/listeler', class: active === 'lists' ? 'on' : '', role: 'tab', 'aria-selected': String(active === 'lists') }, 'Listeler'));
+}
+
+function matches(card, f, today) {
+  const r = state.reviews.get(card.id);
+  if (f === 'due') return !card.learned && r && r.due <= today;
+  if (f === 'new') return !card.learned && !r;
+  if (f === 'learned') return card.learned;
+  if (f === 'recent') return Date.now() - card.createdAt < 3 * 864e5;
+  return true;
+}
+const firstMeaning = c => c.meanings.map(m => m.tr).filter(Boolean).slice(0, 2).join('; ');
+
+export function renderList(ctx) {
+  if (ctx.query.yeni) lastFilter = 'recent';
+  const L = LANGS[state.lang];
+  const search = h('input.input.search#words-search', { type: 'search', placeholder: `${L.name} veya Türkçe ara`, value: lastSearch, 'aria-label': 'Kelime ara', autocapitalize: 'off' });
+  const filterBar = h('div.filter-chips#words-filters');
+  const listEl = h('div.word-list#words-list');
+  const countEl = h('p.muted.count#words-count');
+  const bar = h('div.action-bar#words-actions', { hidden: true });
+  const selectBtn = h('button.btn.small.ghost#words-select', { type: 'button', onclick: () => (sel.on ? sel.stop() : sel.start()) }, 'Seç');
+  let rows = [];
+  const screen = h('section.screen.words');
+  const sel = selection(listEl, '.word-row[data-id]', drawBar);
+
+  function drawBar() {
+    selectBtn.textContent = sel.on ? 'Vazgeç' : 'Seç';
+    selectBtn.hidden = !state.cards.length;
+    bar.hidden = !sel.on; screen.classList.toggle('has-bar', sel.on);
+    if (!sel.on) return;
+    const ids = () => [...sel.ids].filter(id => state.byId.has(id)), n = sel.ids.size;
+    bar.replaceChildren(...selectionBar(sel, { noun: 'kart', allIds: () => rows.map(r => r.id), actions: [
+      { id: 'words-sel-list', icon: 'list', label: 'Listeye ekle', onclick: () => bulkList(ids(), () => sel.stop()) },
+      { id: 'words-sel-learned', icon: 'check', label: ids().every(id => state.byId.get(id)?.learned) && n ? 'Öğrenilmedi' : 'Öğrenildi', onclick: async () => {
+        const list = ids(), on = !list.every(id => state.byId.get(id)?.learned);
+        for (const id of list) await setLearned(id, on);
+        toast(on ? `${list.length} kart öğrenildi olarak işaretlendi.` : `${list.length} kartın işareti kaldırıldı.`); sel.stop();
+      } },
+      { id: 'words-sel-delete', icon: 'trash', label: 'Sil', danger: true, onclick: async () => {
+        const list = ids();
+        if (!await confirmBox(`${list.length} kart kalıcı olarak silinsin mi? Listelerden ve tekrar geçmişinden de çıkar. Geri alınamaz.`, { ok: `${list.length} kartı sil`, danger: true, title: 'Kartları sil' })) return;
+        await deleteCards(list); toast(`${list.length} kart silindi.`); sel.stop();
+      } },
+    ] }));
+  }
+
+  function draw() {
+    const q = trLower(search.value.trim()), today = todayKey();
+    filterBar.replaceChildren(...FILTERS.map(([k, label]) => h('button.fchip', { type: 'button', class: k === lastFilter ? 'on' : '', 'aria-pressed': String(k === lastFilter), onclick: () => { lastFilter = k; draw(); } }, label)));
+    rows = state.cards.filter(c => matches(c, lastFilter, today) &&
+      (!q || trLower(displayWord(c)).includes(q) || trLower(c.word).includes(q) || c.meanings.some(m => trLower(m.tr).includes(q) || trLower(m.t).includes(q))));
+    countEl.textContent = `${rows.length} kelime` + (lastFilter !== 'all' || q ? ` (toplam ${state.cards.length})` : '');
+    let letter = '';
+    const frag = [];
+    for (const c of rows) {
+      const first = (c.word[0] || '#').toLocaleUpperCase(state.lang);
+      if (first !== letter && !q) { letter = first; frag.push(h('h3.letter', letter)); }
+      frag.push(h('a.word-row', { href: '#/kelime/' + c.id, dataset: { id: c.id } },
+        h('div.wr-main', h('span.wr-word', displayWord(c)), h('span.wr-tr', firstMeaning(c))),
+        h('div.wr-side', c.learned ? h('span.chip.ok', '✓') : null, c.level ? h('span.chip', c.level) : null)));
+    }
+    const typed = search.value.trim();
+    if (!rows.length) frag.push(typed && typed.length <= 60
+      ? h('div.quick-add#words-quick-add', h('p', `“${typed}” koleksiyonunda yok.`),
+          h('a.btn.primary', { href: '#/ekle?kelime=' + encodeURIComponent(typed) }, icon('plus'), `“${typed}” kelimesini ekle`))
+      : h('div.empty', state.cards.length
+        ? h('p', 'Bu filtreye uyan kelime yok.')
+        : [h('p', 'Henüz kelime yok.'), h('a.btn.primary', { href: '#/ekle' }, 'Kelime ekle')]));
+    listEl.replaceChildren(...frag);
+    for (const id of [...sel.ids]) if (!state.byId.has(id)) sel.ids.delete(id);
+    sel.paint(); drawBar();
+  }
+  search.addEventListener('input', () => { lastSearch = search.value; draw(); });
+  ctx.onChange(what => { if (what !== 'lang') draw(); });
+  draw();
+  screen.append(
+    header('Kelimeler', { right: selectBtn }),
+    segmented('words'),
+    h('div.sticky-tools', search, filterBar, countEl),
+    listEl,
+    state.cards.length > 1 ? h('p.hint.center.sel-tip', 'İpucu: bir kelimeye basılı tutarak da seçebilirsin (toplu silme, listeye ekleme).') : null,
+    bar);
+  return screen;
+}
+
+function bulkList(ids, done) {
+  const lists = state.lists;
+  let choice = lists[0]?.id || '__new';
+  sheet(close => {
+    const sel = h('select.input', { onchange: e => { choice = e.target.value; nameIn.hidden = choice !== '__new'; } },
+      lists.map(l => h('option', { value: l.id }, l.name)), h('option', { value: '__new' }, '+ Yeni liste'));
+    const nameIn = h('input.input', { placeholder: 'Yeni listenin adı', hidden: choice !== '__new' });
+    return h('div', h('p', `${ids.length} kart seçilen listeye eklenecek. Kartlar arşivde kalır.`), sel, nameIn,
+      h('div.row-end', h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
+        h('button.btn.primary', { type: 'button', onclick: async () => {
+          try {
+            const list = choice === '__new' ? await createList(nameIn.value) : state.lists.find(l => l.id === choice);
+            await saveList({ ...list, cardIds: [...new Set([...list.cardIds, ...ids])] });
+            close(); toast(`${ids.length} kart “${list.name}” listesine eklendi.`); done();
+          } catch (e) { toast(e.message, 'error'); }
+        } }, 'Kaydet')));
+  }, { title: 'Listeye ekle' });
+}
+
+/** Lists of one card, saved only on "Kaydet". */
+export function cardListsSheet(card) {
+  const chosen = new Set(listsOf(card.id).map(l => l.id));
+  sheet(close => {
+    const box = h('div.check-list');
+    const draw = () => box.replaceChildren(...(state.lists.length ? state.lists.map(l => h('label.check',
+      h('input', { type: 'checkbox', checked: chosen.has(l.id), onchange: e => e.target.checked ? chosen.add(l.id) : chosen.delete(l.id) }),
+      h('span', l.name), h('small.muted', String(l.cardIds.length)))) : [h('p.muted', 'Henüz listen yok.')]));
+    draw();
+    const nameIn = h('input.input', { placeholder: 'Yeni liste adı' });
+    return h('div', box,
+      h('div.row', nameIn, h('button.btn.ghost', { type: 'button', onclick: async () => {
+        try { const l = await createList(nameIn.value); chosen.add(l.id); nameIn.value = ''; draw(); } catch (e) { toast(e.message, 'error'); }
+      } }, 'Oluştur')),
+      h('div.row-end', h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
+        h('button.btn.primary', { type: 'button', onclick: async () => { await setCardLists(card.id, [...chosen]); close(); toast('Listeler kaydedildi.'); } }, 'Kaydet')));
+  }, { title: `“${displayWord(card)}” listeleri` });
+}
+
+export function cardMenu(card, { onDeleted } = {}) {
+  menu([
+    { label: 'Düzenle', icon: 'edit', onclick: () => go('#/duzenle/' + card.id) },
+    { label: 'Listelere ekle / çıkar', icon: 'list', onclick: () => cardListsSheet(card) },
+    { label: card.learned ? 'Öğrenildi işaretini kaldır' : 'Öğrenildi olarak işaretle', icon: 'check', onclick: async () => { await setLearned(card.id, !card.learned); toast(card.learned ? 'İşaret kaldırıldı.' : 'Öğrenildi olarak işaretlendi.'); } },
+    { label: 'Kartı sil', icon: 'trash', danger: true, onclick: async () => {
+      if (!await confirmBox(`“${displayWord(card)}” kartı kalıcı olarak silinsin mi? Listelerden ve tekrar geçmişinden de çıkar.`, { ok: 'Sil', danger: true })) return;
+      await deleteCard(card.id); toast('Kart silindi.'); onDeleted ? onDeleted() : go('#/kelimeler', { replace: true });
+    } },
+  ], displayWord(card));
+}
+
+export function renderDetail(ctx) {
+  const card = state.byId.get(ctx.params.id);
+  if (!card) return h('section.screen', header('Kart bulunamadı', { backTo: '#/kelimeler' }), h('div.empty', h('p', 'Bu kart silinmiş ya da diğer dile ait.')));
+  ctx.onChange(what => { if (what === 'cards' || what === 'lists') ctx.rerender(); });
+  const r = state.reviews.get(card.id), lists = listsOf(card.id);
+  return h('section.screen.detail',
+    header(displayWord(card), { backTo: '#/kelimeler', right: h('button.icon-btn#detail-menu', { type: 'button', 'aria-label': 'Kart işlemleri', onclick: () => cardMenu(card) }, icon('more')) }),
+    cardWithToggle(card),
+    h('div.meta-box',
+      h('p', r ? `Quiz: ${r.count} kez · ${r.correct} doğru · ${r.wrong} yanlış · sonraki tekrar ${fmtDay(r.due)}` : 'Henüz Quiz’de sorulmadı.'),
+      h('p', lists.length ? 'Listeler: ' + lists.map(l => l.name).join(', ') : 'Hiçbir listede değil.')),
+    h('div.row',
+      h('a.btn.primary', { href: '#/calis?src=card:' + card.id }, 'Bu kartı çalış'),
+      h('button.btn.ghost#detail-lists', { type: 'button', onclick: () => cardListsSheet(card) }, icon('list'), 'Listeler')));
+}
+const fmtDay = d => { const [y, m, day] = d.split('-'); return `${day}.${m}.${y}`; };
+
+// ---------- Edit ----------
+const GRAMMAR_FIELDS = {
+  en: [['past', 'Past simple'], ['pastParticiple', 'Past participle'], ['thirdPerson', '3. tekil'], ['gerund', '-ing'], ['plural', 'Çoğul'], ['comparative', 'Karşılaştırma'], ['superlative', 'En üstünlük']],
+  de: [['plural', 'Çoğul'], ['infinitive', 'Infinitiv'], ['praeteritum', 'Präteritum'], ['perfekt', 'Perfekt'], ['auxiliary', 'Yardımcı fiil'], ['comparative', 'Karşılaştırma'], ['superlative', 'En üstünlük']],
+};
+export function renderEdit(ctx) {
+  const card = state.byId.get(ctx.params.id);
+  if (!card) return h('section.screen', header('Kart bulunamadı', { backTo: '#/kelimeler' }));
+  const L = card.lang;
+  const field = (label, input) => h('label.field', h('span', label), input);
+  const word = h('input.input#ed-word', { value: card.word, maxlength: 90 });
+  const article = L === 'de' ? h('select.input#ed-article', h('option', { value: '' }, '(yok)'), ['der', 'die', 'das'].map(a => h('option', { value: a, selected: card.grammar?.article === a }, a))) : null;
+  const pos = h('input.input', { value: card.pos || '', maxlength: 40 });
+  const level = h('select.input', h('option', { value: '' }, '—'), LEVELS.map(l => h('option', { value: l, selected: card.level === l }, l)));
+  const freq = h('select.input', h('option', { value: '' }, '—'), [1, 2, 3, 4, 5].map(n => h('option', { value: n, selected: card.frequency === n }, String(n))));
+  const ipa = h('input.input', { value: card.ipa || '' });
+  const meanings = h('div.ed-group');
+  const addMeaning = m => meanings.append(h('div.ed-row.meaning',
+    h('input.input', { placeholder: LANGS[L].name + ' açıklama', value: m?.t || '', dataset: { k: 't' } }),
+    h('input.input', { placeholder: 'Türkçe', value: m?.tr || '', dataset: { k: 'tr' } }),
+    h('select.input.narrow', { dataset: { k: 'frequency' }, 'aria-label': 'Sıklık' }, h('option', { value: '' }, '—'), [1, 2, 3, 4, 5].map(n => h('option', { value: n, selected: m?.frequency === n }, String(n)))),
+    h('button.icon-btn', { type: 'button', 'aria-label': 'Anlamı sil', onclick: e => e.currentTarget.parentElement.remove() }, icon('close'))));
+  card.meanings.forEach(addMeaning);
+  const examples = h('div.ed-group');
+  const exs = [...card.examples]; while (exs.length < 5) exs.push({ level: EXAMPLE_LEVELS[exs.length], t: '', tr: '' });
+  exs.forEach(e => examples.append(h('div.ed-row.example',
+    h('input.input.narrow', { value: e.level || '', dataset: { k: 'level' }, 'aria-label': 'Seviye' }),
+    h('textarea.input', { rows: 2, placeholder: LANGS[L].name + ' cümle', dataset: { k: 't' } }, e.t),
+    h('textarea.input', { rows: 2, placeholder: 'Türkçe çeviri', dataset: { k: 'tr' } }, e.tr))));
+  const gInputs = GRAMMAR_FIELDS[L].map(([k, label]) => [k, h('input.input', { value: typeof card.grammar?.[k] === 'string' ? card.grammar[k] : '', 'aria-label': label })]);
+  const bool = (k, label) => [k, h('select.input', h('option', { value: '' }, '—'), h('option', { value: 'true', selected: card.grammar?.[k] === true }, 'Evet'), h('option', { value: 'false', selected: card.grammar?.[k] === false }, 'Hayır'))];
+  const gBools = L === 'de' ? [bool('separable'), bool('reflexive')] : [];
+  const save = async () => {
+    const rows = sel => [...sel.querySelectorAll('.ed-row')].map(r => Object.fromEntries([...r.querySelectorAll('[data-k]')].map(i => [i.dataset.k, i.value.trim()])));
+    const grammar = { ...card.grammar };
+    for (const [k, inp] of gInputs) { if (inp.value.trim()) grammar[k] = inp.value.trim(); else delete grammar[k]; }
+    for (const [k, inp] of gBools) { if (inp.value) grammar[k] = inp.value === 'true'; else delete grammar[k]; }
+    if (article) { if (article.value) grammar.article = article.value; else delete grammar.article; }
+    const raw = { id: card.id, word: word.value, pos: pos.value, level: level.value, frequency: freq.value ? Number(freq.value) : null, ipa: ipa.value, grammar, learned: card.learned,
+      meanings: rows(meanings).filter(m => m.t || m.tr).map(m => ({ [L]: m.t, tr: m.tr, frequency: m.frequency ? Number(m.frequency) : undefined })),
+      examples: rows(examples).filter(e => e.t).map(e => ({ level: e.level, [L]: e.t, tr: e.tr })) };
+    const r = fromExternal(raw, L);
+    if (!r.card) { toast(r.errors.join(' '), 'error'); return; }
+    try { await updateCard({ ...r.card, id: card.id, createdAt: card.createdAt }); toast('Kart kaydedildi.'); back('#/kelime/' + card.id); }
+    catch (e) { toast(e.message, 'error'); }
+  };
+  return h('section.screen.edit',
+    header('Kartı düzenle', { backTo: '#/kelime/' + card.id }),
+    h('p.hint', 'Yazımı veya anlamı düzeltmek kartın listelerini ve tekrar geçmişini değiştirmez.'),
+    h('div.grid2', field('Kelime', word), article ? field('Artikel', article) : field('Telaffuz (IPA)', ipa)),
+    h('div.grid3', field('Tür', pos), field('Seviye', level), field('Sıklık (1–5)', freq)),
+    article ? field('Telaffuz (IPA)', ipa) : null,
+    h('h3', 'Anlamlar'), meanings, h('button.btn.small.ghost', { type: 'button', onclick: () => meanings.children.length < 3 ? addMeaning() : toast('En fazla 3 anlam.', 'info') }, icon('plus'), 'Anlam ekle'),
+    h('h3', 'Örnek cümleler'), examples,
+    h('details.ed-grammar', h('summary', 'Çekimler ve dilbilgisi'), h('div.grid2', [...gInputs, ...gBools].map(([k, inp]) => field((GRAMMAR_FIELDS[L].find(x => x[0] === k) || [k, { separable: 'Ayrılabilir', reflexive: 'Dönüşlü' }[k]])[1], inp)))),
+    h('div.row-end.sticky-actions', h('button.btn.ghost', { type: 'button', onclick: () => back('#/kelime/' + card.id) }, 'Vazgeç'), h('button.btn.primary#ed-save', { type: 'button', onclick: save }, 'Kaydet')));
+}

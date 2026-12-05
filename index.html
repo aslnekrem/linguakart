@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#f4f5fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e111b" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="LinguaKart">
+<title>LinguaKart</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+<script>try{var p=localStorage.getItem("lk2.profile"),k=p&&p!=="default"?"lk2.lang@"+p:"lk2.lang";document.documentElement.dataset.lang=localStorage.getItem(k)==="de"?"de":"en";var t=localStorage.getItem("lk2.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<div id="app">
+  <main id="view" tabindex="-1"></main>
+  <nav class="tabbar" id="tabbar" aria-label="Ana menü">
+    <a class="tab" href="#/kartlar" data-tab="kartlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a.5.5 0 0 1-.5.5H15v-6H9v6H4.5A.5.5 0 0 1 4 20z"/></svg><span>Bugün</span></a>
+    <a class="tab" href="#/kelimeler" data-tab="kelimeler"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Kelimeler</span></a>
+    <a class="tab add-tab" href="#/ekle" data-tab="ekle" id="tab-add"><span class="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Ekle</span></a>
+    <a class="tab" href="#/hikayeler" data-tab="hikayeler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5c3-1.2 5.7-1.1 8.5.3v13.4c-2.8-1.4-5.5-1.5-8.5-.3zM20.5 5.5c-3-1.2-5.7-1.1-8.5.3v13.4c2.8-1.4 5.5-1.5 8.5-.3z"/></svg><span>Hikâyeler</span></a>
+    <a class="tab" href="#/profil" data-tab="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Profil</span></a>
+  </nav>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="layer"></div>
+</div>
+<noscript>LinguaKart için JavaScript gerekli.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# packages and local files never belong in the repository
+*.zip
+node_modules/
+.env
+*.log
+.DS_Store
+Thumbs.db

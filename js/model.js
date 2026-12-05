@@ -1,0 +1,222 @@
+// LinguaKart 2 — card and story model: conversion, validation, pasted-text parsing.
+// External (ChatGPT / old app) card JSON uses `en` or `de` for target-language text;
+// internally every card uses `t`, so one code path serves both languages.
+
+export const LANGS = {
+  en: { code: 'en', name: 'İngilizce', short: 'EN', format: 'linguakart-v1', tts: 'en-US', storySchema: 'linguakart.story.v1', chapterWord: 'Chapter' },
+  de: { code: 'de', name: 'Almanca', short: 'DE', format: 'linguakart-de-v1', tts: 'de-DE', storySchema: 'linguakart.story.de.v1', chapterWord: 'Kapitel' },
+};
+export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+export const EXAMPLE_LEVELS = ['A1', 'A2', 'A2+', 'B1', 'B2'];
+const ARTICLES = ['der', 'die', 'das'];
+const other = lang => (lang === 'en' ? 'de' : 'en');
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v, max = 600) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+export function isNoun(card) { return /^(nomen|noun|substantiv|isim)$/i.test(card.pos || '') || !!card.grammar?.article; }
+
+/** Identity used for duplicate detection. DE: "der See" and "die See" are different. */
+export function cardKey(card) {
+  const w = str(card.word, 120).toLocaleLowerCase(card.lang === 'de' ? 'de-DE' : 'en-US');
+  return card.lang === 'de' && ARTICLES.includes(card.grammar?.article) ? card.grammar.article + ' ' + w : w;
+}
+export function wordKey(text, lang) { return str(text, 120).toLocaleLowerCase(lang === 'de' ? 'de-DE' : 'en-US'); }
+
+/** Word as it should be shown: German nouns with their article. */
+export function displayWord(card) {
+  return card.lang === 'de' && ARTICLES.includes(card.grammar?.article) ? `${card.grammar.article} ${card.word}` : card.word;
+}
+
+function cleanGrammar(g) {
+  if (!isObj(g)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(g).slice(0, 30)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k)) continue;
+    if (typeof v === 'string') { const s = str(v, 200); if (s) out[k] = s; }
+    else if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) out[k] = v;
+    else if (Array.isArray(v)) { const a = v.filter(x => typeof x === 'string').map(x => str(x, 60)).filter(Boolean).slice(0, 10); if (a.length) out[k] = a; }
+  }
+  return out;
+}
+
+/**
+ * Converts one external card (ChatGPT, old app, backup) to the internal shape.
+ * Returns {card, errors, warnings}. A card with errors must not be saved.
+ */
+export function fromExternal(raw, lang, { now = Date.now() } = {}) {
+  const errors = [], warnings = [];
+  if (!isObj(raw)) return { card: null, errors: ['Kart nesnesi değil.'], warnings };
+  const t = x => (isObj(x) ? str(x[lang] ?? x.t, 650) : '');
+  const hasOther = x => isObj(x) && typeof x[other(lang)] === 'string' && typeof x[lang] !== 'string' && typeof x.t !== 'string';
+  let word = str(raw.word, 90);
+  const grammar = cleanGrammar(raw.grammar);
+  const pos = str(raw.pos, 40);
+  if (lang === 'de') {
+    const m = /^(der|die|das)\s+(.+)$/i.exec(word);
+    if (m && (!pos || /nomen|noun|substantiv/i.test(pos) || !grammar.article)) {
+      const art = m[1].toLowerCase();
+      if (grammar.article && grammar.article !== art) errors.push(`Artikel çelişkili: "${m[1]}" / grammar.article "${grammar.article}".`);
+      grammar.article = art; word = str(m[2], 90);
+    }
+    if (grammar.article && !ARTICLES.includes(grammar.article)) { warnings.push('Artikel der/die/das değil; gösterilmeyecek.'); delete grammar.article; }
+  }
+  if (!word) errors.push('Kelime (word) boş.');
+  const meaningsIn = Array.isArray(raw.meanings) ? raw.meanings : [];
+  const examplesIn = Array.isArray(raw.examples) ? raw.examples : [];
+  if ([...meaningsIn, ...examplesIn].some(hasOther)) {
+    errors.push(lang === 'en' ? 'Bu kart Almanca alanlar (de) içeriyor; İngilizce koleksiyona eklenemez.' : 'Bu kart İngilizce alanlar (en) içeriyor; Almanca koleksiyona eklenemez.');
+  }
+  const meanings = meaningsIn.slice(0, 5).map(m => ({
+    t: t(m), tr: isObj(m) ? str(m.tr, 300) : '',
+    frequency: clampInt(isObj(m) ? m.frequency : null, 1, 5),
+  })).filter(m => m.t || m.tr);
+  if (!meanings.length) errors.push('En az bir anlam (meanings) gerekli.');
+  if (meaningsIn.length > 3) warnings.push(`${meaningsIn.length} anlam var (en fazla 3 önerilir).`);
+  const examples = examplesIn.slice(0, 8).map((e, i) => ({
+    level: str(isObj(e) ? e.level : '', 4) || EXAMPLE_LEVELS[i] || '', t: t(e), tr: isObj(e) ? str(e.tr, 650) : '',
+  })).filter(e => e.t);
+  if (!examples.length) errors.push('En az bir örnek cümle (examples) gerekli.');
+  else if (examples.length !== 5) warnings.push(`${examples.length} örnek cümle var (5 bekleniyordu).`);
+  if (examples.some(e => !e.tr)) warnings.push('Bazı örneklerin Türkçe çevirisi eksik.');
+  const level = LEVELS.includes(String(raw.level || '').toUpperCase()) ? String(raw.level).toUpperCase() : '';
+  if (!level) warnings.push('Seviye (A1–C2) eksik.');
+  const frequency = clampInt(raw.frequency, 1, 5);
+  if (!frequency) warnings.push('Kullanım sıklığı (1–5) eksik.');
+  const card = {
+    id: typeof raw.id === 'string' && raw.id.length <= 160 && raw.id.trim() ? raw.id : null,
+    lang, word, pos, level, frequency, ipa: str(raw.ipa, 100), meanings, examples, grammar,
+    learned: raw.learned === true,
+    createdAt: validTime(raw.createdAt) || now, updatedAt: validTime(raw.updatedAt) || now,
+  };
+  return { card: errors.length ? null : card, draft: card, errors, warnings };
+}
+function clampInt(v, min, max) { const n = Number(v); return Number.isInteger(n) ? Math.min(max, Math.max(min, n)) : null; }
+function validTime(v) { const n = typeof v === 'string' ? Date.parse(v) : Number(v); return Number.isFinite(n) && n > 946684800000 ? n : null; }
+
+/** Internal card -> old/ChatGPT compatible JSON (used for export). */
+export function toExternal(card) {
+  const L = card.lang;
+  const out = { id: card.id, word: card.word, pos: card.pos, level: card.level, frequency: card.frequency, ipa: card.ipa || undefined,
+    meanings: card.meanings.map(m => ({ [L]: m.t, tr: m.tr, frequency: m.frequency || undefined })),
+    examples: card.examples.map(e => ({ level: e.level, [L]: e.t, tr: e.tr })),
+    grammar: Object.keys(card.grammar || {}).length ? card.grammar : undefined, learned: card.learned || undefined };
+  return JSON.parse(JSON.stringify(out));
+}
+
+// ---------- Pasted text -> JSON ----------
+/** Accepts raw JSON, a ```json fenced block, or JSON surrounded by chat text. */
+export function extractJson(text) {
+  if (typeof text !== 'string') throw new Error('Metin boş.');
+  let s = text.replace(/^﻿/, '').trim();
+  if (!s) throw new Error('Yapıştırılan metin boş.');
+  if (s.length > 25_000_000) throw new Error('Metin çok büyük.');
+  const fence = /```(?:json|JSON)?\s*([\s\S]*?)```/.exec(s);
+  if (fence) s = fence[1].trim();
+  const start = s.search(/[{[]/);
+  if (start < 0) throw new Error('Metinde JSON bulunamadı. Yapay zekânın verdiği kod bloğunun tamamını kopyala.');
+  const open = s[start], close = open === '{' ? '}' : ']';
+  const end = s.lastIndexOf(close);
+  if (end <= start) throw new Error('JSON yarım görünüyor (kapanış parantezi yok). Kod bloğunun tamamını kopyaladığından emin ol.');
+  const body = s.slice(start, end + 1)
+    .replace(/[“”„]/g, '"').replace(/[‘’]/g, "'"); // smart quotes from some keyboards
+  try { return JSON.parse(body); }
+  catch (e) {
+    try { return JSON.parse(body.replace(/,\s*([}\]])/g, '$1')); } // trailing commas
+    catch (_) { throw new Error('JSON biçimi bozuk: ' + e.message.replace(/^JSON\.parse: /, '') + '. Yapay zekâdan kod bloğunu yeniden iste.'); }
+  }
+}
+
+/** Detects the language of a card pack from its header or fields. */
+export function detectPackLang(data) {
+  if (isObj(data)) {
+    if (data.language === 'de' || data.format === 'linguakart-de-v1') return 'de';
+    if (data.language === 'en' || data.format === 'linguakart-v1') return 'en';
+  }
+  const cards = Array.isArray(data) ? data : data?.cards;
+  if (!Array.isArray(cards)) return null;
+  let en = 0, de = 0;
+  for (const c of cards.slice(0, 20)) for (const x of [...(c?.meanings || []), ...(c?.examples || [])]) {
+    if (isObj(x) && typeof x.en === 'string') en++;
+    if (isObj(x) && typeof x.de === 'string') de++;
+  }
+  return de > en ? 'de' : en > de ? 'en' : null;
+}
+
+/**
+ * Parses a pasted/loaded card pack for the current language.
+ * Returns {packLang, items:[{card, draft, errors, warnings, status}]}; status: new | existing | invalid.
+ * `existingByKey` maps cardKey -> existing card.
+ */
+export function parseCardPack(text, lang, existingByKey = new Map()) {
+  const data = extractJson(text);
+  if (isObj(data) && data.format === 'linguakart-backup-2') throw new Error('Bu bir yedek dosyası. Profil › Yedekleme bölümünden geri yükle.');
+  if (isObj(data) && (data.chapters || data.story || data.format === 'linguakart-illustrated-book-v1')) throw new Error('Bu bir hikâye/kitap dosyası. Hikâyeler › Kitap ekle bölümünden yükle.');
+  const cards = Array.isArray(data) ? data : data?.cards;
+  if (!Array.isArray(cards)) throw new Error('Kart listesi (cards) bulunamadı.');
+  if (!cards.length) throw new Error('Kart listesi boş.');
+  if (cards.length > 500) throw new Error('Bir seferde en fazla 500 kart eklenebilir.');
+  const packLang = detectPackLang(data);
+  if (packLang && packLang !== lang) {
+    const e = new Error(`Bu ${LANGS[packLang].name} kart paketi; şu an ${LANGS[lang].name} açık.`);
+    e.wrongLang = packLang; throw e;
+  }
+  const seen = new Set();
+  const items = cards.map(raw => {
+    const r = fromExternal(raw, lang);
+    let status = r.card ? 'new' : 'invalid';
+    if (r.card) {
+      const key = cardKey(r.card);
+      if (seen.has(key)) { status = 'invalid'; r.errors.push('Aynı kart pakette iki kez var.'); r.card = null; }
+      else { seen.add(key); if (existingByKey.has(key)) { status = 'existing'; r.existing = existingByKey.get(key); } }
+    }
+    return { ...r, status };
+  });
+  return { packLang: packLang || lang, items };
+}
+
+// ---------- Stories ----------
+/** Parses a story JSON (plain story or illustrated book). Returns {book, images:[{chapter, dataUrl}]} */
+export function parseStory(text, lang) {
+  const data = typeof text === 'string' ? extractJson(text) : text;
+  let story = data, images = [];
+  if (isObj(data) && data.format === 'linguakart-illustrated-book-v1') {
+    story = data.story;
+    if (data.language && data.language !== (story?.language || data.language)) throw new Error('Kitap dili tutarsız.');
+    images = (Array.isArray(data.images) ? data.images : []).slice(0, 60).filter(im => isObj(im) && Number.isInteger(im.chapter) &&
+      typeof im.data === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(im.data));
+  }
+  if (isObj(data) && isObj(data.story) && !data.chapters) story = data.story;
+  if (!isObj(story)) throw new Error('Hikâye bulunamadı.');
+  if (isObj(data) && data.format === 'linguakart-backup-2') throw new Error('Bu bir yedek dosyası. Profil › Yedekleme bölümünden geri yükle.');
+  if (Array.isArray(story.cards) || Array.isArray(data?.cards)) throw new Error('Bu bir kart dosyası. Kelime ekle ekranından yükle.');
+  const storyLang = story.language || data?.language || (story.schema === 'linguakart.story.de.v1' ? 'de' : story.schema === 'linguakart.story.v1' ? 'en' : null);
+  if (storyLang && storyLang !== lang) {
+    const e = new Error(`Bu ${LANGS[storyLang]?.name || storyLang} bir hikâye; şu an ${LANGS[lang].name} açık.`); e.wrongLang = storyLang; throw e;
+  }
+  const title = str(story.title, 140);
+  if (!title) throw new Error('Hikâyenin başlığı (title) yok.');
+  const chaptersIn = Array.isArray(story.chapters) ? story.chapters : [];
+  const chapters = chaptersIn.slice(0, 80).map((ch, i) => {
+    const blocks = (Array.isArray(ch?.blocks) ? ch.blocks : Array.isArray(ch?.paragraphs) ? ch.paragraphs : typeof ch?.text === 'string' ? ch.text.split(/\n{2,}|\n/) : [])
+      .map(b => str(b, 3000)).filter(b => b && !/^the end\.?$|^ende\.?$/i.test(b));
+    return { title: str(ch?.chapter ?? ch?.title, 140) || `${LANGS[lang].chapterWord} ${i + 1}`, blocks, imageAlt: str(ch?.imageAlt, 300) || str(ch?.scene, 300) };
+  }).filter(ch => ch.blocks.length);
+  if (!chapters.length) throw new Error('Hikâyede okunabilir bölüm yok (chapters › blocks).');
+  const glossary = {};
+  if (isObj(story.glossary)) for (const [w, v] of Object.entries(story.glossary).slice(0, 400)) {
+    const key = str(w, 80); if (!key) continue;
+    const tr = Array.isArray(v) ? str(v[0], 200) : typeof v === 'string' ? str(v, 200) : isObj(v) ? str(v.tr, 200) : '';
+    const type = Array.isArray(v) ? str(v[1], 40) : isObj(v) ? str(v.type, 40) : '';
+    if (tr) glossary[key] = { tr, type };
+  }
+  const book = { lang, title, level: LEVELS.includes(String(story.level || '').toUpperCase()) ? String(story.level).toUpperCase() : '',
+    description: str(story.description, 400), glossary, chapters };
+  return { book, images: images.filter(im => im.chapter >= 1 && im.chapter <= chapters.length) };
+}
+
+/** Builds a plain story file (old-compatible) for export. */
+export function storyToExternal(book) {
+  return { schema: LANGS[book.lang].storySchema, language: book.lang, title: book.title, level: book.level, description: book.description,
+    glossary: Object.fromEntries(Object.entries(book.glossary || {}).map(([w, g]) => [w, [g.tr, g.type || '']])),
+    chapters: book.chapters.map(ch => ({ chapter: ch.title, blocks: ch.blocks, imageAlt: ch.imageAlt || undefined })) };
+}

@@ -1,0 +1,176 @@
+// LinguaKart 2 — in-memory state of the active language + every write path.
+// Screens never touch IndexedDB directly; they call these functions.
+import * as db from './db.js';
+import { cardKey } from './model.js';
+import { uid, todayKey } from './ui.js';
+import { isDue, isNew } from './srs.js';
+
+export const state = {
+  lang: 'en',
+  cards: [], byId: new Map(), byKey: new Map(),
+  lists: [], reviews: new Map(), pending: [],
+};
+const listeners = new Set();
+export const onChange = fn => (listeners.add(fn), () => listeners.delete(fn));
+// Iterate over a snapshot: a screen that re-renders inside a listener subscribes again,
+// and a live Set would call that new listener in the same loop (endless re-render).
+const emit = what => [...listeners].forEach(fn => { if (!listeners.has(fn)) return; try { fn(what); } catch (e) { console.error(e); } });
+
+import { pkey } from './profiles.js';
+const LANG_KEY = pkey('lk2.lang'); // language is per profile
+export function storedLang() { try { const l = localStorage.getItem(LANG_KEY); return l === 'de' ? 'de' : 'en'; } catch (_) { return 'en'; } }
+
+function index() {
+  state.cards.sort((a, b) => a.word.localeCompare(b.word, state.lang, { sensitivity: 'base' }));
+  state.byId = new Map(state.cards.map(c => [c.id, c]));
+  state.byKey = new Map(state.cards.map(c => [cardKey(c), c]));
+}
+
+export async function loadLang(lang) {
+  const [cards, lists, reviews, pending] = await Promise.all([
+    db.all('cards', lang), db.all('lists', lang), db.all('reviews', lang), db.getMeta('pending:' + lang, []),
+  ]);
+  Object.assign(state, { lang, cards, lists: lists.sort((a, b) => a.createdAt - b.createdAt), reviews: new Map(reviews.map(r => [r.cardId, r])), pending: Array.isArray(pending) ? pending : [] });
+  index();
+  try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+  await db.setMeta('lang', lang);
+  emit('lang');
+}
+
+// ---------- Cards ----------
+/**
+ * Saves parsed import items. mode: 'skip' keeps existing cards, 'update' replaces their content
+ * but keeps id, createdAt, learned flag, lists and review history.
+ */
+export async function importCards(items, { listId = null, updateExisting = false } = {}) {
+  const now = Date.now(), ops = [], saved = [];
+  for (const it of items) {
+    if (it.status === 'new') {
+      const card = { ...it.card, id: it.card.id && !state.byId.has(it.card.id) ? it.card.id : uid('c-'), lang: state.lang, createdAt: now, updatedAt: now };
+      ops.push({ store: 'cards', put: card }); saved.push(card);
+    } else if (it.status === 'existing' && updateExisting) {
+      const old = it.existing;
+      const card = { ...it.card, id: old.id, lang: state.lang, createdAt: old.createdAt, learned: old.learned, updatedAt: now };
+      ops.push({ store: 'cards', put: card }); saved.push(card);
+    }
+  }
+  let list = null;
+  if (listId) {
+    list = state.lists.find(l => l.id === listId);
+    const ids = new Set(list?.cardIds || []);
+    for (const it of items) { const c = saved.find(s => cardKey(s) === cardKey(it.card || it.draft || {})) || it.existing; if (c && it.status !== 'invalid') ids.add(c.id); }
+    if (list) { list = { ...list, cardIds: [...ids] }; ops.push({ store: 'lists', put: list }); }
+  }
+  // Words that now have a card leave the "to prepare" list.
+  const keys = new Set(saved.map(c => c.word.toLocaleLowerCase()));
+  const pending = state.pending.filter(p => !keys.has(String(p.word).toLocaleLowerCase()));
+  if (pending.length !== state.pending.length) ops.push({ store: 'meta', put: { key: 'pending:' + state.lang, value: pending } });
+  await db.write(ops);
+  for (const c of saved) { const i = state.cards.findIndex(x => x.id === c.id); if (i >= 0) state.cards[i] = c; else state.cards.push(c); }
+  if (list) state.lists = state.lists.map(l => (l.id === list.id ? list : l));
+  state.pending = pending;
+  index(); emit('cards');
+  return saved;
+}
+
+/** Edit keeps id, createdAt, lists and history. Rejects a duplicate of another card. */
+export async function updateCard(card) {
+  const clash = state.byKey.get(cardKey(card));
+  if (clash && clash.id !== card.id) throw new Error(`"${clash.word}" kartı zaten var. İki kartı aynı kelimeye çeviremezsin.`);
+  const old = state.byId.get(card.id);
+  if (!old) throw new Error('Kart bulunamadı; başka bir sekmede silinmiş olabilir.');
+  const next = { ...old, ...card, id: old.id, lang: old.lang, createdAt: old.createdAt, updatedAt: Date.now() };
+  await db.put('cards', next);
+  state.cards[state.cards.findIndex(c => c.id === old.id)] = next;
+  index(); emit('cards');
+  return next;
+}
+
+export async function setLearned(id, learned) { const c = state.byId.get(id); if (c) await updateCard({ ...c, learned }); }
+
+export const deleteCard = id => deleteCards([id]);
+/** Deletes many cards in ONE database transaction (also from lists and the review history). */
+export async function deleteCards(ids) {
+  const gone = new Set(ids);
+  if (!gone.size) return;
+  const ops = [...gone].flatMap(id => [{ store: 'cards', del: id }, { store: 'reviews', del: id }]);
+  const lists = state.lists.map(l => (l.cardIds.some(x => gone.has(x)) ? { ...l, cardIds: l.cardIds.filter(x => !gone.has(x)) } : l));
+  lists.forEach((l, i) => { if (l !== state.lists[i]) ops.push({ store: 'lists', put: l }); });
+  await db.write(ops);
+  state.cards = state.cards.filter(c => !gone.has(c.id)); for (const id of gone) state.reviews.delete(id); state.lists = lists;
+  index(); emit('cards');
+}
+
+// ---------- Lists ----------
+export async function createList(name) {
+  name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!name) throw new Error('Liste adı boş olamaz.');
+  if (state.lists.some(l => l.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) throw new Error('Bu adda bir liste zaten var.');
+  const list = { id: uid('l-'), lang: state.lang, name, cardIds: [], createdAt: Date.now() };
+  await db.put('lists', list); state.lists.push(list); emit('lists');
+  return list;
+}
+export async function saveList(list) {
+  await db.put('lists', list); state.lists = state.lists.map(l => (l.id === list.id ? list : l)); emit('lists');
+}
+export const deleteList = id => deleteLists([id]);
+/** Deletes lists (the cards stay in the collection). */
+export async function deleteLists(ids) {
+  const gone = new Set(ids);
+  await db.write([...gone].map(id => ({ store: 'lists', del: id })));
+  state.lists = state.lists.filter(l => !gone.has(l.id)); emit('lists');
+}
+/** Sets exactly which lists contain the card. */
+export async function setCardLists(cardId, listIds) {
+  const want = new Set(listIds), ops = [];
+  state.lists = state.lists.map(l => {
+    const has = l.cardIds.includes(cardId);
+    if (has === want.has(l.id)) return l;
+    const next = { ...l, cardIds: has ? l.cardIds.filter(x => x !== cardId) : [...l.cardIds, cardId] };
+    ops.push({ store: 'lists', put: next }); return next;
+  });
+  await db.write(ops); emit('lists');
+}
+export const listsOf = cardId => state.lists.filter(l => l.cardIds.includes(cardId));
+export const cardsOfList = list => list.cardIds.map(id => state.byId.get(id)).filter(Boolean);
+
+// ---------- Reviews ----------
+export async function saveReviews(records, quizRecord) {
+  const ops = records.map(r => ({ store: 'reviews', put: r }));
+  if (quizRecord) ops.push({ store: 'quizzes', put: quizRecord });
+  await db.write(ops);
+  for (const r of records) state.reviews.set(r.cardId, r);
+  emit('reviews');
+}
+export function counts() {
+  const today = todayKey();
+  let due = 0, fresh = 0, learned = 0;
+  for (const c of state.cards) {
+    if (c.learned) { learned++; continue; }
+    const r = state.reviews.get(c.id);
+    if (isNew(r)) fresh++; else if (isDue(r, today)) due++;
+  }
+  return { total: state.cards.length, due, fresh, learned };
+}
+
+// ---------- Words waiting for a card ----------
+export async function addPending(words, source = 'manual') {
+  const have = new Set(state.pending.map(p => p.word.toLocaleLowerCase()));
+  const added = [];
+  for (const w of words) {
+    const k = w.toLocaleLowerCase();
+    if (!w || have.has(k) || state.byKey.has(cardKey({ word: w, lang: state.lang }))) continue;
+    have.add(k); added.push({ word: w, source, addedAt: Date.now() });
+  }
+  if (!added.length) return 0;
+  state.pending = [...state.pending, ...added];
+  await db.setMeta('pending:' + state.lang, state.pending); emit('pending');
+  return added.length;
+}
+export async function removePending(words) {
+  const drop = new Set(words.map(w => w.toLocaleLowerCase()));
+  state.pending = state.pending.filter(p => !drop.has(p.word.toLocaleLowerCase()));
+  await db.setMeta('pending:' + state.lang, state.pending); emit('pending');
+}
+export const findCardByWord = word => state.byKey.get(cardKey({ word, lang: state.lang }))
+  || state.cards.find(c => c.word.toLocaleLowerCase() === String(word).toLocaleLowerCase());

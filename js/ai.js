@@ -1,0 +1,341 @@
+// Optional direct connection to an AI service with the user's OWN key (Google Gemini free tier,
+// Claude or OpenAI pay-as-you-go). Without a key nothing here sends anything anywhere.
+// The key stays on this device (localStorage, never in backups or PC backups).
+// Plain fetch on purpose: the app has no build step and must work without third-party scripts.
+import { LANGS, extractJson } from './model.js';
+import { cardPrompt, storyPrompt, scenePrompt, storyPlanPrompt, storyPartPrompt, storySize } from './prompts.js';
+import { focus } from './profiles.js';
+
+export const PROVIDERS = {
+  gemini: { name: 'Google Gemini', short: 'Gemini', paid: false, badge: 'Ücretsiz', keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'AQ.… veya AIza…' },
+  claude: { name: 'Claude (Anthropic)', short: 'Claude', paid: true, badge: 'Ücretli · çok ucuz', keyUrl: 'https://console.anthropic.com/settings/keys', keyHint: 'sk-ant-…',
+    // claude-haiku-5-5, US$ per 1M tokens (prompts up to 100K tokens)
+    price: { model: 'claude-haiku-5-5', in: 0.10, out: 0.50 } },
+  openai: { name: 'OpenAI (ChatGPT)', short: 'OpenAI', paid: true, badge: 'Ücretli · ucuz', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
+};
+export const CHUNK = 8; // words per request: keeps answers short enough to never be cut off
+
+const CFG = 'lk2.ai', OLD_KEY = 'lk2.aiKey', REVIEW = 'lk2.aiReview', USAGE = 'lk2.aiUsage';
+const ls = {
+  get: k => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } },
+  set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (_) {} },
+};
+
+/** Keys never contain spaces: drop line breaks or spaces that sneak in when copying on a phone. */
+export const cleanKey = key => String(key || '').replace(/[\s\u200b-\u200d\ufeff]+/g, '').replace(/^["'“”‘’]+|["'“”‘’]+$/g, '');
+/** Which service a key belongs to, from its well-known prefix.
+ *  Gemini: new AI Studio keys ("auth keys", since May 2026) start with "AQ.", older ones with "AIza". */
+export function detectProvider(key) {
+  const k = cleanKey(key);
+  if (/^AQ\.[\w.-]{20,}$/.test(k) || /^AIza[\w-]{20,}$/.test(k)) return 'gemini';
+  if (/^sk-ant-[\w-]{10,}$/.test(k)) return 'claude';
+  if (/^sk-[\w-]{10,}$/.test(k)) return 'openai';
+  return null;
+}
+
+export function config() {
+  try { const c = JSON.parse(ls.get(CFG) || 'null'); if (c?.key && PROVIDERS[c.provider]) return c; } catch (_) {}
+  const old = ls.get(OLD_KEY); // 2.1 stored a bare Gemini key
+  return old ? { provider: 'gemini', key: old, models: [] } : null;
+}
+const saveConfig = c => { ls.set(CFG, c ? JSON.stringify(c) : ''); ls.set(OLD_KEY, ''); ls.set('lk2.aiModel', ''); };
+export const hasKey = () => !!config();
+export const getKey = () => config()?.key || '';
+export const provider = () => { const c = config(); return c ? { id: c.provider, ...PROVIDERS[c.provider] } : null; };
+export const clearKey = () => saveConfig(null);
+/** "Show before saving" (off by default: words are added directly). */
+export const reviewFirst = () => ls.get(REVIEW) === '1';
+export const setReviewFirst = on => ls.set(REVIEW, on ? '1' : '');
+
+export class AiError extends Error { constructor(message, code) { super(message); this.code = code; } }
+
+// ---------- Model choice: read what the key can use, pick the cheapest good one ----------
+const num = s => (s || '0').split('.').map(Number).reduce((a, b, i) => a + b / 100 ** i, 0);
+/** Gemini: newest stable Flash-Lite first (fast, highest free daily limit; plenty for cards and
+ *  A1–B2 stories), then Flash, then the "latest" aliases. Exported for tests. */
+export function pickGemini(names) {
+  const ok = names.map(n => n.replace(/^models\//, '')).filter(n => /^gemini-(\d+(?:\.\d+)?)-flash(-lite)?$|^gemini-flash(-lite)?-latest$/.test(n));
+  const v = n => num((/^gemini-(\d+(?:\.\d+)?)/.exec(n) || [])[1]);
+  const flash = ok.filter(n => /-flash$/.test(n)).sort((a, b) => v(b) - v(a));
+  const lite = ok.filter(n => /-flash-lite$/.test(n)).sort((a, b) => v(b) - v(a));
+  const alias = ok.filter(n => /latest$/.test(n)).sort((a, b) => /lite/.test(b) - /lite/.test(a));
+  return [...new Set([...lite.slice(0, 2), ...flash.slice(0, 2), ...alias])];
+}
+/** Claude: Haiku 5.5 (cheapest current model), else the newest Haiku the key offers. Exported for tests. */
+export function pickClaude(ids) {
+  const haiku = ids.filter(id => /haiku/.test(id));
+  return [...new Set([...(ids.includes('claude-haiku-5-5') ? ['claude-haiku-5-5'] : []), ...haiku.slice(0, 2)])];
+}
+/** OpenAI: newest small "mini" chat model. Exported for tests. */
+export function pickOpenAI(ids) {
+  const mini = ids.filter(id => /^gpt-\d+(\.\d+)?o?-mini$/.test(id)).sort((a, b) => num((/\d+(\.\d+)?/.exec(b) || [])[0]) - num((/\d+(\.\d+)?/.exec(a) || [])[0]));
+  return [...new Set([...mini.slice(0, 2), ...(ids.includes('gpt-4o-mini') ? ['gpt-4o-mini'] : [])])];
+}
+
+const API = {
+  gemini: {
+    list: key => ['https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } }],
+    models: data => pickGemini((data.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name)),
+    fallback: ['gemini-flash-latest', 'gemini-flash-lite-latest'],
+    request: (model, prompt, key, json) => [`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], ...(json ? { generationConfig: { responseMimeType: 'application/json' } } : {}) }) }],
+    answer: data => {
+      const cand = data?.candidates?.[0];
+      if (!cand) throw new AiError(data?.promptFeedback?.blockReason ? 'İstek içerik filtresine takıldı. Kelimeleri değiştirip yeniden dene.' : 'Boş cevap geldi. Yeniden dene.', 'empty');
+      if (cand.finishReason === 'MAX_TOKENS') throw truncated();
+      const u = data.usageMetadata || {};
+      return { text: (cand.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''), in: u.promptTokenCount || 0, out: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) };
+    },
+  },
+  claude: {
+    headers: key => ({ 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }),
+    list: key => ['https://api.anthropic.com/v1/models?limit=100', { headers: API.claude.headers(key) }],
+    models: data => pickClaude((data.data || []).map(m => m.id)),
+    fallback: ['claude-haiku-5-5'],
+    request: (model, prompt, key) => ['https://api.anthropic.com/v1/messages', {
+      method: 'POST', headers: API.claude.headers(key),
+      body: JSON.stringify({ model, max_tokens: 16000, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] }) }],
+    answer: data => {
+      if (data?.stop_reason === 'refusal') throw new AiError('Yapay zekâ bu isteği yanıtlamadı. Kelimeleri değiştirip yeniden dene.', 'empty');
+      if (data?.stop_reason === 'max_tokens') throw truncated();
+      return { text: (data?.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), in: data?.usage?.input_tokens || 0, out: data?.usage?.output_tokens || 0 };
+    },
+  },
+  openai: {
+    list: key => ['https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + key } }],
+    models: data => pickOpenAI((data.data || []).map(m => m.id)),
+    fallback: ['gpt-4o-mini'],
+    request: (model, prompt, key, json) => ['https://api.openai.com/v1/chat/completions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], ...(json ? { response_format: { type: 'json_object' } } : {}) }) }],
+    answer: data => {
+      const c = data?.choices?.[0];
+      if (c?.finish_reason === 'length') throw truncated();
+      return { text: c?.message?.content || '', in: data?.usage?.prompt_tokens || 0, out: data?.usage?.completion_tokens || 0 };
+    },
+  },
+};
+const truncated = () => new AiError('Cevap yarım kaldı. Daha az kelimeyle veya daha kısa bir hikâyeyle dene.', 'truncated');
+
+/** Maps an HTTP failure to a short Turkish message. Exported for tests. */
+export function classify(http, body, providerId = 'gemini') {
+  const err = body?.error || {}, msg = String(err.message || ''), type = String(err.type || err.status || err.code || '');
+  const name = PROVIDERS[providerId]?.short || 'Yapay zekâ';
+  if (http === 402 || /credit balance|billing|insufficient_quota/i.test(msg + ' ' + type))
+    return new AiError(`${name} hesabında kullanılabilir kredi yok. Hesabına kredi yükle ya da ücretsiz Gemini anahtarı kullan.`, 'billing');
+  if (http === 401 || (http === 400 && /api[ _-]?key/i.test(msg + type))) return new AiError('Anahtar geçersiz. Profil › Yapay zekâ bağlantısı’ndan kontrol et.', 'key');
+  if (http === 403) return new AiError('Anahtar bu hizmete izinli değil. Yeni bir anahtar oluşturup dene.', 'key');
+  if (http === 404) return new AiError('Model bulunamadı.', 'model');
+  // Gemini says which limit was hit: the per-minute one passes in a minute, the daily one only tomorrow
+  if (http === 429 && providerId === 'gemini' && /per ?day/i.test(JSON.stringify(body || ''))) return new AiError('Gemini’nin bugünkü ücretsiz sınırı doldu. Yarın yeniden dene; acilse kopyala-yapıştır yolunu kullan.', 'quota-day');
+  if (http === 429) return new AiError(providerId === 'gemini' ? 'Ücretsiz kullanım sınırı şimdilik doldu. Biraz sonra dene ya da kopyala-yapıştır yolunu kullan.' : 'Çok sık istek gönderildi. Bir dakika sonra yeniden dene.', 'quota');
+  if (http >= 500) return new AiError(`${name} şu an cevap vermiyor. Biraz sonra yeniden dene.`, 'server');
+  return new AiError('İstek reddedildi' + (msg ? ': ' + msg.slice(0, 160) : '.'), 'other');
+}
+
+async function send(providerId, [url, init], signal) {
+  let r;
+  try { r = await fetch(url, { ...init, signal }); }
+  catch (e) {
+    if (e.name === 'AbortError') throw new AiError(signal?.reason === 'cancel' ? 'İptal edildi.' : 'Cevap çok uzun sürdü. Yeniden dene.', signal?.reason === 'cancel' ? 'cancel' : 'timeout');
+    throw new AiError('İnternete veya yapay zekâ hizmetine ulaşılamadı. Bağlantını kontrol et.', 'network');
+  }
+  let data = null; try { data = await r.json(); } catch (_) {}
+  if (!r.ok) throw classify(r.status, data, providerId);
+  return data;
+}
+
+/** Pulls the text out of a Gemini answer (kept for tests and older callers). */
+export const answerText = data => API.gemini.answer(data).text;
+
+function recordUsage(providerId, inTok, outTok) {
+  try {
+    const month = new Date().toISOString().slice(0, 7), u = JSON.parse(ls.get(USAGE) || '{}');
+    const m = u[month] ||= {}; const p = m[providerId] ||= { in: 0, out: 0, calls: 0 };
+    p.in += inTok; p.out += outTok; p.calls++;
+    for (const k of Object.keys(u).sort().slice(0, -12)) delete u[k];
+    ls.set(USAGE, JSON.stringify(u));
+  } catch (_) {}
+}
+/** This month's use of the connected service: {calls, in, out, usd|null}. */
+export function usageThisMonth() {
+  const c = config(); if (!c) return null;
+  try {
+    const p = JSON.parse(ls.get(USAGE) || '{}')[new Date().toISOString().slice(0, 7)]?.[c.provider] || { in: 0, out: 0, calls: 0 };
+    const price = PROVIDERS[c.provider].price;
+    return { ...p, usd: price ? (p.in * price.in + p.out * price.out) / 1e6 : null, free: !PROVIDERS[c.provider].paid };
+  } catch (_) { return null; }
+}
+
+/** Free Gemini models are sometimes overloaded and do not answer at all (seen Nov 2026: Flash hung
+ *  for minutes while Flash-Lite answered in 2 s). A tiny free test request finds one that answers. */
+async function firstAnswering(id, key, models, ms = 12_000) {
+  for (const model of models.slice(0, 4)) {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), ms);
+    try { if (API[id].answer(await send(id, API[id].request(model, 'Reply with the single word OK.', key, false), ctrl.signal)).text.trim()) return model; }
+    catch (_) { /* try the next model */ }
+    finally { clearTimeout(timer); }
+  }
+  return null;
+}
+
+/** Checks a key and remembers the models it can use (Gemini: also one tiny free test answer). */
+export async function connect(key) {
+  key = cleanKey(key);
+  const id = detectProvider(key);
+  if (!id) throw new AiError('Bu bir Gemini (AQ.… veya AIza…), Claude (sk-ant-…) veya OpenAI (sk-…) anahtarına benzemiyor. Anahtarın tamamını kopyaladığından emin ol.', 'key');
+  const data = await send(id, API[id].list(key));
+  let models = API[id].models(data);
+  if (!models.length) models = API[id].fallback;
+  if (id === 'gemini') { const ok = await firstAnswering(id, key, models); if (ok) models = [ok, ...models.filter(m => m !== ok)]; }
+  const cfg = { provider: id, key, models };
+  saveConfig(cfg);
+  return { provider: id, model: cfg.models[0] };
+}
+/** 2.1 name; tests and older screens. */
+export const testKey = async key => { await connect(key); return true; };
+
+/** Sends one prompt, moving to the next model when one is missing, busy or out of free quota
+ *  (Gemini also once when a model does not answer in time). */
+export async function generate(prompt, { signal, json = true } = {}) {
+  const c = config();
+  if (!c) throw new AiError('Yapay zekâ bağlantısı yok.', 'nokey');
+  const gemini = c.provider === 'gemini';
+  const order = [...new Set([...(c.models || []), ...API[c.provider].fallback])];
+  let last, timeouts = 0;
+  for (const model of order) {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), gemini ? 90_000 : 150_000);
+    const onAbort = () => ctrl.abort('cancel'); signal?.addEventListener('abort', onAbort);
+    try {
+      const out = API[c.provider].answer(await send(c.provider, API[c.provider].request(model, prompt, c.key, json), ctrl.signal));
+      recordUsage(c.provider, out.in, out.out);
+      if (!out.text.trim()) throw new AiError('Boş cevap geldi. Yeniden dene.', 'empty');
+      if (model !== c.models?.[0]) saveConfig({ ...c, models: [model, ...order.filter(m => m !== model)] });
+      return out.text;
+    } catch (e) {
+      last = e;
+      const next = ['model', 'server'].includes(e.code) || (gemini && (e.code === 'quota' || e.code === 'quota-day' || (e.code === 'timeout' && timeouts++ < 1)));
+      if (!next) throw e;
+    } finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); }
+  }
+  throw last;
+}
+
+/** Asks once more when the answer cannot be read (small models sometimes break the JSON). */
+const BROKEN = 'Yapay zekânın cevabı bozuk geldi (iki kez). Biraz sonra yeniden dene.';
+export async function generateParsed(prompt, parse, { signal, onRetry } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const text = await generate(prompt, { signal });
+    try { return parse(text); }
+    catch (e) { if (e instanceof AiError || attempt >= 1) throw e instanceof AiError ? e : new AiError(BROKEN, 'format'); onRetry?.(); }
+  }
+}
+
+/** Prepares cards for many words in small batches; returns one pack text (old file format). */
+export async function prepareCards(lang, words, { onProgress, signal } = {}) {
+  const chunks = [];
+  for (let i = 0; i < words.length; i += CHUNK) chunks.push(words.slice(i, i + CHUNK));
+  const cards = [];
+  for (let i = 0; i < chunks.length; i++) {
+    onProgress?.(i, chunks.length);
+    // many words = many requests: a busy AI or the per-minute limit is waited out instead of losing the batch
+    const data = await patiently(() => generateParsed(cardPrompt(lang, chunks[i], { focus: focus() }), extractJson, { signal }), { signal, onWait: s => onProgress?.(i, chunks.length, 'wait', s) });
+    cards.push(...(Array.isArray(data) ? data : Array.isArray(data?.cards) ? data.cards : []));
+  }
+  onProgress?.(chunks.length, chunks.length);
+  return JSON.stringify({ format: LANGS[lang].format, language: lang, cards });
+}
+
+export const writeStory = (lang, options, { signal } = {}) => generate(storyPrompt(lang, options), { signal });
+
+// The free Gemini tier answers "busy" (503) or "too many requests per minute" (429) during long stories. These are
+// waited out (15 s, 30 s, 60 s) instead of ending the story.
+const PATIENCE = [15, 30, 60];
+const pause = (ms, signal) => new Promise((resolve, reject) => {
+  if (signal?.aborted) { reject(new AiError('İptal edildi.', 'cancel')); return; }
+  const t = setTimeout(resolve, ms);
+  signal?.addEventListener('abort', () => { clearTimeout(t); reject(new AiError('İptal edildi.', 'cancel')); }, { once: true });
+});
+async function patiently(fn, { signal, onWait } = {}) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (e.code === 'cancel' || !['quota', 'server', 'timeout', 'network'].includes(e.code) || i >= PATIENCE.length) throw e;
+      onWait?.(PATIENCE[i]);
+      await pause(PATIENCE[i] * 1000, signal);
+    }
+  }
+}
+
+/** Long stories: a plan first, then the chapters in small parts (size.perPart; each part sees the whole plan and the
+ *  last paragraph before it). Returns {text (story file JSON), incomplete, continuation}. If a later part still fails
+ *  after waiting, the chapters written so far are kept and `continuation` (the plan) lets the book be finished later
+ *  (resume: {plan, chapters}). onProgress(done, total, phase) with phase 'plan' | 'write' | 'wait' (+ seconds). */
+export async function writeLongStory(lang, opts, { signal, onProgress, onRetry, resume = null } = {}) {
+  const size = storySize(opts.length, opts.level);
+  let plan = resume?.plan;
+  if (!plan) {
+    onProgress?.(0, size.chapters, 'plan');
+    plan = await patiently(() => generateParsed(storyPlanPrompt(lang, opts), text => {
+      const j = extractJson(text);
+      if (!Array.isArray(j?.chapters) || j.chapters.length < 2) throw new Error('Plan eksik geldi.');
+      return j;
+    }, { signal, onRetry }), { signal, onWait: s => onProgress?.(0, size.chapters, 'wait', s) });
+    plan.chapters = plan.chapters.slice(0, size.chapters);
+  }
+  const n = plan.chapters.length, chapters = [...(resume?.chapters || [])], glossary = {}, parts = [];
+  for (let i = chapters.length; i < n; i += size.perPart) parts.push([i + 1, Math.min(n, i + size.perPart)]);
+  const words = opts.words || [], wordsFor = k => words.filter((_, i) => i % Math.max(1, parts.length) === k);
+  let incomplete = false;
+  for (let k = 0; k < parts.length; k++) {
+    const [from, to] = parts[k];
+    onProgress?.(from - 1, n, 'write');
+    try {
+      const part = await patiently(() => generateParsed(storyPartPrompt(lang, opts, plan, from, to, { words: wordsFor(k), previous: chapters.at(-1)?.blocks.at(-1) || '' }), text => {
+        const j = extractJson(text), list = Array.isArray(j) ? j : j?.chapters;
+        if (!Array.isArray(list) || !list.length || list.some(c => !Array.isArray(c?.blocks) || !c.blocks.length)) throw new Error('Bölümler eksik geldi.');
+        return { list, glossary: (!Array.isArray(j) && j.glossary) || {} };
+      }, { signal, onRetry }), { signal, onWait: s => onProgress?.(from - 1, n, 'wait', s) });
+      part.list.slice(0, to - from + 1).forEach((c, i) => {
+        const planned = plan.chapters[from - 1 + i] || {};
+        chapters.push({ chapter: c.chapter || planned.chapter || `${from + i}`, blocks: c.blocks.map(String), ...(planned.scene ? { scene: planned.scene } : {}) });
+      });
+      Object.assign(glossary, part.glossary);
+    } catch (e) {
+      if (e.code === 'cancel' || !chapters.length) throw e;
+      incomplete = true; break;
+    }
+  }
+  onProgress?.(chapters.length, n, 'write');
+  const keep = { level: opts.level, length: opts.length, genre: opts.genre || '', topic: opts.topic || '', words };
+  return {
+    incomplete,
+    continuation: incomplete ? { plan: { title: plan.title, characters: plan.characters || '', chapters: plan.chapters }, opts: keep } : null,
+    text: JSON.stringify({ schema: LANGS[lang].storySchema, language: lang, title: plan.title, level: opts.level,
+      description: plan.description || '', characters: plan.characters || '', glossary, chapters }),
+  };
+}
+
+/** Keeps only a safe, self-contained SVG picture (no scripts, events, links or embedded files). Exported for tests. */
+export function cleanSvg(text) {
+  let svg = String(text || '').replace(/```(?:svg|xml|html)?/gi, '');
+  const a = svg.indexOf('<svg'), b = svg.lastIndexOf('</svg>');
+  if (a < 0 || b < a) return null;
+  svg = svg.slice(a, b + 6);
+  if (svg.length > 400_000) return null;
+  if (/<\s*(script|foreignObject|iframe|object|embed|image|use|a|style)\b/i.test(svg)) return null;
+  if (/\son[a-z]+\s*=|javascript:|data:|https?:|@import/i.test(svg.replace(/xmlns(:\w+)?="http:\/\/www\.w3\.org\/[^"]*"/g, ''))) return null;
+  if (!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  // pictures need a real size inside <img>; default to the 4:3 page the prompt asks for
+  const root = /^<svg\b[^>]*>/.exec(svg)[0];
+  if (!/\swidth=/.test(root)) svg = svg.replace('<svg', '<svg width="800" height="600"');
+  if (!/\sviewBox=/.test(root)) svg = svg.replace('<svg', '<svg viewBox="0 0 800 600"');
+  return svg;
+}
+
+/** A free picture for one chapter: the connected text AI draws it as SVG. Returns an SVG data URL or null. */
+export async function drawScene(scene, { title = '', signal } = {}) {
+  const svg = cleanSvg(await generate(scenePrompt(scene, { title }), { signal, json: false }));
+  return svg ? 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))) : null;
+}

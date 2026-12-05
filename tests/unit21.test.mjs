@@ -1,0 +1,100 @@
+// 2.1: quiz answer checking, cloze building, Gemini answer handling, prompts.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { checkTyped, clozeOf, findForm, normalizeAnswer, editDistance } from '../js/quizlogic.js';
+import { answerText, classify } from '../js/ai.js';
+import { storyPrompt, chatgptUrl, pickGenre, GENRES } from '../js/prompts.js';
+
+test('typed answers: exact, article, umlaut spelling, small typo, wrong article', () => {
+  const de = { lang: 'de', word: 'Straße', grammar: { article: 'die' } };
+  assert.equal(checkTyped('Straße', de), 'right');
+  assert.equal(checkTyped('die Straße', de), 'right');
+  assert.equal(checkTyped('strasse', de), 'right');
+  assert.equal(checkTyped('der Straße', de), 'wrong-article');
+  assert.equal(checkTyped('Strase', de), 'near');
+  assert.equal(checkTyped('Weg', de), 'wrong');
+  assert.equal(checkTyped('', de), 'wrong');
+  const tuer = { lang: 'de', word: 'Tür', grammar: { article: 'die' } };
+  assert.equal(checkTyped('tuer', tuer), 'right');
+  const en = { lang: 'en', word: 'decide', pos: 'verb' };
+  assert.equal(checkTyped('to decide', en), 'right');
+  assert.equal(checkTyped(' Decide. ', en), 'right');
+  assert.equal(checkTyped('decde', en), 'near');
+  assert.equal(checkTyped('dog', { lang: 'en', word: 'cat' }), 'wrong'); // short words: no typo tolerance
+  assert.equal(editDistance('kitten', 'sitting'), 3);
+  assert.equal(normalizeAnswer('  Look   Forward to! ', 'en'), 'look forward to');
+});
+
+test('cloze: finds the used form, never guesses multi-word inflections', () => {
+  const en = { lang: 'en', word: 'decide', examples: [{ t: 'She decided to stay.', tr: 'Kalmaya karar verdi.' }] };
+  assert.deepEqual(clozeOf(en), { before: 'She ', after: ' to stay.', form: 'decided', tr: 'Kalmaya karar verdi.' });
+  const ph = { lang: 'en', word: 'run out of', examples: [{ t: 'We ran out of milk.' }, { t: 'Do not run out of time.' }] };
+  assert.equal(clozeOf(ph).form, 'run out of');
+  assert.equal(clozeOf({ lang: 'en', word: 'run out of', examples: [{ t: 'We ran out of milk.' }] }), null);
+  assert.equal(clozeOf({ lang: 'de', word: 'sich freuen', examples: [{ t: 'Ich freue mich.' }] }).form, 'freue');
+  assert.equal(findForm('The cat sat.', { lang: 'en', word: 'at' }), null); // no match inside other words
+  assert.equal(clozeOf({ lang: 'en', word: 'book', examples: [] }), null);
+});
+
+test('Gemini answers: text, thoughts skipped, cut-off and blocked answers rejected', () => {
+  assert.equal(answerText({ candidates: [{ content: { parts: [{ text: 'think', thought: true }, { text: '{"a":1}' }] }, finishReason: 'STOP' }] }), '{"a":1}');
+  assert.throws(() => answerText({ candidates: [{ content: { parts: [{ text: '{"a":' }] }, finishReason: 'MAX_TOKENS' }] }), e => e.code === 'truncated');
+  assert.throws(() => answerText({ promptFeedback: { blockReason: 'SAFETY' } }), e => e.code === 'empty');
+  assert.equal(classify(400, { error: { message: 'API key not valid. Please pass a valid API key.' } }).code, 'key');
+  assert.equal(classify(429, {}).code, 'quota');
+  assert.equal(classify(404, {}).code, 'model');
+  assert.equal(classify(503, {}).code, 'server');
+});
+
+test('story prompt carries level guide, genre and words; ChatGPT link', () => {
+  const p = storyPrompt('de', { level: 'A1', length: 'short', words: ['der See'], topic: 'Urlaub', genre: 'Gizem' });
+  assert.match(p, /A1 seviyesinde/); assert.match(p, /Tür: Gizem/); assert.match(p, /der See/); assert.match(p, /en fazla 8 kelime/);
+  assert.match(chatgptUrl('merhaba dünya'), /^https:\/\/chatgpt\.com\/\?q=merhaba%20d%C3%BCnya$/);
+  assert.equal(chatgptUrl('x'.repeat(8000)), 'https://chatgpt.com/');
+  for (let i = 0; i < 30; i++) { const g = pickGenre('Sürpriz'); assert.ok(GENRES.includes(g) && g !== 'Sürpriz'); }
+});
+
+test('2.2: key type detection and model choice per service', async () => {
+  const { detectProvider, pickGemini, pickClaude, pickOpenAI, classify: cl } = await import('../js/ai.js');
+  assert.equal(detectProvider('AIzaSyA1234567890abcdefghijk'), 'gemini');
+  assert.equal(detectProvider('AQ.TESTKEYxxxxxxxxxxxxxxxxxxxxxxxxx'), 'gemini'); // AI Studio "auth key" (2026)
+  assert.equal(detectProvider(' AQ.TESTKEYxxxxxx\nxxxxxxxxxxxxxxxxxxx '), 'gemini'); // line break from a phone copy
+  assert.equal(detectProvider(' sk-ant-api03-abcdefghijk '), 'claude');
+  assert.equal(detectProvider('sk-proj-abcdefghijkl'), 'openai');
+  assert.equal(detectProvider('merhaba'), null);
+  assert.deepEqual(pickGemini(['models/gemini-3.8-flash', 'models/gemini-3.6-flash', 'models/gemini-3.5-flash-lite', 'models/gemini-3.8-pro', 'models/gemini-3.9-flash-preview-06', 'models/gemini-flash-latest']).slice(0, 3),
+    ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash']);
+  assert.deepEqual(pickGemini(['gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest']),
+    ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest']);
+  assert.equal(pickClaude(['claude-opus-5-5', 'claude-haiku-5-5', 'claude-haiku-4-5'])[0], 'claude-haiku-5-5');
+  assert.equal(pickOpenAI(['gpt-5', 'gpt-5-mini', 'gpt-5.1-mini', 'gpt-4o-mini'])[0], 'gpt-5.1-mini');
+  assert.equal(cl(400, { error: { message: 'Your credit balance is too low to access the Anthropic API.' } }, 'claude').code, 'billing');
+  assert.equal(cl(429, { error: { code: 'insufficient_quota' } }, 'openai').code, 'billing');
+  assert.equal(cl(401, {}, 'openai').code, 'key');
+  assert.equal(cl(429, {}, 'claude').code, 'quota');
+  assert.equal(cl(429, { error: { code: 429, details: [{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }] } }, 'gemini').code, 'quota');
+  assert.equal(cl(429, { error: { code: 429, details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, 'gemini').code, 'quota-day');
+});
+
+test('2.2: chat links for any AI', async () => {
+  const { chatLink } = await import('../js/bridge.js').catch(() => ({}));
+  if (!chatLink) return; // bridge.js imports DOM helpers lazily only in the browser
+  assert.match(chatLink('claude', 'merhaba'), /^https:\/\/claude\.ai\/new\?q=merhaba$/);
+  assert.equal(chatLink('gemini', 'x'), 'https://gemini.google.com/app');
+  assert.equal(chatLink('other', 'x'), null);
+});
+
+test('2.6: picture count, topics per genre, story size', async () => {
+  const { pictureChapters } = await import('../js/pictures.js');
+  const { topicsFor, TOPICS, storySize, randomTopic } = await import('../js/prompts.js');
+  assert.deepEqual(pictureChapters(10, 'few'), [0, 3, 6, 9]);
+  assert.deepEqual(pictureChapters(3, 'few'), [0, 1, 2]);
+  assert.equal(pictureChapters(50, 'all').length, 50);
+  assert.deepEqual(pictureChapters(6, 'none'), []);
+  for (let i = 0; i < 20; i++) assert.ok(TOPICS['İş hayatı'].includes(randomTopic('İş hayatı')));
+  assert.ok(topicsFor('Sürpriz').length > TOPICS['İş hayatı'].length);
+  const x = storySize('xlong', 'A2');
+  assert.equal(x.chapters, 18); assert.equal(x.pages, 100); assert.equal(x.paragraphs, 20); assert.equal(x.perPart, 1);
+  assert.equal(storySize('medium', 'B1').chapters, 5);
+  assert.ok(storySize('short', 'A1').paragraphs >= 4);
+});

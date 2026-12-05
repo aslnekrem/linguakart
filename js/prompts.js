@@ -1,0 +1,196 @@
+// Instructions for any AI (ChatGPT, Claude, Gemini…). Short, one language per prompt, one JSON code block back.
+import { LANGS } from './model.js';
+
+/** Opens ChatGPT with the instruction already typed in (falls back to plain chatgpt.com if too long). */
+export const chatgptUrl = prompt => { const q = encodeURIComponent(prompt); return q.length < 7000 ? 'https://chatgpt.com/?q=' + q : 'https://chatgpt.com/'; };
+
+const CARD_RULES = {
+  en: {
+    pos: 'noun, verb, adjective, adverb, phrasal verb, idiom, preposition, conjunction, expression',
+    grammar: 'fiil: past, pastParticiple; isim: plural; sıfat: comparative, superlative',
+    sample: '{"word":"run out of","pos":"phrasal verb","level":"B1","frequency":4,"ipa":"/rʌn aʊt əv/","meanings":[{"en":"to have no more of something","tr":"bir şeyi tüketmek, -sız kalmak","frequency":5}],"examples":[{"level":"A1","en":"We ran out of milk.","tr":"Sütümüz bitti."}],"grammar":{"past":"ran out of","pastParticiple":"run out of"}}',
+    extra: '',
+  },
+  de: {
+    pos: 'Nomen, Verb, Adjektiv, Adverb, Präposition, Konjunktion, Pronomen, Ausdruck',
+    grammar: 'Nomen: article (der/die/das), plural; Verb: praeteritum, perfekt (ör. "ist gegangen"), separable (true/false), reflexive (true/false); Adjektiv: comparative, superlative; Präposition: cases (ör. ["Dativ"])',
+    sample: '{"word":"Straße","pos":"Nomen","level":"A1","frequency":5,"ipa":"/ˈʃtʁaːsə/","meanings":[{"de":"Weg in einer Stadt","tr":"cadde, sokak","frequency":5}],"examples":[{"level":"A1","de":"Die Straße ist lang.","tr":"Cadde uzun."}],"grammar":{"article":"die","plural":"Straßen"}}',
+    extra: '- İsimlerde "word" ARTİKELSİZ yazılır; artikel grammar.article içinde. "der See" ve "die See" farklı kartlardır.\n- Umlaut ve ß karakterlerini aynen koru.\n',
+  },
+};
+
+const FOCUS_NOTE = {
+  work: ' Bu kişi kelimeleri iş için öğreniyor: en az 3 cümle iş hayatından olsun (toplantı, e-posta, proje, müşteri, iş arkadaşıyla konuşma).',
+  mixed: ' Bu kişi hem iş hem günlük hayat için öğreniyor: 2 cümle iş hayatından (toplantı, e-posta, proje, iş arkadaşıyla konuşma), 3 cümle günlük hayattan olsun.',
+};
+export function cardPrompt(lang, words, { focus = 'daily' } = {}) {
+  const L = LANGS[lang], R = CARD_RULES[lang];
+  return `LinguaKart uygulaması için ${L.name} kelime kartları hazırla.
+
+Kelimeler (her satır TEK kart; çok kelimeli ifadeleri bölme):
+${words.map((w, i) => `${i + 1}. ${w}`).join('\n')}
+
+Yanıtın YALNIZCA tek bir \`\`\`json kod bloğu olsun. Kod bloğunun dışına hiçbir şey yazma.
+
+Biçim:
+{"format":"${L.format}","language":"${lang}","cards":[ ...her kelime için bir kart... ]}
+
+Örnek kart (biçim için; 5 örnek cümle olmalı):
+${R.sample}
+
+Kurallar:
+- pos: ${R.pos}
+- level: A1–C2 arası kelime seviyesi. frequency: günlük dilde kullanım sıklığı, 1 (nadir) – 5 (çok sık).
+- meanings: kelimenin gerçekten farklı, yaygın 1–3 anlamı. Her anlamda kısa ${L.name} açıklama ("${lang}"), doğal Türkçe karşılık ("tr") ve 1–5 "frequency". Sahte anlam uydurma. Her anlamın "tr" alanında TEK bir Türkçe karşılık olsun: o anlamın en yaygın, sözlükte bulunan, doğru yazılmış karşılığı (virgülle eş anlamlı ekleme; farklı anlamlar zaten ayrı satırda).
+- examples: TAM 5 doğal cümle, sırayla A1, A2, A2+, B1, B2. Her birinde "${lang}" cümle ve doğal Türkçe çevirisi "tr". Cümleler farklı anlamları ve yapıları göstersin.${FOCUS_NOTE[focus] || ''}
+- grammar (yalnız emin olduğun biçimler): ${R.grammar}
+${R.extra}- Alan adlarını değiştirme, Türkçeye çevirme. Tüm kelimeler tek "cards" listesinde olsun.`;
+}
+
+/** Topic ideas per genre ("Konu" suggestions). Without a topic the AI picks one that fits the genre. */
+export const TOPICS = {
+  'İş hayatı': ['iş görüşmesi', 'yeni işte ilk gün', 'zor bir müşteri', 'yaklaşan bir teslim tarihi', 'önemli bir sunum', 'toplantıda bir yanlış anlaşılma',
+    'yeni bir iş arkadaşı', 'maaş zammı istemek', 'bir iş seyahati', 'evden çalışılan bir gün', 'bir projenin son haftası', 'şirkette beklenmedik bir değişiklik',
+    'bir müşteriyle e-posta krizi', 'ekip içinde bir anlaşmazlık', 'terfi fırsatı', 'kaybolan önemli bir dosya'],
+  'Günlük hayat': ['yeni bir şehirde ilk gün', 'pazarda alışveriş', 'evde küçük bir tamir', 'yeni komşularla tanışmak', 'doktor randevusu', 'kayıp bir anahtar',
+    'bir kafede yanlış sipariş', 'taşınma günü', 'spor salonunda ilk gün', 'havaalanında rötar', 'bir aile yemeği', 'bozulan çamaşır makinesi'],
+  'Macera': ['dağda kaybolan bir yürüyüş', 'eski bir harita', 'fırtınada bir tekne yolculuğu', 'çölde bozulan bir araba', 'ormanda gizli bir yol', 'kayıp bir hazine', 'bir adada mahsur kalmak'],
+  'Gizem': ['kütüphanede kayıp bir defter', 'gece gelen gizemli bir mektup', 'otelde kaybolan bir çanta', 'eski evdeki kilitli oda', 'müzeden kaybolan bir tablo', 'ofiste kaybolan bir dizüstü bilgisayar'],
+  'Komik': ['yanlış kişiye gönderilen bir mesaj', 'beceriksiz bir aşçı', 'karışan iki valiz', 'konuşan bir papağan', 'her şeyin ters gittiği bir gün', 'yanlış partiye gitmek'],
+  'Romantik': ['trende tanışan iki yabancı', 'yanlış numaradan gelen mesaj', 'bir kitapçıda tanışma', 'yıllar sonra karşılaşan iki eski arkadaş', 'dans kursunda ilk ders', 'yağmurda paylaşılan bir şemsiye'],
+  'Bilim kurgu': ['Mars’ta ilk sabah', 'zamanda yolculuk yapan bir öğrenci', 'insan gibi düşünen bir robot', 'uzay istasyonunda bir arıza', '2100 yılında bir şehir', 'başka bir gezegenden gelen mesaj'],
+  'Masal': ['konuşan bir orman', 'sihirli bir anahtar', 'cesur küçük bir tilki', 'dilek dileyen bir balıkçı', 'uyuyan bir dev', 'yıldızlara ulaşmak isteyen bir kuş'],
+};
+export const topicsFor = genre => TOPICS[genre] || Object.values(TOPICS).flat();
+export const randomTopic = genre => { const list = topicsFor(genre); return list[Math.floor(Math.random() * list.length)]; };
+
+/** Story length is planned in PAGES (a phone page holds ~85 words), like graded readers: a longer book gets longer
+ *  chapters, not just more of them. Small AI models follow a PARAGRAPH count far better than a word count, and keep
+ *  long chapters long only when they write one at a time (both measured with Gemini Flash-Lite). */
+export const PAGE_WORDS = 85;
+export const STORY_LENGTHS = {
+  short: { label: 'Kısa', pages: 5, chapters: 3 },
+  medium: { label: 'Orta', pages: 15, chapters: 5 },
+  long: { label: 'Uzun', pages: 40, chapters: 10, parts: true },     // plan first, then the chapters
+  xlong: { label: 'Çok uzun', pages: 100, chapters: 18, parts: true, needsAi: true }, // too long for one chat answer
+};
+// words in a paragraph of 3–4 sentences at each level
+const PARA_WORDS = { A1: 20, A2: 30, B1: 40, B2: 48, C1: 55 };
+/** {chapters, pages, perChapter, paragraphs, perPart, total, minutes} for a length and level. */
+export function storySize(length, level) {
+  const len = STORY_LENGTHS[length] || STORY_LENGTHS.medium;
+  // measured: stories written in parts come out at ~75–80 % of the asked length, so they are asked 25 % longer
+  const per = Math.round(len.pages * PAGE_WORDS * (len.parts ? 1.25 : 1) / len.chapters / 10) * 10;
+  const paragraphs = Math.min(20, Math.max(4, Math.round(per / (PARA_WORDS[level] || 40))));
+  const total = per * len.chapters;
+  return { chapters: len.chapters, pages: len.pages, perChapter: per, paragraphs, perPart: paragraphs >= 10 ? 1 : paragraphs >= 7 ? 2 : 3,
+    total, minutes: Math.max(2, Math.round(total / 90)) };
+}
+
+export const GENRES = ['Günlük hayat', 'İş hayatı', 'Macera', 'Gizem', 'Komik', 'Romantik', 'Bilim kurgu', 'Masal', 'Sürpriz'];
+const GENRE_GUIDE = {
+  'İş hayatı': 'Hikâye bir iş yerinde geçsin: toplantılar, e-postalar, telefon görüşmeleri, müşteriler ve iş arkadaşlarıyla diyaloglar. İş hayatında gerçekten kullanılan, doğal ifadeler seç.',
+  'Günlük hayat': 'Gündelik durumlar ve günlük konuşma dili.',
+};
+const LEVEL_GUIDE = {
+  A1: 'çok kısa cümleler (en fazla 8 kelime), geniş zaman ve şimdiki zaman, en temel kelimeler',
+  A2: 'kısa cümleler (en fazla 12 kelime), basit geçmiş zaman, günlük kelimeler',
+  B1: 'orta uzunlukta cümleler, geçmiş ve gelecek zamanlar, bağlaçlar, günlük ve biraz soyut kelimeler',
+  B2: 'doğal, akıcı cümleler, çeşitli zamanlar ve yan cümleler, deyimler az miktarda',
+  C1: 'zengin ve doğal anlatım, karmaşık yapılar, deyimler ve ince anlam farkları',
+};
+export const pickGenre = g => (!g || g === 'Sürpriz') ? GENRES[Math.floor(Math.random() * (GENRES.length - 1))] : g;
+
+export function storyPrompt(lang, { level = 'A2', length = 'medium', words = [], topic = '', genre = '', illustrated = false } = {}) {
+  const L = LANGS[lang], size = storySize(length, level);
+  const wordPart = words.length
+    ? `Bu kelime ve ifadelerin HEPSİNİ hikâyede doğal biçimde kullan (çekimli biçimler olabilir):\n${words.join(', ')}\n`
+    : 'Kelime listesi yok; seviyeye uygun, günlük hayatta işe yarayan kelimeler kullan.\n';
+  return `${L.name} öğrenen biri için ${level} seviyesinde bir hikâye yaz. Hikâye ${L.name} olsun.
+${genre ? `Tür: ${genre}${GENRE_GUIDE[genre] ? ' — ' + GENRE_GUIDE[genre] : ''}\n` : ''}${topicLine(topic, genre)}${wordPart}
+Uzunluk: TAM ${size.chapters} bölüm. Her bölüm TAM ${size.paragraphs} paragraf olsun, her paragrafta 3–4 cümle (bölüm başına yaklaşık ${size.perChapter} kelime, toplam yaklaşık ${size.total}). Paragrafları ve bölümleri kısa kesme; seviye kolaysa cümleler kısa olur ama paragraf sayısı aynı kalır.
+Dil seviyesi: ${LEVEL_GUIDE[level] || LEVEL_GUIDE.B1}.
+Hikâye sürükleyici olsun: belirgin karakterler, kısa diyaloglar, bir başı, ortası ve sonu, sonda küçük bir sürpriz.
+
+Yanıtın YALNIZCA tek bir \`\`\`json kod bloğu olsun. Kod bloğunun dışına hiçbir şey yazma.
+
+Biçim:
+{"schema":"${L.storySchema}","language":"${lang}","title":"${L.name} başlık","level":"${level}","description":"Türkçe tek cümlelik özet",${illustrated ? '"characters":"English: how the main characters look",' : ''}
+ "glossary":{"kelime":["Türkçe anlamı","tür"]},
+ "chapters":[{"chapter":"Bölüm başlığı",${illustrated ? '"scene":"one English sentence describing a picture for this chapter",' : ''}"blocks":["paragraf 1","paragraf 2"]}]}
+
+Kurallar:
+- glossary: hikâyedeki önemli ve zor kelimelerin (yukarıdaki kelimelerin hepsi dahil) temel biçimi ve Türkçe karşılığı; 20–40 kelime.${lang === 'de' ? ' İsimleri artikelle yaz (ör. "der Bahnhof").' : ''}
+- blocks içinde yalnız hikâye metni olsun; başlık, numara veya çeviri koyma.${illustrated ? '\n- characters: ana karakterlerin görünüşü, tek İngilizce cümle (yaş, saç, kıyafet; ör. "Lena, a woman in her 30s with short red hair and a green jacket"). Resimlerde hep aynı görünsünler.\n- scene: her bölüm için o bölümün en önemli anını tarif eden tek bir İngilizce cümle (kim, nerede, ne yapıyor; yazı yok).' : ''}
+- Alan adlarını değiştirme.`;
+}
+
+function topicLine(topic, genre) {
+  return topic ? `Konu: ${topic}\n` : `Konu: ${genre ? 'türe uygun, ' : ''}özgün bir konuyu sen seç (klişe olmasın).\n`;
+}
+
+/** "Çok uzun", step 1: the plan (title, characters, what happens in each chapter). */
+export function storyPlanPrompt(lang, { level = 'A2', length = 'xlong', words = [], topic = '', genre = '', illustrated = false } = {}) {
+  const L = LANGS[lang], size = storySize(length, level);
+  return `${L.name} öğrenen biri için ${level} seviyesinde UZUN bir hikâyenin PLANINI hazırla. Hikâyenin metnini yazma, yalnız planı yaz.
+${genre ? `Tür: ${genre}${GENRE_GUIDE[genre] ? ' — ' + GENRE_GUIDE[genre] : ''}\n` : ''}${topicLine(topic, genre)}${words.length ? `Hikâyede şu kelimeler geçecek: ${words.join(', ')}\n` : ''}
+Plan TAM ${size.chapters} bölüm olsun. Hikâye uzun soluklu ve sürükleyici olsun: belirgin karakterler, gelişen bir olay örgüsü, ara gerilimler, beklenmedik gelişmeler ve tatmin edici bir son. Bölümler birbirini tekrar etmesin.
+
+Yanıtın YALNIZCA tek bir \`\`\`json kod bloğu olsun.
+Biçim:
+{"title":"${L.name} başlık","description":"Türkçe tek cümlelik özet","characters":"English: names and look of the main characters (age, hair, clothes)",
+ "chapters":[{"chapter":"${L.name} bölüm başlığı","summary":"English: 3-4 sentences: the main events of this chapter"${illustrated ? ',"scene":"English: one sentence describing a picture for this chapter"' : ''}}]}`;
+}
+
+/** "Çok uzun", step 2: chapters from..to (1-based) following the plan. */
+export function storyPartPrompt(lang, { level = 'A2', length = 'xlong', genre = '' } = {}, plan, from, to, { words = [], previous = '' } = {}) {
+  const L = LANGS[lang], size = storySize(length, level);
+  const outline = plan.chapters.map((c, i) => `${i + 1}. ${c.chapter}: ${c.summary || ''}`).join('\n');
+  return `${L.name} öğrenen biri için ${level} seviyesinde yazılan uzun bir hikâyenin ${from}–${to}. bölümlerini yaz. Metin ${L.name} olsun.
+Başlık: ${plan.title}
+Karakterler: ${plan.characters || '-'}
+${genre ? `Tür: ${genre}\n` : ''}Bütün bölümlerin planı:
+${outline}
+${previous ? `\nÖnceki bölümün son paragrafı (oradan devam et, tekrar etme):\n${previous}\n` : '\nHikâye bu bölümle başlıyor.\n'}${words.length ? `\nBu bölümlerde şu kelimeleri doğal biçimde kullan: ${words.join(', ')}\n` : ''}
+Yalnız ${from}–${to}. bölümleri yaz (${to - from + 1} bölüm) ve plana uy. Her bölüm TAM ${size.paragraphs} paragraf olsun, her paragrafta 3–4 cümle (bölüm başına yaklaşık ${size.perChapter} kelime). Paragrafları kısa kesme.${to >= size.chapters ? ' Son bölümde hikâyeyi güzel bir sonla bitir.' : ' Hikâyeyi bitirme; sonraki bölümler gelecek.'}
+Dil seviyesi: ${LEVEL_GUIDE[level] || LEVEL_GUIDE.B1}.
+
+Yanıtın YALNIZCA tek bir \`\`\`json kod bloğu olsun.
+Biçim: {"chapters":[{"chapter":"bölüm başlığı","blocks":["paragraf 1","paragraf 2"]}],"glossary":{"kelime":["Türkçe anlamı","tür"]}}
+- glossary: bu bölümlerdeki önemli ve zor kelimeler (yukarıdaki kelimeler dahil), 8–15 kelime.${lang === 'de' ? ' İsimleri artikelle yaz (ör. "der Bahnhof").' : ''}
+- blocks içinde yalnız hikâye metni olsun; başlık, numara veya çeviri koyma.`;
+}
+
+/** Comprehension questions for a finished book (multiple choice, in the target language, with a Turkish line). */
+export function questionsPrompt(lang, book, n) {
+  const L = LANGS[lang];
+  const text = book.chapters.map((c, i) => `${i + 1}. ${c.title}\n${c.blocks.join('\n')}`).join('\n\n').slice(0, 40000);
+  return `Aşağıdaki ${L.name} hikâye için ${n} anlama sorusu hazırla (okuma kitaplarındaki gibi). Okuyucu ${book.level || 'A2'} seviyesinde.
+- Sorular ve seçenekler ${L.name}, kısa ve bu seviyeye uygun olsun; hikâyenin başından sonuna dağılsın (olaylar, kişiler, nedenler).
+- Her soruda 4 seçenek olsun; yalnız biri doğru ve doğru cevap hikâyede açıkça geçsin. Yanlış seçenekler akla yatkın olsun.
+- "tr": sorunun kısa Türkçe çevirisi. "answer": doğru seçeneğin sırası (0'dan başlar).
+
+Yanıtın YALNIZCA tek bir \`\`\`json kod bloğu olsun.
+Biçim: {"questions":[{"q":"soru","tr":"Türkçesi","options":["a","b","c","d"],"answer":0}]}
+
+Hikâye: ${book.title}
+${text}`;
+}
+
+/** Prompt for a real picture (free image service): fixed picture-book style + the characters + the scene. */
+export function imagePrompt(scene, { characters = '' } = {}) {
+  const clean = t => String(t || '').replace(/\s+/g, ' ').trim();
+  return clean(`Cartoon illustration for a children's picture book, flat colours, soft pastel palette, simple shapes, warm light. ${clean(scene).slice(0, 300)} ${characters ? 'Characters: ' + clean(characters).slice(0, 220) : ''} No text, no letters.`);
+}
+
+/** Fallback illustration: the text AI draws a simple SVG picture for one chapter. */
+export function scenePrompt(scene, { title = '' } = {}) {
+  return `Draw a warm, colourful flat-style children's book illustration as SVG code.
+Scene: ${scene}${title ? `\nStory: ${title}` : ''}
+
+Rules:
+- Reply with ONLY the SVG code, starting with <svg and ending with </svg>. No explanation, no code fence.
+- viewBox="0 0 800 600", width="800", height="600". Fill the whole background (sky, room or landscape).
+- Simple shapes only: rect, circle, ellipse, polygon, path, line, linearGradient. Friendly simple people if needed.
+- No text, no letters, no <script>, no <image>, no external links or fonts. At most about 120 elements.`;
+}
