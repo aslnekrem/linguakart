@@ -55,7 +55,9 @@ export async function pushNow({ force = false } = {}) {
     const data = await buildBackup();
     const total = Object.values(data.languages).reduce((n, d) => n + d.cards.length + d.books.length, 0);
     if (!total) return { ok: false, reason: 'empty' };      // never overwrite PC backups with an empty device
-    const text = JSON.stringify(data), sig = hash(text);
+    // the "same as last time?" check ignores the time of export (it differs every time; with it nothing was ever "same")
+    const { exportedAt, ...content } = data;
+    const text = JSON.stringify(data), sig = hash(JSON.stringify(content));
     if (!force && sig === await db.getMeta('pcBackupHash')) return { ok: true, same: true };
     const r = await fetch('/api/backups?device=' + encodeURIComponent(deviceName()), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text });
     if (!r.ok) throw new Error('Sunucu ' + r.status);

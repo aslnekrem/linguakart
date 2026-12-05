@@ -33,7 +33,10 @@ export default async function () {
     t.check('kart eklenince bilgisayara otomatik yedek gitti', !!list, JSON.stringify(list));
     const files = fs.existsSync(path.join(tmp, 'Yedekler')) ? fs.readdirSync(path.join(tmp, 'Yedekler')).filter(f => f.endsWith('.json')) : [];
     t.check('Yedekler klasöründe dosya var', files.length >= 1 && /^LinguaKart_[A-Za-z0-9-]+_\d{4}-\d{2}-\d{2}_\d{6}_en3_de0\.json$/.test(files[0]), files.join(','));
-    const before = files.length;
+    // under load the automatic first backup may land late: count only once the folder is quiet
+    const count = () => fs.readdirSync(path.join(tmp, 'Yedekler')).filter(f => f.endsWith('.json')).length;
+    let before = count();
+    for (let i = 0; i < 10; i++) { await t.sleep(400); const n = count(); if (n === before) break; before = n; }
     await t.eval(`import('./js/pcsync.js').then(m=>m.pushNow())`); await t.sleep(400);
     t.check('değişiklik yoksa yeni yedek yazılmaz', fs.readdirSync(path.join(tmp, 'Yedekler')).filter(f => f.endsWith('.json')).length === before);
     await t.go('#/yedek', 900);

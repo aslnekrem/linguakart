@@ -32,6 +32,10 @@ Bu yerel adreste:
 - Okurken bir kelimenin anlamı için üstüne basılı tut; panelde “Cümleyi çevir” cümlenin Türkçesini gösterir.
   Sağ üstteki hoparlör hikâyeyi sesli okur (sayfa sayfa).
 
+## Güncellemeler
+- Yeni sürüm çıkınca uygulama açıkken üstte "Yeni sürüm indiriliyor… %" görünür, bitince "hazır · Yenile" der.
+  Yenileyince (ya da ana sekmeye geçince) uygulanır; ardından "Yenilikler" bir kez gösterilir. Veriler silinmez.
+
 ## İlk açılış
 - Yeni gelen kişiyi uygulama adım adım karşılar: adı, dili (İngilizce/Almanca), telefona uygulama gibi ekleme (resimli),
   ücretsiz anahtar (resimli rehber) ve ilk kelime. Her adım atlanabilir.

@@ -98,3 +98,13 @@ test('2.6: picture count, topics per genre, story size', async () => {
   assert.equal(storySize('medium', 'B1').chapters, 5);
   assert.ok(storySize('short', 'A1').paragraphs >= 4);
 });
+
+test('2.12: version order for "Yenilikler"', async () => {
+  const { compareVersions } = await import('../js/updates.js');
+  assert.equal(compareVersions('2.10.0', '2.9.0'), 1);
+  assert.equal(compareVersions('2.9.0', '2.10.0'), -1);
+  assert.equal(compareVersions('2.12.0', '2.12.0'), 0);
+  assert.equal(compareVersions('3', '2.99.9'), 1);
+  const { NOTES } = await import('../js/whatsnew.js');
+  for (let i = 1; i < NOTES.length; i++) assert.equal(compareVersions(NOTES[i - 1].version, NOTES[i].version), 1, 'newest first');
+});

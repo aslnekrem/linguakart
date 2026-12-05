@@ -14,7 +14,20 @@ const VERSION = '${version}';
 const CACHE = 'linguakart2-' + VERSION;
 const FILES = ${JSON.stringify(files, null, 0)};
 // Take over at once: also replaces the old LinguaKart 1.x worker when deployed to the same site.
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
+// While a version downloads, open pages are told how far it is (they show "%80" for an update) and when it is ready.
+// Fresh copies from the server ({cache:'reload'}): the host may keep files in the browser cache for minutes.
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const tell = async msg => { for (const c of await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })) c.postMessage(msg); };
+    for (let i = 0; i < FILES.length; i += 6) {
+      await Promise.all(FILES.slice(i, i + 6).map(f => cache.add(new Request(f, { cache: 'reload' }))));
+      await tell({ type: 'lk-update', phase: 'progress', done: Math.min(FILES.length, i + 6), total: FILES.length, version: VERSION });
+    }
+    await tell({ type: 'lk-update', phase: 'ready', version: VERSION });
+  })());
+});
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('linguakart') && k !== CACHE) /* old 1.x caches too: files only, never user data */.map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('message', e => { if (e.data === 'activate') self.skipWaiting(); });
 self.addEventListener('fetch', e => {

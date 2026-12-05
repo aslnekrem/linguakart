@@ -25,8 +25,9 @@ import * as prefs from './screens/prefs.js';
 import * as welcome from './screens/welcome.js';
 import { applyTheme } from './settings.js';
 import { startBadge } from './badge.js';
+import { initUpdates } from './updates.js';
 
-export const VERSION = '2.11.0';
+export const VERSION = '2.12.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -188,6 +189,7 @@ async function boot() {
   }
   pcsync.start().catch(() => {});
   startBadge();
+  initUpdates(VERSION);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     const hadController = !!navigator.serviceWorker.controller; // first install: nothing to apply
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) updateReady = true; });

@@ -1,0 +1,15 @@
+// "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
+// For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
+export const NOTES = [
+  { version: '2.12.0', title: 'Güncellemeler', items: [
+    'Yeni sürüm çıkınca uygulama haber verir: inerken yüzde gösterir, bitince “Yenile” der.',
+    'Güncellemeden sonra yenilikler bu ekranda görünür.'] },
+  { version: '2.11.0', title: 'Kolay başlangıç', items: [
+    'İlk açılışta adım adım karşılama: ad, dil, telefona ekleme, ücretsiz yapay zekâ anahtarı.',
+    'Ücretsiz anahtar için resimli rehber (Profil › Yapay zekâ bağlantısı).',
+    'Profil › Uygulamayı paylaş: linki WhatsApp’tan gönder.'] },
+  { version: '2.9.0', title: 'Her gün', items: [
+    'Bugünün hikâyesi: tekrar kelimelerinle tek dokunuşla kısa bir hikâye.',
+    'Hikâyenin sonunda anlama soruları.',
+    'Yanlış bildiğin kart artık en başa dönmez.'] },
+];
