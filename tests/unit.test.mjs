@@ -18,8 +18,8 @@ test('phrases are never split by spaces (old bug: "look forward to" -> 3 words)'
   assert.deepEqual(parseWordInput('"ice cream", book; 1. go on\n- take off', 'en').entries, ['ice cream', 'book', 'go on', 'take off']);
   assert.deepEqual(parseWordInput('Book\nbook\nBOOK', 'en').entries, ['Book'], 'case-insensitive duplicates');
   assert.deepEqual(parseWordInput('z.B.', 'de').entries, ['z.B.']);
-  const many = parseWordInput(Array.from({ length: 55 }, (_, i) => 'w' + i).join('\n'), 'en');
-  assert.equal(many.entries.length, 50); assert.equal(many.overflow, 5);
+  const many = parseWordInput(Array.from({ length: 505 }, (_, i) => 'w' + i).join('\n'), 'en'); // 2.20: a whole list, up to 500
+  assert.equal(many.entries.length, 500); assert.equal(many.overflow, 5);
 });
 
 test('card conversion: en/de fields -> internal t, and back', () => {
@@ -109,6 +109,19 @@ test('2.19: free Gemini limits follow Google’s day (Pacific time)', () => {
   // 10:30 in Turkey (07:30 UTC) is still the previous day in California; 11:30 (08:30 UTC) is the new one
   assert.equal(quotaDay(new Date('2026-12-07T07:30:00Z')), '2026-12-06');
   assert.equal(quotaDay(new Date('2026-12-07T08:30:00Z')), '2026-12-07');
+});
+
+test('2.20: reflexive verbs with "sich", varied forms, word family, 1–2 Turkish equivalents', () => {
+  const de = cardPrompt('de', ['verspäten']);
+  assert.match(de, /"verspäten" istense de kart "sich verspäten" olur/); assert.match(de, /grammar\.reflexive = true/);
+  assert.match(de, /farklı biçimlerde kullan: fiilde çekimli şimdiki zaman, Perfekt/);
+  assert.match(de, /- family: aynı kökten/); assert.match(de, /1 ya da 2 Türkçe karşılığı/);
+  assert.doesNotMatch(de, /TEK bir Türkçe karşılık/);
+  assert.match(cardPrompt('de', ['verspäten'], { keepWords: true }), /listedeki yazımı aynen koru.*fiil dönüşlüyse başına "sich" ekle/);
+  assert.doesNotMatch(cardPrompt('en', ['charge'], { keepWords: true }), /sich/, 'no German rule in English renewals');
+  const c = fromExternal(deCard('der Abbruch', { family: ['abbrechen (Verb)', 'abgebrochen (Adjektiv)'] }), 'de').card;
+  assert.deepEqual(c.family, ['abbrechen (Verb)', 'abgebrochen (Adjektiv)']);
+  assert.deepEqual(fromExternal(toExternal(c), 'de').card.family, c.family);
 });
 
 test('2.19: paper-card sections are read, cleaned and exported', () => {

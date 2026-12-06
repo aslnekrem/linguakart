@@ -43,7 +43,7 @@ export default async function () {
   t.check('A1 örneği kapatılınca gösterilmez', lv.length === 4 && !lv.includes('A1'), JSON.stringify(lv));
   // 2.19: card sections like the paper cards, each can be switched off; text size
   const secs = () => t.eval(`[...document.querySelectorAll('#set-preview [data-sec]')].filter(e => e.offsetParent).map(e => e.dataset.sec).join(',')`);
-  t.check('önizlemede ön yüz bölümleri: biçimler, kullanım, sık kalıplar, örnekler, not', /forms,usage,colloc,examples,note/.test(await secs()), await secs());
+  t.check('önizlemede ön yüz bölümleri: biçimler, kullanım, sık kalıplar, kelime ailesi, örnekler, not', /forms,usage,colloc,family,examples,note/.test(await secs()), await secs());
   t.check('önizleme örnek kartı (bölümleri dolu)', /örnek kart/.test(await t.text('#set-preview .set-label') || '') && /Forms: charge · charged · charged/.test(await t.text('#set-preview [data-sec="forms"]') || ''));
   await t.click('#set-front button[data-k="colloc"]'); await t.sleep(150);
   await t.click('#set-front button[data-k="note"]'); await t.sleep(150);

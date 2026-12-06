@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.19.0, 06.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.20.0, 06.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.19.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.20.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone. Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -130,6 +130,13 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 - Anahtar bağlarken yalnız model listesi okunur (anahtarı doğrular). 2.18'e kadarki ek "OK" deneme isteği 2.19'da kaldırıldı.
 - Kart talimatı: çok anlamlı kelimede en az 3 anlam (en fazla 5); Almanca ayrılabilen/ayrılamayan fiiller ayrı anlam; örnekler
   anlamlara dağılır; çekimli biçim sözlük biçimine (`asked` alanı); okuyucudan eklenen kelimenin cümlesi gider (o anlam ilk sırada).
+- **2.20 (`CARD_RULES_VERSION` = 4):** kart her zaman sözlük (master) biçimiyle. **Dönüşlü fiil "sich" ile** (kullanıcının
+  "verspäten" kartı yanlıştı: doğrusu "sich verspäten"); hem dönüşlü hem dönüşsüz yaygınsa (ändern / sich ändern) kelime
+  dönüşsüz kalır, dönüşlü anlam ayrı anlam ("sich ändern: …"). Yenilemede tek izinli kelime değişikliği budur: "beeilen" →
+  "sich beeilen" aynı kartı günceller (`renewOldCards`). Örnek cümleler kelimeyi farklı biçimlerde kullanır (çekimli, Perfekt,
+  modal + mastar, sıfat gibi ortaç; isimde tekil/çoğul/hâller). `family` = kelime ailesi (der Abbruch (Nomen) …).
+  Her anlamda **1–2 Türkçe karşılık** (kullanıcı gevşetmek istedi; uydurma/yanlış yazılmış yasak). Testte "sich"siz yazılan
+  cevap yanlış sayılır ama nedeni söylenir (`wrong-sich`).
 - **Eski kartları yenileme (2.17):** kartlar hazırlandıkları kural sürümünü taşır (`gen`; `CARD_RULES_VERSION` = 3, 2.19'dan beri:
   kağıt kart bölümleri). Daha eski kartlar uygulama öndeyken arka planda, **yalnız ücretsiz Gemini anahtarıyla** (2.19: Claude/OpenAI
   bağlıysa hiç çalışmaz), **yalnız Flash ile** (`bestOnly`), kelime aynen korunarak (`keepWords`) yenilenir:
@@ -144,6 +151,11 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 - Kelimeleri yaz → "Ekle". Bağlıysa kartlar hazırlanır ve doğrudan eklenir ("Eklemeden önce göster" açıksa önizleme).
 - Bağlı değilse aynı düğme "Yapay zekâyı bağla (ücretsiz)" olur, anahtar rehberini açar (`geri=ekle`); kelimeler taslakta bekler.
 
+- **Uzun listeler (2.20):** kutuya en fazla 500 kelime (`MAX_ENTRIES`; ilk 60'ı çip, gerisi "+N"). Kartlar 40'lık turlarla
+  hazırlanıp tur tur kaydedilir (yarıda kalırsa hazırlananlar kalır). **"Listeye de ekle"** seçimi (`#add-list`, kişi+dil başına
+  hatırlanır, "+ Yeni liste…" küçük sayfa açar): yeni kartlar ve zaten kartı olan kelimeler o listeye girer. Günlük sınır
+  dolarsa kalanlar listesiyle beklemeye alınır (`pending[].listId`); `prepareWaiting` bekleyenleri listeleriyle hazırlar
+  (Bugün'deki düğme ve `maybeRetryPending`, bir seferde 80 kelime).
 - Kısmi yanıtta yalnız başarıyla hazırlanmış veya zaten var olan kelimeler kutudan çıkar. Eksikler (çekimli biçimleri dâhil) aynı kutudan tekrar denenir. Önizleme açıksa eksiklerle Ekle ekranında kalınır.
 - Okuyucudan eklenen ve beklemeye alınan kelimeler kaynak cümleyi taşır. İlk anlam o kullanıma göre istenir. Kartta kaynak cümle ilk örnektir. Eski bekleme kayıtları cümlesiz de çalışır.
 
@@ -164,6 +176,10 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 
 ### 7.5 Hikâyeler ve okuyucu
 - Uzunluk sayfayla: Kısa 5 s/3 bölüm, Orta 15/5, Uzun 40/10 (parça parça), Çok uzun 100/18. Paragraf sayısıyla istenir.
+- **Kelime seçimi (2.20, "Kelimelerimden"):** grup (liste, tekrar zamanı gelenler…) bütün havuzdur; hikâye uzunluğa göre 8/12/16/20
+  kelime alır. Otomatik: `smartPick` (önce tekrar zamanı gelenler, sonra hiçbir hikâyede geçmeyenler, sonra hiç sorulmamışlar;
+  "Son eklediklerim" en yeniden). "Başka kelimeler" sıradakileri getirir; "Listeden seç"/"Kendin seç" aramalı seçim sayfası
+  (en fazla 25). × ile çıkarmak elle seçim sayılır.
 - Talimat: "Dil kusursuz olsun… kelimeyi yalnız gerçek anlamıyla kullan"; sözlükteki Türkçe karşılık o hikâyedeki anlam.
 - Resimler: Resimsiz / Birkaç / Her bölüme (ücretsiz, ~30 sn/resim). Okuyucu: basılı tut → anlam, "Cümleyi çevir", "Kartını yap".
 - Bugünün hikâyesi, anlama soruları, "Hikâyeyi tamamla".
@@ -179,17 +195,17 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 ### 7.7 Kelime kartı düzeni (2.19, kullanıcının kağıt kartları)
 - **Ön yüz (hedef dil):** kelime + dinle, okunuş, üst satır `Verb · B1 · trennbar · Häufigkeit ●●●●●`, `Formen` (çekimler: DE fiil
   `praesens · praeteritum · perfekt`, isim `der Zug · die Züge`, EN `go · went · gone`; `formsOf`), `Verwendung` (`usage`),
-  `Typische Verbindungen` (`collocations`), `Beispiele` (numaralı; hikâyeden eklenen cümle "Hikâyeden" etiketiyle ilk sırada),
+  `Typische Verbindungen` (`collocations`), `Wortfamilie` (`family`, 2.20), `Beispiele` (numaralı; hikâyeden eklenen cümle "Hikâyeden" etiketiyle ilk sırada),
   `Hinweis` (`note`, Türkçe ipucu). İsteğe bağlı `Erklärung` (anlamların hedef dildeki açıklaması, varsayılan kapalı).
 - **Arka yüz (Türkçe):** `Bedeutung (Türkçe)` (her anlam + sıklık noktaları), `Çeviriler` (örneklerle aynı numara), `Synonyme`,
   `Gegenteile`, `Hinweis`. İngilizce kartta başlıklar İngilizce (Forms, Usage, Collocations…).
 - **Ayarlar › Kart görünümü:** yazı boyutu (Küçük/Orta/Büyük, `cardSize`), "Ön yüzde göster" ve "Arka yüzde göster" düğmeleri
-  (A1/A2 seçimleri gibi; anahtarlar `ipa, freq, forms, usage, colloc, defs, note, translations, synonyms, antonyms`), örnek
+  (A1/A2 seçimleri gibi; anahtarlar `ipa, freq, forms, usage, colloc, family, defs, note, translations, synonyms, antonyms`), örnek
   seviyeleri, "Çevir"e basınca. Altında canlı önizleme: yeni bölümleri olan son kart, yoksa örnek kart (`SAMPLE_CARDS`: abbrechen / charge).
 - **Kart ekranı:** yalnız kart (başlıkta kelime tekrar yazılmaz). ⋯ menüsü: Bu kartı çalış, Düzenle, Listelere ekle/çıkar,
   Öğrenildi, Sil. Düzenleme ekranında yeni alanlar da var; elle düzenlemede hikâye cümlesi artık korunur (önceden siliniyordu).
-- Yapay zekâ talimatı bu alanları ister (eş/zıt anlamlı yoksa boş liste, not gereksizse ""). Her anlamda tek Türkçe karşılık
-  kuralı (2.16) duruyor. Eski kartlar arka planda bu düzene yenilenir (§7.1).
+- Yapay zekâ talimatı bu alanları ister (eş/zıt anlamlı yoksa boş liste, not gereksizse ""). 2.20'den beri her anlamda 1–2 Türkçe
+  karşılık (§7.1). Eski kartlar arka planda bu düzene yenilenir (§7.1).
 - **Okuyucuda "Kartını yap":** panelde geçen saniye ve "yapay zekâ yoğun, X sn sonra" görünür; panel kapanıp açılsa da
   ilerleme sürer (`making`), okumaya devam edilebilir; bitince 6 sn'lik "Kart eklendi" ve kelime metinde "benim kelimem" olur.
 
@@ -205,7 +221,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Ana ekrana ekleme (iOS 26) | ⋯ › Paylaş › aşağı kaydır › Ana Ekrana Ekle › Ekle |
 | Simge sayısı | Yalnız ana ekrandaki uygulamada, bildirim izniyle, uygulama açıkken yazılabilir |
 
-Gerçek iPhone'da doğrulanmamış: 2.14–2.19 düzeltmeleri (kullanıcı geri bildirimi bekleniyor).
+Gerçek iPhone'da doğrulanmamış: 2.14–2.20 düzeltmeleri (kullanıcı geri bildirimi bekleniyor).
 
 ---
 
@@ -213,8 +229,8 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.19 düzeltmeleri (kullanıcı geri 
 
 ### Test
 - Üst klasörde: `python -m http.server 18898 --bind 127.0.0.1` (arka planda).
-- Mantık: `node --test tests/*.test.mjs` (22, ~1 saniye).
-- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **23 dosya, ~515 kontrol, ~12–13 dk**. Çıktıyı dosyaya yaz
+- Mantık: `node --test tests/*.test.mjs` (23, ~1 saniye).
+- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **24 dosya, ~555 kontrol, ~13–14 dk**. Çıktıyı dosyaya yaz
   (`> dosya 2>&1`); `grep` ile borulama çıktıyı sona kadar tutar.
 - Test tarayıcısı kendini **iPhone** olarak tanıtır. Harness `lk2.noRenew` koyar (arka plan kart yenileme kapalı; t21 açar).
 - Yapıştırma kutusu yok: `t.paste('#add-json', paket)` / `t.paste('#story-json', dosya)` hazır paketi uygulamanın önizlemesine verir
@@ -222,6 +238,9 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.19 düzeltmeleri (kullanıcı geri 
 - `t19` gerçek bir güncelleme yapar: `sw.js`'i kısa süre değiştirir, her durumda geri yükler.
 - Windows'ta ilk sayfada yalnız alt menü görünüyorsa test tarayıcısının ağ kaydına bak. Yerel Python sunucusu eşzamanlı modül isteklerine bazen `ERR_CONNECTION_REFUSED` verdi. Sadece uygulama klasörünü sunarak yeniden denemek için depo içinde `python -c "from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler; ThreadingHTTPServer.request_queue_size=128; ThreadingHTTPServer(('127.0.0.1',18908),SimpleHTTPRequestHandler).serve_forever()"` çalıştır. Testi başlatan PowerShell oturumunda `$env:LK_BASE = 'http://127.0.0.1:18908/'` ayarla.
 - Aynı anda iki tarayıcı test süreci çalıştırma. Ekran görüntüleri: `%TEMP%/linguakart2-tests/shots`.
+- Bir test çökerse test tarayıcısı açık kalır ve sonraki dosyalar "EPERM" ya da yavaşlık yüzünden başarısız olabilir. Yalnız
+  komut satırında `linguakart2-tests` geçen `chrome.exe` süreçlerini kapat (kullanıcının Chrome'una dokunma), sonra o dosyaları
+  tek başına yeniden çalıştır.
 - Gerçek Gemini (isteğe bağlı): `LK_GEMINI_KEY=… node tests/browser/real_gemini.mjs`.
 
 ### Yayın
@@ -271,6 +290,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.19 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.20 | 500 kelimeye kadar ekleme (tur tur kayıt), "Listeye de ekle", bekleyen kelimeler listesini hatırlar; hikâyede akıllı / elle kelime seçimi; dönüşlü fiil "sich" ile, örneklerde farklı biçimler, kelime ailesi, 1–2 Türkçe karşılık |
 | 2.19 | Kağıt kart düzeni (ön/arka yüz, bölümler ayarlardan, yazı boyutu), sade kart ekranı + ⋯ menüsü, okuyucuda kart ilerlemesi, erken testte tekrar takvimi şişmez, Google'ın günü, yenileme yalnız Gemini, çeviri Flash-Lite, kişisel tarama kelimeleri depo dışında |
 
 ---
@@ -287,8 +307,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.19 düzeltmeleri (kullanıcı geri 
 5. Eski elle yükleme paketi gereksiz; kullanıcı isterse silinir.
 6. 2.19 kart düzeni gerçek iPhone'da ve gerçek Gemini ile denenmedi: yeni alanların (kullanım, kalıplar, eş/zıt anlamlılar, not)
    kalitesi ölçülmedi; kullanıcının geri bildirimini bekle.
-7. Kullanıcının sorduğu, henüz yapılmayan: hikâye "Kelimelerimden › Liste" seçilince listenin yalnız ilk 15 kelimesini alıyor
-   (yalnız çıkarılabiliyor, listeden seçilemiyor); "Ekle" bir seferde en fazla 50 kelime alıyor ve doğrudan listeye ekleme
-   seçeneği yok (yalnız "Eklemeden önce göster" açıkken). 500 kelimelik liste mümkün ama zahmetli. Kullanıcı karar verecek.
+7. 2.20'nin uzun liste akışı (500 kelime, günlük sınır, ertesi gün listeye) yalnız sahte cevaplarla denendi; gerçek Gemini ile
+   uzun bir listenin süresi ve günlük sınırla davranışı ölçülmedi. Dönüşlü fiil kuralının gerçek kalitesi de ölçülmedi.
 8. Eski commit'lerdeki `AGENTS.md` sürümlerinde kişisel tarama kelimeleri hâlâ duruyor (2.17–2.18). Geçmişi yeniden yazmak
    (zorla push) kullanıcının kararı; sorulacak.

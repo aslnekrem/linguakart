@@ -23,7 +23,7 @@ const toggleRow = (id, title, sub, on, onchange) => h('label.set-row', { for: id
 const block = (title, sub, control) => h('div.set-row.stack', h('span.set-text', h('strong', title), sub ? h('small', sub) : null), control);
 
 // 2.19: the sections of the card, switched on and off like the example levels (the user's wish)
-const FRONT_PARTS = [['ipa', 'Okunuş'], ['freq', 'Sıklık'], ['forms', 'Biçimler'], ['usage', 'Kullanım'], ['colloc', 'Sık kalıplar'], ['defs', 'Açıklama'], ['note', 'Not']];
+const FRONT_PARTS = [['ipa', 'Okunuş'], ['freq', 'Sıklık'], ['forms', 'Biçimler'], ['usage', 'Kullanım'], ['colloc', 'Sık kalıplar'], ['family', 'Kelime ailesi'], ['defs', 'Açıklama'], ['note', 'Not']];
 const BACK_PARTS = [['translations', 'Çeviriler'], ['synonyms', 'Eş anlamlılar'], ['antonyms', 'Zıt anlamlılar']];
 
 export function render(ctx) {

@@ -11,10 +11,10 @@ import { settings, EX_LEVELS } from './settings.js';
 
 /** Section names in the learned language, as on the paper cards (the Turkish side keeps Turkish names). */
 export const LABELS = {
-  de: { freq: 'Häufigkeit', forms: 'Formen', usage: 'Verwendung', colloc: 'Typische Verbindungen', examples: 'Beispiele', defs: 'Erklärung',
-    note: 'Hinweis', meanings: 'Bedeutung (Türkçe)', translations: 'Çeviriler', synonyms: 'Synonyme', antonyms: 'Gegenteile' },
-  en: { freq: 'Frequency', forms: 'Forms', usage: 'Usage', colloc: 'Collocations', examples: 'Examples', defs: 'Definition',
-    note: 'Note', meanings: 'Meaning (Türkçe)', translations: 'Çeviriler', synonyms: 'Synonyms', antonyms: 'Opposites' },
+  de: { freq: 'Häufigkeit', forms: 'Formen', usage: 'Verwendung', colloc: 'Typische Verbindungen', family: 'Wortfamilie', examples: 'Beispiele',
+    defs: 'Erklärung', note: 'Hinweis', meanings: 'Bedeutung (Türkçe)', translations: 'Çeviriler', synonyms: 'Synonyme', antonyms: 'Gegenteile' },
+  en: { freq: 'Frequency', forms: 'Forms', usage: 'Usage', colloc: 'Collocations', family: 'Word family', examples: 'Examples',
+    defs: 'Definition', note: 'Note', meanings: 'Meaning (Türkçe)', translations: 'Çeviriler', synonyms: 'Synonyms', antonyms: 'Opposites' },
 };
 
 export function speakButton(text, lang, label) {
@@ -88,6 +88,7 @@ export function cardView(card, { flipped = false, actions = null, both = false }
     S.forms ? line('forms', T.forms, formsOf(card)) : null,
     S.usage ? line('usage', T.usage, usageOf(card)) : null,
     S.colloc && card.collocations?.length ? line('colloc', T.colloc, card.collocations.join(' · ')) : null,
+    S.family && card.family?.length ? line('family', T.family, card.family.join(' · ')) : null,
     examples.length ? block('examples', T.examples, h('ol.cv-list.cv-examples', examples.map(exampleRow))) : null,
     S.note ? line('note', T.note, card.note) : null);
 
@@ -129,16 +130,16 @@ export function cardWithToggle(card) {
 /** Sample cards for the settings preview (every section filled in), built on the user's own paper card. */
 export const SAMPLE_CARDS = {
   de: { id: 'sample-de', lang: 'de', word: 'abbrechen', pos: 'Verb', level: 'B1', frequency: 5, ipa: '/ˈapˌbʁɛçn̩/',
-    meanings: [{ t: 'etwas Begonnenes vorzeitig beenden', tr: 'yarıda kesmek', frequency: 5 }, { t: 'einen geplanten Vorgang stoppen', tr: 'iptal etmek', frequency: 4 }, { t: 'ein Stück von etwas lösen', tr: 'koparmak', frequency: 3 }],
+    meanings: [{ t: 'etwas Begonnenes vorzeitig beenden', tr: 'yarıda kesmek, sonlandırmak', frequency: 5 }, { t: 'einen geplanten Vorgang stoppen', tr: 'iptal etmek', frequency: 4 }, { t: 'ein Stück von etwas lösen', tr: 'koparmak', frequency: 3 }],
     examples: [
       { level: 'A1', t: 'Der Download bricht immer bei 80 Prozent ab.', tr: 'İndirme her zaman yüzde 80’de yarıda kesiliyor.' },
       { level: 'A2', t: 'Wir mussten das Gespräch abbrechen.', tr: 'Konuşmayı yarıda kesmek zorunda kaldık.' },
-      { level: 'A2+', t: 'Die Verbindung bricht ständig ab.', tr: 'Bağlantı sürekli kesiliyor.' },
+      { level: 'A2+', t: 'Ich habe das Spiel nach zehn Minuten abgebrochen.', tr: 'Oyunu on dakika sonra yarıda kestim.' },
       { level: 'B1', t: 'Wenn der Fehler wieder auftritt, wird der Job automatisch abgebrochen.', tr: 'Hata tekrar ortaya çıkarsa iş otomatik olarak iptal edilecek.' },
       { level: 'B2', t: 'Der wegen eines Timeouts abgebrochene Test muss erneut ausgeführt werden.', tr: 'Zaman aşımı nedeniyle yarıda kesilen test yeniden çalıştırılmalıdır.' }],
     grammar: { praesens: 'bricht ab', praeteritum: 'brach ab', perfekt: 'hat abgebrochen', separable: true },
     usage: 'etwas abbrechen + Akk. / etwas bricht ab', collocations: ['einen Test abbrechen', 'ein Gespräch abbrechen', 'die Verbindung bricht ab'],
-    synonyms: ['beenden', 'unterbrechen'], antonyms: ['fortsetzen', 'abschließen'],
+    synonyms: ['beenden', 'unterbrechen'], antonyms: ['fortsetzen', 'abschließen'], family: ['der Abbruch (Nomen)', 'abgebrochen (Adjektiv)'],
     note: 'abbrechen = başlamış olanı durdurmak; verzichten = hiç yapmamaya karar vermek.' },
   en: { id: 'sample-en', lang: 'en', word: 'charge', pos: 'verb', level: 'B1', frequency: 4, ipa: '/tʃɑːdʒ/',
     meanings: [{ t: 'to ask an amount of money for something', tr: 'ücret almak', frequency: 5 }, { t: 'to put electricity into a battery', tr: 'şarj etmek', frequency: 4 }, { t: 'to accuse someone of a crime officially', tr: 'suçlamak', frequency: 3 }],
@@ -150,6 +151,6 @@ export const SAMPLE_CARDS = {
       { level: 'B2', t: 'He was charged with fraud last year.', tr: 'Geçen yıl dolandırıcılıkla suçlandı.' }],
     grammar: { past: 'charged', pastParticiple: 'charged' },
     usage: 'charge sb (money) for sth / charge sth (a battery)', collocations: ['charge a fee', 'charge a phone', 'be charged with a crime'],
-    synonyms: ['bill', 'accuse'], antonyms: [],
+    synonyms: ['bill', 'accuse'], antonyms: [], family: ['charger (noun)', 'rechargeable (adjective)'],
     note: 'charge (ücret almak) ile cost (tutmak) karışır: The hotel charges $100. / The room costs $100.' },
 };

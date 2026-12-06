@@ -46,6 +46,8 @@ export function checkTyped(given, card) {
     const [art, ...rest] = g.split(' ');
     if (ARTS.includes(art) && rest.join(' ') === normalizeAnswer(card.word, 'de')) return 'wrong-article';
   }
+  // 2.20: a reflexive verb without "sich" is wrong, but told as such (learning "sich verspäten", not "verspäten")
+  if (card.lang === 'de' && /^sich\s+/i.test(card.word) && g === normalizeAnswer(card.word.replace(/^sich\s+/i, ''), 'de')) return 'wrong-sich';
   for (const a of acc) {
     if (stripMarks(a) === stripMarks(g)) return 'near';
     if (a.length >= 5 && editDistance(a, g) === 1) return 'near';

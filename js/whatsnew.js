@@ -1,6 +1,11 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.20.0', title: 'Uzun listeler', items: [
+    'Bir seferde 500 kelimeye kadar ekleyebilirsin; “Listeye de ekle” ile hepsi doğrudan bir listeye girer. Günlük sınır dolarsa kalanlar ertesi gün aynı listeye eklenir.',
+    'Hikâye oluştururken kelimeleri uygulama akıllıca seçer (önce tekrar zamanı gelenler); “Başka kelimeler” ya da “Listeden seç” ile kendin de seçebilirsin.',
+    'Dönüşlü fiiller artık “sich” ile gelir (sich verspäten). Örnek cümleler kelimeyi farklı biçimlerde gösterir; kartta kelime ailesi de var.',
+    'Bir anlam için iki yaygın Türkçe karşılık gelebilir (yarıda kesmek, sonlandırmak).'] },
   { version: '2.19.0', title: 'Yeni kelime kartları', items: [
     'Kartlar yeni düzende: ön yüzde biçimler, kullanım, sık kalıplar, örnekler ve not; arka yüzde Türkçe anlamlar, çeviriler, eş ve zıt anlamlılar. Her şey açık, ayrıca dokunman gerekmez.',
     'Ayarlar › Kart görünümü: istediğin bölümleri aç veya kapat, yazı boyutunu seç.',

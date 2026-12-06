@@ -195,6 +195,7 @@ export function renderEdit(ctx) {
   const synonyms = h('input.input#ed-synonyms', { value: (card.synonyms || []).join(', '), placeholder: 'Virgülle ayır' });
   const antonyms = h('input.input#ed-antonyms', { value: (card.antonyms || []).join(', '), placeholder: 'Virgülle ayır' });
   const note = h('textarea.input#ed-note', { rows: 2, maxlength: 400 }, card.note || '');
+  const family = h('input.input#ed-family', { value: (card.family || []).join(', '), placeholder: 'Virgülle ayır' });
   const gInputs = GRAMMAR_FIELDS[L].map(([k, label]) => [k, h('input.input', { value: typeof card.grammar?.[k] === 'string' ? card.grammar[k] : '', 'aria-label': label })]);
   const bool = (k, label) => [k, h('select.input', h('option', { value: '' }, '—'), h('option', { value: 'true', selected: card.grammar?.[k] === true }, 'Evet'), h('option', { value: 'false', selected: card.grammar?.[k] === false }, 'Hayır'))];
   const gBools = L === 'de' ? [bool('separable'), bool('reflexive')] : [];
@@ -207,7 +208,7 @@ export function renderEdit(ctx) {
     const raw = { id: card.id, word: word.value, pos: pos.value, level: level.value, frequency: freq.value ? Number(freq.value) : null, ipa: ipa.value, grammar, learned: card.learned,
       meanings: rows(meanings).filter(m => m.t || m.tr).map(m => ({ [L]: m.t, tr: m.tr, frequency: m.frequency ? Number(m.frequency) : undefined })),
       examples: rows(examples).filter(e => e.t).map(e => ({ level: e.level, [L]: e.t, tr: e.tr })),
-      usage: usage.value, collocations: colloc.value, synonyms: synonyms.value, antonyms: antonyms.value, note: note.value,
+      usage: usage.value, collocations: colloc.value, synonyms: synonyms.value, antonyms: antonyms.value, note: note.value, family: family.value,
       sourceSentence: card.sourceSentence }; // the sentence from a story stays (it was lost on edit before 2.19)
     const r = fromExternal(raw, L);
     if (!r.card) { toast(r.errors.join(' '), 'error'); return; }
@@ -224,6 +225,7 @@ export function renderEdit(ctx) {
     h('h3', 'Örnek cümleler'), examples,
     field(`Kullanım (${T.usage})`, usage),
     field(`Sık kalıplar (${T.colloc})`, colloc),
+    field(`Kelime ailesi (${T.family})`, family),
     h('div.grid2', field(`Eş anlamlılar (${T.synonyms})`, synonyms), field(`Zıt anlamlılar (${T.antonyms})`, antonyms)),
     field(`Not (${T.note})`, note),
     h('details.ed-grammar', h('summary', 'Çekimler ve dilbilgisi'), h('div.grid2', [...gInputs, ...gBools].map(([k, inp]) => field((GRAMMAR_FIELDS[L].find(x => x[0] === k) || [k, { separable: 'Ayrılabilir', reflexive: 'Dönüşlü' }[k]])[1], inp)))),

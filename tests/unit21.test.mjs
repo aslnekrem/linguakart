@@ -16,6 +16,9 @@ test('typed answers: exact, article, umlaut spelling, small typo, wrong article'
   assert.equal(checkTyped('', de), 'wrong');
   const tuer = { lang: 'de', word: 'Tür', grammar: { article: 'die' } };
   assert.equal(checkTyped('tuer', tuer), 'right');
+  const refl = { lang: 'de', word: 'sich verspäten', pos: 'Verb', grammar: { reflexive: true } }; // 2.20
+  assert.equal(checkTyped('sich verspäten', refl), 'right');
+  assert.equal(checkTyped('verspäten', refl), 'wrong-sich', 'without "sich": wrong, and told why');
   const en = { lang: 'en', word: 'decide', pos: 'verb' };
   assert.equal(checkTyped('to decide', en), 'right');
   assert.equal(checkTyped(' Decide. ', en), 'right');

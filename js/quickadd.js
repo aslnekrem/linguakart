@@ -25,7 +25,8 @@ export async function autoAddWords(words, { onProgress, signal, listId = null, c
   if (state.lang !== lang) throw new Error('Dil değişti. Kelimelerini eklemek için önceki dile dön.');
   const parsed = parseCardPack(text, state.lang, state.byKey);
   const fresh = parsed.items.filter(i => i.status === 'new');
-  const saved = fresh.length ? await importCards(fresh, { listId }) : [];
+  // with a list (2.20): new cards AND words that already had a card go into it
+  const saved = fresh.length || listId ? await importCards(listId ? parsed.items : fresh, { listId }) : [];
   const missing = remainingWords(words, parsed.items);
   await removePending([...words.filter(w => !missing.includes(w)), ...saved.map(c => c.word), ...saved.map(displayWord)]);
   return {
@@ -40,8 +41,10 @@ export async function autoAddWords(words, { onProgress, signal, listId = null, c
 export function resultSheet(r, { onUndo, onRetry } = {}) {
   if (!r.saved.length && !r.existing.length && !r.invalid.length && !r.missing.length) return;
   sheet(close => h('div.add-result#add-result',
-    r.saved.length ? h('ul.result-cards', r.saved.map(c => h('li', h('a', { href: '#/kelime/' + c.id, onclick: () => close() },
+    r.saved.length ? h('ul.result-cards', r.saved.slice(0, 30).map(c => h('li', h('a', { href: '#/kelime/' + c.id, onclick: () => close() },
       h('strong', displayWord(c)), h('span', c.meanings.find(m => m.tr)?.tr || ''), icon('chevron'))))) : null,
+    r.saved.length > 30 ? h('p.muted', `… ve ${r.saved.length - 30} kart daha.`) : null,
+    r.listName ? h('p.ok-text#add-result-list', `Hepsi “${r.listName}” listesinde.`) : null,
     r.existing.length ? h('p.muted', `Zaten vardı: ${r.existing.join(', ')}`) : null,
     r.missing.length ? h('p.warn', `Hazırlanamadı: ${r.missing.join(', ')}. Yazımı kontrol edip yeniden dene.`) : null,
     r.invalid.length ? h('p.warn', `Hatalı geldi, eklenmedi: ${r.invalid.map(x => x.word).join(', ')}`) : null,
@@ -63,21 +66,35 @@ export function aiErrorToast(e) {
 
 // ---------- Gemini's daily free limit: words wait and are prepared on a later day ----------
 const QUOTA_AT = 'quotaDayAt', RETRY_AT = 'quotaRetryAt';
-/** The daily limit was reached: the words go to the waiting list (marked 'quota'). Returns how many were added. */
-export async function queueForTomorrow(words, context = {}) {
-  const n = await addPending(words, 'quota', context);
+/** The daily limit was reached: the words go to the waiting list (marked 'quota'), with the list they were meant
+ *  for (2.20). Returns how many were added. */
+export async function queueForTomorrow(words, context = {}, listId = null) {
+  const n = await addPending(words, 'quota', context, listId);
   if (!(await db.getMeta(QUOTA_AT, 0))) await db.setMeta(QUOTA_AT, Date.now());
   await db.setMeta(RETRY_AT, Date.now());
   return n;
 }
 export const waitingForQuota = () => state.pending.filter(p => p.source === 'quota');
 
+/** Prepares waiting words (items of state.pending), each group with the list it was meant for. Returns one merged
+ *  result like autoAddWords. */
+export async function prepareWaiting(items, opts = {}) {
+  const groups = new Map();
+  for (const p of items) { const k = p.listId && state.lists.some(l => l.id === p.listId) ? p.listId : ''; groups.set(k, [...(groups.get(k) || []), p.word]); }
+  const all = { saved: [], existing: [], invalid: [], missing: [] };
+  for (const [listId, words] of groups) {
+    const r = await autoAddWords(words, { ...opts, listId: listId || null });
+    for (const k of Object.keys(all)) all[k].push(...r[k]);
+  }
+  return all;
+}
+
 let retrying = false;
 /** Prepares the waiting words quietly: not on the day the limit was hit, then at most every 2 hours
  *  (the free limit resets once a day; opening the app very early may still be too soon). */
 export async function maybeRetryPending({ force = false } = {}) {
   if (retrying || !ai.hasKey()) return null;
-  const waiting = waitingForQuota().map(p => p.word);
+  const waiting = waitingForQuota();
   if (!waiting.length) return null;
   if (!force) {
     const [first, last] = await Promise.all([db.getMeta(QUOTA_AT, 0), db.getMeta(RETRY_AT, 0)]);
@@ -87,7 +104,7 @@ export async function maybeRetryPending({ force = false } = {}) {
   retrying = true;
   try {
     await db.setMeta(RETRY_AT, Date.now());
-    const r = await autoAddWords(waiting.slice(0, 40));
+    const r = await prepareWaiting(waiting.slice(0, 80)); // a long list waits too (2.20): 80 words = 10 requests
     if (!waitingForQuota().length) await db.setMeta(QUOTA_AT, 0);
     if (r.saved.length) toast(`Bekleyen ${r.saved.length} kelime hazırlandı ve eklendi.`, 'ok', 5000);
     return r;
@@ -132,9 +149,14 @@ export async function renewOldCards({ gap = RENEW.gap } = {}) {
       try {
         const context = Object.fromEntries(todo.filter(c => c.sourceSentence).map(c => [displayWord(c), c.sourceSentence]));
         const text = await ai.prepareCards(state.lang, todo.map(displayWord), { keepWords: true, bestOnly: true, context });
-        const ids = new Set(todo.map(c => c.id));
-        const items = parseCardPack(text, state.lang, state.byKey).items
-          .filter(i => i.status === 'existing' && ids.has(i.existing?.id) && !i.existing.edited && !state.byId.get(i.existing.id)?.edited);
+        const ids = new Set(todo.map(c => c.id)), byWord = new Map(todo.map(c => [displayWord(c).toLowerCase(), c]));
+        const items = parseCardPack(text, state.lang, state.byKey).items.map(i => {
+          // 2.20: a German verb that is really reflexive comes back as "sich …" ("verspäten" → "sich verspäten"):
+          // it renews the same card (only this one change of the word is accepted)
+          const bare = i.status === 'new' && state.lang === 'de' && /^sich\s+/i.test(i.card.word) ? i.card.word.replace(/^sich\s+/i, '').toLowerCase() : null;
+          const old = bare && byWord.get(bare);
+          return old && old.word.toLowerCase() === bare ? { ...i, status: 'existing', existing: old } : i;
+        }).filter(i => i.status === 'existing' && ids.has(i.existing?.id) && !i.existing.edited && !state.byId.get(i.existing.id)?.edited);
         if (items.length) await importCards(items, { updateExisting: true });
       } catch (e) {
         // a key problem stops it for today; the daily limit is remembered per model (Google's day) and checked above

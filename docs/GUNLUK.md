@@ -12,6 +12,13 @@ Biçim:
 
 ---
 
+## 2026-12-06 · Claude · 2.20.0
+- **Uzun listeler** (`js/screens/add.js`, `js/input.js`, `js/quickadd.js`, `js/state.js`): kutuya 500 kelime; 40'lık turlarla hazırlanıp tur tur kaydedilir; "Listeye de ekle" (+ Yeni liste sayfası) yeni kartları ve zaten var olan kelimeleri listeye koyar; günlük sınırda kalanlar listesiyle bekler (`pending[].listId`, `prepareWaiting`). Kullanıcı bir oyun/dizi için 500 kelimelik liste istiyordu.
+- **Hikâyede kelime seçimi** (`js/screens/stories.js`): grup bütün havuz; uzunluğa göre 8–20 kelime; `smartPick` (önce tekrar zamanı gelenler, hikâyede geçmeyenler), "Başka kelimeler", aramalı "Listeden seç" (en fazla 25).
+- **Kart kuralları 4** (`js/prompts.js`): kullanıcının "verspäten" kartı "sich verspäten" olmalıydı → dönüşlü fiil "sich" ile; yenilemede "beeilen" → "sich beeilen" aynı kartı düzeltir; örnekler farklı biçimlerde (Perfekt, ortaç, isim hali…); `family` (Wortfamilie) bölümü ve ayarı; anlam başına 1–2 Türkçe karşılık (kullanıcı onayladı). Testte "sich"siz cevap: `wrong-sich`.
+- **Testler:** mantık 23/23 geçti. Tarayıcı tam set: 20 dosyada 454 kontrol geçti; t15 bildirim cümlesi değiştiği için başarısızdı (cümle eskisine döndürüldü); t04 yerel sunucu yüzünden çöktü, açık kalan test tarayıcıları yüzünden t06 ve t08 de başarısız oldu. Test tarayıcıları kapatılıp beşi (t24 dahil) yeniden çalıştırıldı: 100/100. Sonuçta 24 dosyada 554 kontrol geçti. Gerçek iPhone ve gerçek Gemini ile denenmedi.
+- **Açık kalan:** gerçek Gemini ile uzun liste süresi ve "sich" kuralının kalitesi; eski commit'lerdeki kişisel kelimeler için geçmişi yeniden yazma kararı (kullanıcı henüz cevaplamadı).
+
 ## 2026-12-06 · Claude · 2.19.0
 - **İnceleme.** Uygulama baştan sona okundu; bulgular kullanıcıya sunuldu, onayladıkları bu sürümde yapıldı. "Testler token harcıyor mu?" sorusu cevaplandı: yapay zekâ hakkı harcamaz (sahte cevaplar), asistanın token'ı yalnız sonucu okurken gider; kullanıcı testlerin sürmesine karar verdi.
 - **Kelime kartı = kullanıcının kağıt kartları** (`js/cardview.js` yeniden yazıldı, `app.css`, DEVIR_TESLIM §7.7): ön yüz Formen / Verwendung / Typische Verbindungen / Beispiele / Hinweis, arka yüz Bedeutung (Türkçe) + sıklık / Çeviriler / Synonyme / Gegenteile / Hinweis. Yeni kart alanları `usage, collocations, synonyms, antonyms, note`, DE fiilde `grammar.praesens` (`js/model.js`, `js/prompts.js`; `CARD_RULES_VERSION` 3 → eski kartlar arka planda yenilenir). Katlanır "Diğer anlamlar ve örnekler" kalktı.

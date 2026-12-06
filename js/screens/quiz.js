@@ -226,7 +226,7 @@ export function renderPlay(ctx) {
     answers.push({ card: q.card, correct: ok, given: given.trim() || '(boş)' });
     input.readOnly = true; input.classList.add(ok ? 'right' : 'wrong');
     body.querySelector('#quiz-check').disabled = true; body.querySelector('#quiz-giveup').hidden = true;
-    const text = verdict === 'right' ? 'Doğru!' : verdict === 'near' ? 'Doğru sayıldı, küçük bir yazım farkı var.' : verdict === 'wrong-article' ? 'Kelime doğru, artikel yanlış.' : 'Doğru cevap:';
+    const text = verdict === 'right' ? 'Doğru!' : verdict === 'near' ? 'Doğru sayıldı, küçük bir yazım farkı var.' : verdict === 'wrong-article' ? 'Kelime doğru, artikel yanlış.' : verdict === 'wrong-sich' ? 'Kelime doğru, ama dönüşlü: başına “sich” gelir.' : 'Doğru cevap:';
     showFeedback(ok, text, verdict === 'right' ? null : h('p.fb-answer', h('strong', displayWord(q.card)), ' ', speakButton(displayWord(q.card), state.lang, 'Dinle')));
     setTimeout(() => nextBtn.focus({ preventScroll: true }), 0);
   }

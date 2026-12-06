@@ -81,6 +81,7 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
   const collocations = strList(raw.collocations, 6, 90);
   const synonyms = strList(raw.synonyms, 6, 60);
   const antonyms = strList(raw.antonyms, 6, 60);
+  const family = strList(raw.family, 6, 80);
   const note = str(raw.note, 400);
   const level = LEVELS.includes(String(raw.level || '').toUpperCase()) ? String(raw.level).toUpperCase() : '';
   if (!level) warnings.push('Seviye (A1–C2) eksik.');
@@ -92,6 +93,7 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
     // 2.19 (the user's own paper cards): Verwendung, Typische Verbindungen, Synonyme, Gegenteile, Hinweis
     usage: usage || undefined, collocations: collocations.length ? collocations : undefined,
     synonyms: synonyms.length ? synonyms : undefined, antonyms: antonyms.length ? antonyms : undefined, note: note || undefined,
+    family: family.length ? family : undefined, // 2.20: Wortfamilie (der Abbruch, abgebrochen)
     learned: raw.learned === true,
     createdAt: validTime(raw.createdAt) || now, updatedAt: validTime(raw.updatedAt) || now,
     gen: clampInt(raw.gen, 1, 99) || undefined, // version of the card rules it was prepared with (2.17)
@@ -118,7 +120,7 @@ export function toExternal(card) {
     grammar: Object.keys(card.grammar || {}).length ? card.grammar : undefined,
     usage: card.usage || undefined, collocations: card.collocations?.length ? card.collocations : undefined,
     synonyms: card.synonyms?.length ? card.synonyms : undefined, antonyms: card.antonyms?.length ? card.antonyms : undefined,
-    note: card.note || undefined, learned: card.learned || undefined,
+    note: card.note || undefined, family: card.family?.length ? card.family : undefined, learned: card.learned || undefined,
     sourceSentence: card.sourceSentence || undefined, gen: card.gen || undefined, edited: card.edited || undefined };
   return JSON.parse(JSON.stringify(out));
 }

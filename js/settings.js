@@ -12,6 +12,7 @@ const DEFAULTS = {
   forms: true,        // front: Formen (bricht ab · brach ab · hat abgebrochen)
   usage: true,        // front: Verwendung (etwas abbrechen + Akk.)
   colloc: true,       // front: Typische Verbindungen
+  family: true,       // front: Wortfamilie (2.20: noun / adjective forms of the same root)
   defs: false,        // front: short explanations in the learned language (not on the paper cards)
   note: true,         // both sides: Hinweis
   translations: true, // back: Çeviriler (Turkish of the examples)

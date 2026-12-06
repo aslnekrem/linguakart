@@ -647,6 +647,13 @@ input.switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2p
 .rp-translation:empty { display: none; }
 .rp-translation { font-size: 15px; color: var(--text-2); background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
 .rp-status:empty { display: none; }
+/* 2.20: long lists — list choice on Ekle, "+N" chip, choosing story words */
+.add-list-row { margin-top: 2px; }
+.wchip.more { padding: 4px 11px; background: var(--surface-2); color: var(--text-2); }
+.story-pick-row { gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.pick-words { max-height: 52vh; }
+.pick-words .check small { margin-left: auto; text-align: right; }
+.pick-count { margin-right: auto; align-self: center; }
 .rp-status { font-size: 14px; color: var(--text-2); margin-top: 8px; }
 /* in the reader the top bar holds close / listen / menu and the word panel sits at the bottom:
    messages appear just below the top bar */

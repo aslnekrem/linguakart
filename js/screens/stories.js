@@ -1,5 +1,5 @@
 // Hikâyeler: library, new story (from my words / random), import (plain + illustrated).
-import { h, icon, toast, sheet, menu, confirmBox, download, uid, todayKey, fill, shuffle, selection, selectionBar } from '../ui.js';
+import { h, icon, toast, sheet, menu, confirmBox, download, uid, todayKey, fill, shuffle, selection, selectionBar, trLower } from '../ui.js';
 import { state, cardsOfList } from '../state.js';
 import { header, go } from '../main.js';
 import { LANGS, LEVELS, parseStory, storyToExternal, displayWord, extractJson } from '../model.js';
@@ -180,7 +180,46 @@ const MODE_HINT = {
 };
 const LEVEL_NAMES = { A1: 'Başlangıç', A2: 'Temel', B1: 'Orta', B2: 'İyi', C1: 'İleri' };
 const PICTURES = { none: 'Resimsiz', few: 'Birkaç resim', all: 'Her bölüme resim' };
-let draft = { mode: 'mine', source: 'recent', level: '', length: 'medium', topic: '', genre: null, rolledGenre: null, picked: null, mixed: null, pictures: 'none' };
+let draft = { mode: 'mine', source: 'recent', level: '', length: 'medium', topic: '', genre: null, rolledGenre: null, chosen: null, manual: false, mixed: null, pictures: 'none' };
+
+// 2.20: how many of my words a story uses (a long book has room for more), and how they are chosen from a group
+// (a list may hold 500 words): automatically — words whose review day has come first, then words no story has used
+// yet, then never-asked ones — or by hand from the whole group.
+const WORDS_FOR = { short: 8, medium: 12, long: 16, xlong: 20 };
+const MAX_PICK = 25;
+/** ids of `n` cards of `pool`, best first; `avoid` (the words shown now) go last, so "Başka kelimeler" brings new ones. */
+export function smartPick(pool, n, { usedInStory = new Set(), avoid = new Set(), today = todayKey() } = {}) {
+  const score = c => { const r = state.reviews.get(c.id); return (r && r.due <= today ? 0 : 4) + (usedInStory.has(c.id) ? 2 : 0) + (r ? 1 : 0); };
+  const active = pool.filter(c => !c.learned).length ? pool.filter(c => !c.learned) : pool;
+  const first = shuffle(active.filter(c => !avoid.has(c.id))).sort((a, b) => score(a) - score(b));
+  return [...first, ...shuffle(active.filter(c => avoid.has(c.id)))].slice(0, n).map(c => c.id);
+}
+
+/** "Listeden seç": every word of the group with a search box; at most MAX_PICK. */
+function pickWordsSheet(pool, chosenIds, onDone) {
+  const chosen = new Set(chosenIds);
+  sheet(close => {
+    const search = h('input.input#story-pick-search', { type: 'search', placeholder: 'Kelime veya Türkçe ara', autocomplete: 'off', autocapitalize: 'off' });
+    const count = h('strong.pick-count#story-pick-count');
+    const box = h('div.check-list.pick-words#story-pick-list');
+    const sorted = [...pool].sort((a, b) => displayWord(a).localeCompare(displayWord(b), state.lang, { sensitivity: 'base' }));
+    const done = h('button.btn.primary#story-pick-done', { type: 'button', onclick: () => { close(); onDone([...chosen]); } }, 'Tamam');
+    const paint = () => { count.textContent = `${chosen.size} seçili`; done.disabled = !chosen.size; };
+    const draw = () => {
+      const q = trLower(search.value.trim());
+      box.replaceChildren(...sorted.filter(c => !q || trLower(displayWord(c)).includes(q) || c.meanings.some(m => trLower(m.tr).includes(q))).slice(0, 300).map(c => h('label.check',
+        h('input', { type: 'checkbox', checked: chosen.has(c.id), dataset: { id: c.id }, onchange: e => {
+          if (e.target.checked && chosen.size >= MAX_PICK) { e.target.checked = false; toast(`Bir hikâyede en fazla ${MAX_PICK} kelime olur.`, 'info'); return; }
+          e.target.checked ? chosen.add(c.id) : chosen.delete(c.id); paint();
+        } }),
+        h('span', displayWord(c)), h('small.muted', c.meanings.find(m => m.tr)?.tr || ''))));
+      paint();
+    };
+    search.addEventListener('input', draw);
+    draw();
+    return h('div.col', search, box, h('div.row-end', count, h('button.btn.ghost#story-pick-clear', { type: 'button', onclick: () => { chosen.clear(); draw(); } }, 'Temizle'), done));
+  }, { title: 'Kelimeleri seç', wide: true });
+}
 
 /** Bottom sheet with one choice per row. items: [value, label, sub?] */
 function pickSheet(title, items, current, onPick, { id = '', note = '' } = {}) {
@@ -242,35 +281,45 @@ const sizeText = (length, level) => {
   return { s, words: STORY_LENGTHS[length]?.parts ? `yaklaşık ${low}–${s.pages} sayfa` : `yaklaşık ${s.pages} sayfa`, minutes: Math.max(2, Math.round(s.pages * 0.9 * PAGE_WORDS / 90)) };
 };
 
-export function renderCreate(ctx) {
+export async function renderCreate(ctx) {
   const L = LANGS[state.lang];
   if (ctx.query.mod === 'rastgele') draft.mode = 'random';
   if (ctx.query.mod === 'karisik') draft.mode = 'mixed';
   if (!draft.genre) draft.genre = focus() === 'work' ? 'İş hayatı' : 'Sürpriz';
   if (!STORY_LENGTHS[draft.length]) draft.length = 'medium';
   const today = todayKey();
+  const usedInStory = new Set((await db.all('books', state.lang)).flatMap(b => b.wordIds || []));
   const active = () => state.cards.filter(c => !c.learned);
+  // each group is the whole pool; the story takes WORDS_FOR[length] of it (2.20)
   const sources = {
-    recent: ['Son eklediklerim', () => [...state.cards].sort((a, b) => b.createdAt - a.createdAt).slice(0, 12)],
-    due: ['Tekrar zamanı gelenler', () => active().filter(c => { const r = state.reviews.get(c.id); return r && r.due <= today; }).slice(0, 12)],
-    fresh: ['Henüz Quiz’e girmeyenler', () => active().filter(c => !state.reviews.get(c.id)).slice(0, 12)],
-    wrong: ['Yanlış yaptıklarım', () => active().filter(c => state.reviews.get(c.id)?.lastWrong).slice(0, 12)],
-    ...Object.fromEntries(state.lists.map(l => ['list:' + l.id, ['Liste: ' + l.name, () => cardsOfList(l).slice(0, 15)]])),
+    recent: ['Son eklediklerim', () => [...state.cards].sort((a, b) => b.createdAt - a.createdAt).slice(0, 40)],
+    due: ['Tekrar zamanı gelenler', () => active().filter(c => { const r = state.reviews.get(c.id); return r && r.due <= today; })],
+    fresh: ['Henüz Quiz’e girmeyenler', () => active().filter(c => !state.reviews.get(c.id))],
+    wrong: ['Yanlış yaptıklarım', () => active().filter(c => state.reviews.get(c.id)?.lastWrong)],
+    ...Object.fromEntries(state.lists.map(l => ['list:' + l.id, ['Liste: ' + l.name, () => cardsOfList(l)]])),
   };
-  if (!sources[draft.source]) draft.source = 'recent';
+  if (!sources[draft.source]) { draft.source = 'recent'; draft.chosen = null; draft.manual = false; }
   const mixPick = () => shuffle(active().length ? active() : state.cards).slice(0, 6).map(c => c.id);
   const box = h('div#story-form');
+  const want = () => WORDS_FOR[draft.length] || 12;
+  const autoPick = (avoid = new Set()) => {
+    const pool = sources[draft.source][1]();
+    return draft.source === 'recent' && !avoid.size ? pool.slice(0, want()).map(c => c.id) // the newest words, newest first
+      : smartPick(pool, want(), { usedInStory, avoid, today });
+  };
   const chosenCards = () => {
     if (draft.mode === 'random') return [];
     if (draft.mode === 'mixed') { if (!draft.mixed) draft.mixed = mixPick(); return draft.mixed.map(id => state.byId.get(id)).filter(Boolean); }
-    const base = sources[draft.source][1]();
-    return draft.picked ? base.filter(c => draft.picked.includes(c.id)) : base;
+    const inPool = new Set(sources[draft.source][1]().map(c => c.id));
+    if (!draft.chosen || (!draft.manual && draft.chosenFor !== draft.length)) { draft.chosen = autoPick(); draft.manual = false; draft.chosenFor = draft.length; }
+    return draft.chosen.filter(id => inPool.has(id)).map(id => state.byId.get(id)).filter(Boolean);
   };
   let running = null, pictures = null;
   function draw() {
     const lengths = Object.entries(STORY_LENGTHS).filter(([, v]) => ai.hasKey() || !v.needsAi); // very long is written in many parts: needs the connected AI
     if (!lengths.some(([k]) => k === draft.length)) draft.length = 'long';
     const cards = chosenCards(), picked = cards.map(displayWord), ids = cards.map(c => c.id);
+    const pool = draft.mode === 'mine' ? sources[draft.source][1]() : [];
     if (!draft.level) { const lv = state.cards.map(c => c.level).filter(Boolean).sort(); draft.level = lv[Math.floor(lv.length / 2)] || 'A2'; if (draft.level > 'B2') draft.level = 'B2'; }
     if (draft.genre === 'Sürpriz' && !draft.rolledGenre) draft.rolledGenre = pickGenre('Sürpriz');
     const genre = draft.genre === 'Sürpriz' ? draft.rolledGenre : draft.genre;
@@ -327,18 +376,24 @@ export function renderCreate(ctx) {
     const set = (k, v) => { draft[k] = v; draw(); };
     fill(box,
       h('div.segmented#story-mode', MODES.map(([k, label]) => chip(label, draft.mode === k, () => {
-        draft.mode = k; draft.picked = null; if (k === 'mixed') draft.mixed = mixPick(); draw();
+        draft.mode = k; if (k === 'mixed') draft.mixed = mixPick(); draw();
       }))),
       h('p.hint#story-mode-hint', MODE_HINT[draft.mode]),
       draft.mode !== 'random' ? (picked.length
         ? h('div.word-chips#story-words', cards.map(c => h('span.wchip', h('span', displayWord(c)), h('button', { type: 'button', 'aria-label': displayWord(c) + ' çıkar', onclick: () => {
-            if (draft.mode === 'mixed') draft.mixed = draft.mixed.filter(x => x !== c.id); else draft.picked = ids.filter(x => x !== c.id);
+            if (draft.mode === 'mixed') draft.mixed = draft.mixed.filter(x => x !== c.id); else { draft.chosen = ids.filter(x => x !== c.id); draft.manual = true; }
             draw(); } }, '×'))),
           draft.mode === 'mixed' ? h('button.wchip.add#story-reroll', { type: 'button', onclick: () => { draft.mixed = mixPick(); draw(); } }, icon('shuffle'), 'Başka kelimeler') : null)
         : h('p.warn', state.cards.length ? 'Bu grupta kelime yok; başka bir grup seç veya “Rastgele”yi dene.' : 'Henüz kartın yok. “Rastgele” hikâye yazdırabilirsin.')) : null,
+      draft.mode === 'mine' && pool.length ? h('div.row.story-pick-row',
+        pool.length > picked.length ? h('button.btn.small.ghost#story-more', { type: 'button', onclick: () => { draft.chosen = autoPick(new Set(ids)); draft.manual = false; draft.chosenFor = draft.length; draw(); } }, icon('shuffle'), 'Başka kelimeler') : null,
+        h('button.btn.small.ghost#story-pick', { type: 'button', onclick: () => pickWordsSheet(pool, ids, list => { draft.chosen = list; draft.manual = true; draw(); }) },
+          icon('list'), draft.source.startsWith('list:') ? 'Listeden seç' : 'Kendin seç')) : null,
+      draft.mode === 'mine' && pool.length ? h('p.hint#story-pick-hint', draft.manual ? `Senin seçtiğin ${picked.length} kelime (${pool.length} kelimeden).`
+        : draft.source === 'recent' ? `En son eklediğin ${picked.length} kelime.` : `Akıllı seçim: önce tekrar zamanı gelenler ve hikâyelerde henüz geçmeyenler (${pool.length} kelimeden ${picked.length}).`) : null,
       h('div.opt-list#story-options',
         draft.mode === 'mine' ? row('story-source', 'Kelimeler', `${sources[draft.source][0]} · ${sources[draft.source][1]().length}`, () =>
-          pickSheet('Hangi kelimeler?', Object.entries(sources).map(([k, [label, get]]) => [k, label, `${get().length} kelime`]), draft.source, v => { draft.picked = null; set('source', v); })) : null,
+          pickSheet('Hangi kelimeler?', Object.entries(sources).map(([k, [label, get]]) => [k, label, `${get().length} kelime`]), draft.source, v => { draft.chosen = null; draft.manual = false; set('source', v); })) : null,
         row('story-level', 'Seviye', `${draft.level} · ${LEVEL_NAMES[draft.level] || ''}`, () =>
           pickSheet('Seviye', LEVELS.slice(0, 5).map(l => [l, `${l} · ${LEVEL_NAMES[l]}`, l === 'A1' ? 'çok kısa, basit cümleler' : l === 'A2' ? 'kısa cümleler, günlük kelimeler' : l === 'B1' ? 'orta uzunlukta cümleler' : l === 'B2' ? 'akıcı, doğal anlatım' : 'zengin, ayrıntılı anlatım']), draft.level, v => set('level', v))),
         row('story-length', 'Uzunluk', `${len.label} · ${len.chapters} bölüm`, () =>

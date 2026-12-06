@@ -13,7 +13,7 @@ import { openGuide } from './guide.js';
 import { sampleBook } from '../migrate.js';
 import { avatar, profileSheet } from './people.js';
 import { hasKey as aiConnected } from '../ai.js';
-import { autoAddWords, resultSheet, aiErrorToast, waitingForQuota, maybeRetryPending, queueForTomorrow } from '../quickadd.js';
+import { prepareWaiting, resultSheet, aiErrorToast, waitingForQuota, maybeRetryPending, queueForTomorrow } from '../quickadd.js';
 
 /** Cards per day (Ayarlar › Günlük hedef). */
 export const dailyGoal = () => settings().goal || 10;
@@ -128,7 +128,7 @@ function pendingBanner() {
   const quota = waitingForQuota().length, label = quota ? 'Şimdi dene' : 'Kartlarını yap';
   const btn = h('button.btn.primary.small#home-pending-make', { type: 'button', onclick: async () => {
     btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Hazırlanıyor…';
-    try { resultSheet(await autoAddWords(state.pending.map(p => p.word).slice(0, 50))); }
+    try { resultSheet(await prepareWaiting(state.pending.slice(0, 80))); } // each word into the list it was meant for (2.20)
     catch (e) {
       btn.disabled = false; btn.classList.remove('busy'); btn.textContent = label;
       if (e.code === 'quota-day') { await queueForTomorrow(state.pending.map(p => p.word)); toast('Gemini’nin bugünkü ücretsiz sınırı doldu; kelimeler bekliyor, yarın uygulamayı açınca kendiliğinden hazırlanır.', 'info', 7000); }

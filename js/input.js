@@ -1,6 +1,6 @@
 // Word/phrase input. One entry per line (or separated by comma / semicolon).
 // Spaces never split: "look forward to", "auf jeden Fall", "der See" stay whole.
-export const MAX_ENTRIES = 50;
+export const MAX_ENTRIES = 500; // 2.20: a whole list from a game or a series (was 50); prepared in rounds, saved round by round
 
 export function parseWordInput(text, lang = 'en') {
   const locale = lang === 'de' ? 'de-DE' : 'en-US';

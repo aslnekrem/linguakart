@@ -158,7 +158,8 @@ export function pendingContext(words) {
   const sources = new Map(state.pending.map(p => [p.word.toLowerCase(), p.sentence]));
   return Object.fromEntries(words.filter(w => sources.get(w.toLowerCase())).map(w => [w, sources.get(w.toLowerCase())]));
 }
-export async function addPending(words, source = 'manual', context = {}) {
+/** listId (2.20): the list the words were meant for (a long list that waited for the daily limit goes there later). */
+export async function addPending(words, source = 'manual', context = {}, listId = null) {
   const pending = new Map(state.pending.map(p => [p.word.toLowerCase(), p]));
   const before = pending.size;
   let changed = false;
@@ -166,10 +167,11 @@ export async function addPending(words, source = 'manual', context = {}) {
     if (!word || state.byKey.has(cardKey({ word, lang: state.lang }))) continue;
     const key = word.toLowerCase(), old = pending.get(key);
     const sentence = Object.hasOwn(context, word) && String(context[word]).trim().slice(0, 650);
-    if (old && !(sentence && !old.sentence) && !(source === 'quota' && old.source !== source)) continue;
+    if (old && !(sentence && !old.sentence) && !(source === 'quota' && old.source !== source) && !(listId && !old.listId)) continue;
     const item = old ? { ...old } : { word, source, addedAt: Date.now() };
     if (source === 'quota') item.source = source;
     if (sentence && !item.sentence) item.sentence = sentence;
+    if (listId && !item.listId) item.listId = listId;
     pending.set(key, item);
     changed = true;
   }
