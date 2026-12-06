@@ -331,5 +331,5 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 9. **Yavaşlığın gerçek nedeni ölçülmedi** (kullanıcının telefonunda hangi sağlayıcı/model, kaç saniye). 2.21 ilerleme satırı model ve
    saniyeyi gösteriyor; kullanıcıdan o satırı iste. Gerçek ölçüm için anahtar sohbete yazılmaz: kullanıcı depo dışındaki bir
    dosyaya koyar, betik okur, ekrana yazmaz; Claude ile ölçüm kullanıcının kredisini harcar (sent düzeyinde) — önce onay al.
-8. Eski commit'lerdeki `AGENTS.md` sürümlerinde kişisel tarama kelimeleri hâlâ duruyor (2.17–2.18). Geçmişi yeniden yazmak
-   (zorla push) kullanıcının kararı; sorulacak.
+8. Kişisel tarama kelimeleri eski kayıtlardan da çıkarıldı (06.12.2026, kullanıcının onayıyla, geçmiş yeniden yazıldı; GUNLUK). GitHub
+   eski kayıtları tam kimlik numarasıyla bir süre gösterebilir; tamamen silmek için GitHub Destek talebi gerekir (kullanıcının kararı).

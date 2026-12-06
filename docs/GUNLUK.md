@@ -12,6 +12,11 @@ Biçim:
 
 ---
 
+## 2026-12-06 · Claude · sürüm yok (geçmiş yeniden yazıldı)
+- **Kullanıcının onayıyla** depo geçmişi yeniden yazıldı: 2.17–2.18 kayıtlarındaki `AGENTS.md` tarama satırında duran kişisel kelimeler çıkarıldı (`git filter-branch --tree-filter`, kelimeler depo dışındaki `../GIZLI_TARAMA.txt`'den okundu). Değişen tek şey o satır; son kaydın içeriği birebir aynı. 2.17 ve sonrası kayıtların kimlik numaraları değişti (örn. 2.21.0 = `7b7a12c`, 2.18.0 = `77904f4`); 2.16 ve öncesi aynı. `git push --force-with-lease` ile gönderildi, GitHub Pages yeniden yayınlandı (2.21.0 doğrulandı).
+- **Kontrol:** yerel ve GitHub'daki 13 kaydın hiçbirinde kişisel kelime yok; kayıt mesajlarında ve yazar kimliklerinde hiç yoktu. Yerel eski nesneler silindi (`reflog expire`, `gc --prune=now`); tam yedek geçici klasörde bir bundle dosyası.
+- **Kalan:** GitHub eski kayıtları tam kimlik numarasıyla bir süre gösterebiliyor (depo "Activity" sayfasındaki zorla gönderim kaydından ulaşılabilir). Tamamen silmek için GitHub Destek'e hassas veri kaldırma talebi gerekir (kullanıcı karar verir). Codex için: yerel depo zaten yeni geçmişte; başka bir kopyada çalışılıyorsa `git fetch` + `git reset --hard origin/main` gerekir.
+
 ## 2026-12-06 · Claude · 2.21.0
 - **Sekmeler Instagram gibi** (`js/main.js`): kullanıcı Kelimeler › kart › Profil › Kelimeler'de kartın kaybolmasını sordu. Her sekmenin kendi ekran yığını var; dönünce son ekran, açık sekmeye dokununca ilk ekran.
 - **Hız** (`js/ai.js`, `js/screens/add.js`, `js/quickadd.js`): kullanıcı eklemenin çok uzun sürdüğünü ve bitmediğini bildirdi. 5 kelime/istek, 2–3 istek aynı anda, süre sınırı 3/4 dk, süre aşımı tek yeniden deneme; ilerleme satırı model ve saniyeyi gösterir. Gerçek neden ölçülmedi (telefonda hangi model/kaç saniye bilinmiyor).
@@ -41,7 +46,7 @@ Biçim:
 
 ## 2026-12-06 · Codex · 2.18.0 oturum devri
 - **Tamamlandı.** İlk açılış adımları korundu ve dil seçiminden sonra örnek kart eklendi. Günlük hedef aynı kartı bir kez sayıyor. Kart ve kısa test ekranları sadeleşti. Hazır hikâye ve rehber doğrudan açılıyor. Eksik kelimeler yeniden denenebiliyor ve bekleyen hikâye kelimelerinin cümlesi korunuyor.
-- **Commit ve yayın.** Uygulama `303c1c5` ile `main` dalına gönderildi. [GitHub Pages yayını](https://github.com/aslnekrem/linguakart/actions/runs/47650204143) başarılı. Canlıda `version.json`, `sw.js` ve Almanca hazır kitap doğrulandı.
+- **Commit ve yayın.** Uygulama `303c1c5` (geçmiş 06.12.2026'da yeniden yazıldı; bugünkü karşılığı `77904f4`) ile `main` dalına gönderildi. [GitHub Pages yayını](https://github.com/aslnekrem/linguakart/actions/runs/47650204143) başarılı. Canlıda `version.json`, `sw.js` ve Almanca hazır kitap doğrulandı.
 - **Testler.** Devir sırasında mantık testleri yeniden çalıştırıldı, 19/19 geçti. Tam tarayıcı paketi 22 dosyada tek turda tamamlandı, 479/479 geçti. Gerçek iPhone ve gerçek Gemini ile denenmedi.
 - **Sıradaki adım.** Gerçek iPhone’da yeni bir profille örnek kartı ve eski kurulum adımlarını dene. Aynı karta bakıp testte cevap verdikten sonra günlük hedefe yalnız bir kez eklendiğini kontrol et. Ardından gerçek Gemini ile, örneğin parkta geçen *Bank* kelimesinin kartında ilk anlamın ve kaynak cümlenin doğru olduğunu doğrula. Rol yapma sohbeti kullanıcı öncelik verdiğinde ele alınacak.
 - **İlk incelemeden açık kalanlar.** Arka planda kart yenileme, ücretli bir sağlayıcı bağlıyken de istek gönderebiliyor. Gizli bilgi tarama komutunun kendisinde kişisel ifadeler var. İsteğe bağlı gerçek Gemini testi de çok uzun hikâye için uygulamanın 18 bölümlük hedefi yerine en az 25 bölüm bekliyor. Üçü de sonraki bakım için kayıtlı.
