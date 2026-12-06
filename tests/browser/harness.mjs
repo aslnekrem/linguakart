@@ -22,6 +22,11 @@ export async function start(name, { width = 390, height = 844 } = {}) {
     async open(hash = '#/kartlar', { lang, skipFirstRun = true } = {}) {
       if (!skipFirstRun) { await b.goto(BASE + 'index.html' + hash, 2500); return; } // a true first start
       await b.goto(BASE + 'index.html', 1500);
+      // The app creates the stores. Opening an empty database from the harness first
+      // would create version 1 without them if the initial navigation is still loading.
+      if (!await t.waitFor("document.querySelector('#welcome, #view .screen') ? 1 : null", 10000)) {
+        throw new Error('Test profili açılırken ilk uygulama ekranı yüklenmedi.');
+      }
       if (skipFirstRun) await b.eval(`(async()=>{ const db=await new Promise(r=>{const q=indexedDB.open('linguakart2',1);q.onsuccess=()=>r(q.result);});
         const tx=db.transaction('meta','readwrite'); tx.objectStore('meta').put({key:'guideSeen',value:true}); tx.objectStore('meta').put({key:'migration',value:{none:true}}); tx.objectStore('meta').put({key:'welcomeDone',value:true}); await new Promise(r=>tx.oncomplete=r); db.close(); })()`);
       await b.eval(`localStorage.setItem('lk2.noRenew','1')`); // background card renewal off (t21 turns it on)

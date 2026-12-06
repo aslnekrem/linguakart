@@ -171,13 +171,15 @@ async function migrateLang(lang, old) {
   return report;
 }
 
-let builtinCache = null;
-export async function builtinBook() {
-  if (builtinCache) return builtinCache;
-  const res = await fetch('books/the-little-bookshop.json');
+const samples = {
+  en: { id: BUILTIN_BOOK_ID, file: 'the-little-bookshop', title: 'The Little Bookshop', hiddenKey: 'builtinHidden' },
+  de: { id: 'der-verlorene-schluessel-v1', file: 'der-verlorene-schluessel', title: 'Der verlorene Schlüssel', hiddenKey: 'builtinHidden:de' },
+};
+export const sampleBook = lang => samples[lang];
+export async function builtinBook(lang = 'en') {
+  const res = await fetch('books/' + sampleBook(lang).file + '.json');
   if (!res.ok) throw new Error('Örnek kitap yüklenemedi.');
-  builtinCache = await res.json();
-  return builtinCache;
+  return res.json();
 }
 
 export async function runMigration(found) {

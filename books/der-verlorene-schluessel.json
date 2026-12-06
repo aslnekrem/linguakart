@@ -1,0 +1,55 @@
+{
+  "id": "der-verlorene-schluessel-v1",
+  "lang": "de",
+  "title": "Der verlorene Schlüssel",
+  "level": "A1",
+  "description": "Parktaki bir bankta küçük bir anahtar bulunur.",
+  "glossary": {
+    "der Schlüssel": {
+      "tr": "anahtar",
+      "type": "isim"
+    },
+    "die Bank": {
+      "tr": "bank, oturak",
+      "type": "isim"
+    },
+    "der Park": {
+      "tr": "park",
+      "type": "isim"
+    },
+    "die Tasche": {
+      "tr": "çanta",
+      "type": "isim"
+    },
+    "suchen": {
+      "tr": "aramak",
+      "type": "fiil"
+    },
+    "das Fahrrad": {
+      "tr": "bisiklet",
+      "type": "isim"
+    },
+    "der Baum": {
+      "tr": "ağaç",
+      "type": "isim"
+    }
+  },
+  "chapters": [
+    {
+      "title": "Auf der Bank",
+      "blocks": [
+        "Mila sitzt auf einer Bank im Park. Neben ihr liegt ein kleiner Schlüssel. Sie schaut sich um. Wem gehört er?",
+        "Ein Mann steht unter einem Baum. Er sucht etwas in seiner Tasche. „Suchen Sie einen Schlüssel?“, fragt Mila."
+      ]
+    },
+    {
+      "title": "Das Fahrrad",
+      "blocks": [
+        "„Ja! Mein Fahrrad steht hier, aber ich kann das Schloss nicht öffnen.“ Mila zeigt ihm den Schlüssel. „Ist das Ihrer?“",
+        "Der Mann probiert den Schlüssel. Das Schloss geht auf. „Vielen Dank!“, sagt er. Mila lächelt und setzt sich wieder auf die Bank."
+      ]
+    }
+  ],
+  "createdAt": 1796428800000,
+  "source": "builtin"
+}

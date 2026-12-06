@@ -10,7 +10,7 @@ export default async function () {
   await a.go('#/listeler'); await a.click('#lists-new'); await a.type('#list-name', 'Meyve'); await a.click('#list-name-save'); await a.sleep(300);
   const ids = (await a.db('cards', 'en')).map(c => c.id);
   await a.eval(`(async()=>{const s=await import('./js/state.js'); const l=s.state.lists[0]; await s.saveList({...l, cardIds:${JSON.stringify(ids.slice(0, 2))}});})()`);
-  await a.go('#/quiz'); await a.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await a.click('#quiz-len button:nth-child(1)'); await a.click('#quiz-start'); await a.sleep(600);
+  await a.go('#/quiz'); await a.click('.quiz-custom summary'); await a.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await a.click('#quiz-len button:nth-child(1)'); await a.click('#quiz-start'); await a.sleep(600);
   for (let i = 0; i < 4; i++) { await a.click('#quiz-options .option'); await a.sleep(150); await a.click('#quiz-next'); await a.sleep(200); }
   await a.waitFor(`/kaydedildi/.test(document.querySelector('#quiz-save')?.textContent||'')`, 3000);
   // German: card + illustrated book with a picture
@@ -42,12 +42,13 @@ export default async function () {
   b.check('birleştirme: 6 kart, kimlikler aynı', cardsB.length === 6 && ids.every(id => cardsB.some(c => c.id === id)));
   b.check('liste, tekrar ve quiz geçmişi geldi', (await b.db('lists', 'en'))[0]?.cardIds.length === 2 && (await b.db('reviews', 'en')).length === 4 && (await b.db('quizzes', 'en')).length === 1);
   const imgs = await b.db('images');
-  b.check('kitap ve resmi geldi', (await b.db('books', 'de')).length === 1 && imgs.length === 1 && await b.eval(`(async()=>{const db=await new Promise(r=>{const q=indexedDB.open('linguakart2',1);q.onsuccess=()=>r(q.result);}); const all=await new Promise(r=>{const q=db.transaction('images').objectStore('images').getAll();q.onsuccess=()=>r(q.result);}); db.close(); return all[0].blob instanceof Blob && all[0].blob.size>50;})()`));
+  b.check('kitap ve resmi geldi', (await b.db('books', 'de')).some(book => book.title === 'Bild Buch') && (await b.db('books', 'de')).some(book => book.id === 'der-verlorene-schluessel-v1') && imgs.length === 1 && await b.eval(`(async()=>{const db=await new Promise(r=>{const q=indexedDB.open('linguakart2',1);q.onsuccess=()=>r(q.result);}); const all=await new Promise(r=>{const q=db.transaction('images').objectStore('images').getAll();q.onsuccess=()=>r(q.result);}); db.close(); return all[0].blob instanceof Blob && all[0].blob.size>50;})()`));
+  const bookIds = (await b.db('books')).map(book => book.id).sort();
   // merging the same backup again changes nothing
   await setFile(b, '#backup-file', backup); await b.waitFor(`document.querySelector('#restore-merge')`, 8000);
   b.check('ikinci birleştirme: eklenecek kart yok', /0 kart eklenir/.test(await b.eval(`document.querySelector('.sheet').textContent`)));
   await b.click('#restore-merge'); await b.sleep(1000);
-  b.check('ikinci birleştirmede çift kayıt yok', (await b.db('cards')).length === 6 && (await b.db('books')).length === 1);
+  b.check('ikinci birleştirmede çift kayıt yok', (await b.db('cards')).length === 6 && JSON.stringify((await b.db('books')).map(book => book.id).sort()) === JSON.stringify(bookIds));
   // add a card after the backup, then return fully to the backup
   await b.go('#/ekle'); await b.paste('#add-json', enPack(['kiwi'])); await b.waitFor(`document.querySelector('#pv-save')`, 3000); await b.click('#pv-save'); await b.sleep(600);
   b.check('yedekten sonra 1 kart eklendi', (await b.db('cards', 'en')).length === 5);

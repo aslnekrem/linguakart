@@ -55,7 +55,7 @@ export function render(ctx) {
       h('h2', 'Öğrenme'),
       block('Ne için öğreniyorsun?', 'Günlük hayat, iş hayatı ya da ikisi. “İkisi de”: örnek cümlelerin 2’si iş hayatından, 3’ü günlük hayattan.',
         choice('set-focus', [['daily', 'Günlük'], ['work', 'İş'], ['mixed', 'İkisi de']], () => P.focus(), v => P.setFocus(v))),
-      block('Günlük hedef', 'Bugün ekranındaki halka: günde kaç kartı Quiz’de tekrar etmek istiyorsun?',
+      block('Günlük hedef', 'Bir günde kaç farklı kartla çalışmak istiyorsun?',
         choice('set-goal', [[5, '5'], [10, '10'], [20, '20'], [30, '30']], () => S().goal, v => setSetting('goal', v))),
       canSpeak() ? toggleRow('set-speak', 'Kartı açınca sesli oku', 'Kart çalışırken her yeni kartta kelime okunur', S().autoSpeak, v => setSetting('autoSpeak', v)) : null),
 

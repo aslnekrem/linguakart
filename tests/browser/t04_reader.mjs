@@ -109,7 +109,7 @@ export default async function () {
   await t.shot('de');
   for (let i = 0; i < 6; i++) { await t.b.swipe(t.W - 60, 50, t.H / 2); await t.sleep(380); }
   await closeReopen(t, 'DE', st, '.book-row .book-cover');
-  t.check('DE: İngilizce kitaplığa karışmadı', (await t.db('books', 'en')).every(b => b.lang === 'en') && (await t.db('books', 'de')).length === 1);
+  t.check('DE: İngilizce kitaplığa karışmadı', (await t.db('books', 'en')).every(b => b.lang === 'en') && (await t.db('books', 'de')).length === 2 && (await t.db('books', 'de')).some(b => b.id === 'der-verlorene-schluessel-v1'));
   results.push(await t.done());
   return { name: 'reader', passes: results.reduce((n, r) => n + r.passes, 0), fails: results.reduce((n, r) => n + r.fails, 0) };
 }

@@ -10,7 +10,7 @@ import { cardWithToggle } from '../cardview.js';
 import * as db from '../db.js';
 import { logActivity } from './stats.js';
 import { ensureBuiltin, bookCardIds } from './stories.js';
-import { BUILTIN_BOOK_ID } from '../migrate.js';
+import { sampleBook } from '../migrate.js';
 import { hasKey as aiConnected, generate as aiGenerate } from '../ai.js';
 import { autoAddWords, aiErrorToast, queueForTomorrow, QUOTA_QUEUED } from '../quickadd.js';
 import { ensureQuestions, questionsSheet, questionCount } from '../questions.js';
@@ -108,7 +108,7 @@ function spanOffset(span) {
 export async function render(ctx) {
   const id = ctx.params.id;
   let book = await db.get('books', id);
-  if (!book && id === BUILTIN_BOOK_ID && state.lang === 'en') { await ensureBuiltin(); book = await db.get('books', id); } // sample book not added yet
+  if (!book && id === sampleBook(state.lang).id) { await ensureBuiltin(); book = await db.get('books', id); } // sample book not added yet
   if (!book || book.lang !== state.lang) {
     return h('section.reader.fs', h('div.rd-top', h('button.icon-btn.rd-close#reader-close', { type: 'button', 'aria-label': 'Kitaplığa dön', onclick: () => backTo('#/hikayeler') }, icon('close'))),
       h('div.empty', h('h2', 'Kitap bulunamadı'), h('p', 'Silinmiş ya da diğer dile ait olabilir.')));
@@ -116,6 +116,7 @@ export async function render(ctx) {
   const L = book.lang;
   const saved = (await db.get('reading', id)) || { bookId: id, lang: L, chapter: 0, para: 0, marks: [] };
   const marks = new Set(saved.marks || []);
+  const markSentences = new Map(Object.entries(saved.markSentences || {}));
   let size = (await db.getMeta('readerSize')) || 'm';
   const lexicon = buildLexicon(book);
   logActivity('read');
@@ -248,7 +249,7 @@ export async function render(ctx) {
     const a = anchor();
     if (a.end || (total > 1 && page === total - 1)) finished = true;
     if (total > 1) furthest = Math.max(furthest, Math.round((page + 1) / total * 100));
-    const rec = { bookId: id, lang: L, ...a, page, total, size, marks: [...marks], maxPct: furthest, finished, updatedAt: Date.now() };
+    const rec = { bookId: id, lang: L, ...a, page, total, size, marks: [...marks], markSentences: Object.fromEntries(markSentences), maxPct: furthest, finished, updatedAt: Date.now() };
     try { await db.put('reading', rec); } catch (e) { toast('Okuma konumu kaydedilemedi: ' + e.message, 'error'); }
   }
   let layoutReady = false;
@@ -359,35 +360,37 @@ export async function render(ctx) {
     const hit = lookup(lexicon, surface, paragraph, L, spanOffset(span));
     const card = hit?.card || findCardByWord(hit?.lemma || surface);
     currentKey = hit?.lemma || surface.toLocaleLowerCase();
-    const inPending = state.pending.some(p => p.word.toLocaleLowerCase() === (hit?.lemma || surface).toLocaleLowerCase());
-    const markBtn = h('button.btn.small.ghost#panel-mark', { type: 'button', onclick: () => toggleMark() }, marks.has(currentKey) ? '★ İşareti kaldır' : '☆ İşaretle');
+    const word = hit?.lemma?.includes(' ') ? hit.lemma : (hit?.display || surface);
+    const sentence = sentenceAt(paragraph, spanOffset(span));
+    const context = { [word]: sentence };
+    const inPending = state.pending.some(p => p.word.toLocaleLowerCase() === word.toLocaleLowerCase() && p.sentence);
+    const markBtn = h('button.btn.small.ghost#panel-mark', { type: 'button', onclick: () => toggleMark(sentence) }, marks.has(currentKey) ? '★ İşareti kaldır' : '☆ İşaretle');
     fill(panel,
       h('div.rp-head', h('h3#panel-word', surface),
         ttsSupported() ? h('button.icon-btn#panel-speak', { type: 'button', 'aria-label': 'Dinle', onclick: e => speak(surface, L, e.currentTarget) }, icon('speaker')) : null,
         h('button.icon-btn#panel-close', { type: 'button', 'aria-label': 'Kapat', onclick: () => closePanel() }, icon('close'))),
       hit && hit.lemma !== surface.toLocaleLowerCase() ? h('p.muted', 'temel biçim: ' + (hit.display || hit.lemma)) : null,
       h('p.rp-meaning#panel-meaning', hit?.tr || card?.meanings.find(m => m.tr)?.tr || 'Bu kelimenin anlamı kitabın sözlüğünde ve kartlarında yok.'),
-      translateRow(sentenceAt(paragraph, spanOffset(span))),
+      translateRow(sentence),
       hit?.type ? h('p.muted', hit.type) : null,
       h('div.row', markBtn,
         card ? h('button.btn.small.primary#panel-card', { type: 'button', onclick: () => sheet(cardWithToggle(card), { title: displayWord(card), wide: true }) }, 'Kartı gör')
           : aiConnected() ? h('button.btn.small.primary#panel-make', { type: 'button', onclick: async e => {
             const btn = e.currentTarget; btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Kart hazırlanıyor…';
-            const word = hit?.lemma && hit.lemma.includes(' ') ? hit.lemma : (hit?.display || surface);
             try {
               // the sentence goes along: the card must contain the meaning the word has HERE
-              const r = await autoAddWords([word], { context: { [word]: sentenceAt(paragraph, spanOffset(span)) } });
+              const r = await autoAddWords([word], { context });
               if (r.saved.length) { toast(`Kart eklendi: ${displayWord(r.saved[0])}`); if (!panel.hidden) openWord(span); }
               else { btn.disabled = false; btn.classList.remove('busy'); btn.textContent = 'Kartını yap'; toast(r.existing.length ? 'Bu kelimenin kartı zaten var.' : 'Kart hazırlanamadı. Yeniden dene.', 'info'); }
             } catch (err) {
               btn.disabled = false; btn.classList.remove('busy'); btn.textContent = 'Kartını yap';
-              if (err.code === 'quota-day') { await queueForTomorrow([word]); toast(QUOTA_QUEUED, 'info', 7000); } else aiErrorToast(err);
+              if (err.code === 'quota-day') { await queueForTomorrow([word], context); toast(QUOTA_QUEUED, 'info', 7000); } else aiErrorToast(err);
             }
           } }, '+ Kartını yap')
           : h('button.btn.small.primary#panel-prepare', { type: 'button', disabled: inPending, onclick: async e => {
             const btn = e.currentTarget; // currentTarget is null after an await
             btn.disabled = true;
-            const n = await addPending([hit?.lemma && hit.lemma.includes(' ') ? hit.lemma : (hit?.display || surface)], 'story');
+            const n = await addPending([word], 'story', context);
             btn.textContent = '✓ Hazırlama listesinde';
             toast(n ? 'Kart hazırlama listesine eklendi. Kelime ekle ekranında hazırlayabilirsin.' : 'Bu kelime zaten listede.');
           } }, inPending ? '✓ Hazırlama listesinde' : '+ Kart hazırlama listesine ekle')));
@@ -411,9 +414,10 @@ export async function render(ctx) {
     return h('div.rp-sentence', btn, out);
   }
   function closePanel() { stopSpeech(); panel.hidden = true; for (const s of flow.querySelectorAll('.w.active')) s.classList.remove('active'); }
-  function toggleMark() {
+  function toggleMark(sentence) {
     if (marks.has(currentKey)) marks.delete(currentKey); else marks.add(currentKey);
     const on = marks.has(currentKey);
+    if (on) markSentences.set(currentKey, sentence); else markSentences.delete(currentKey);
     for (const s of flow.querySelectorAll('.w')) {
       const hit = lookup(lexicon, s.textContent, s.closest('.rd-p').textContent, L, spanOffset(s));
       if ((hit?.lemma || s.textContent.toLocaleLowerCase()) === currentKey) s.classList.toggle('marked', on);
@@ -434,7 +438,7 @@ export async function render(ctx) {
       h('div.segmented', SIZES.map(s => h('button', { type: 'button', class: s === size ? 'on' : '', onclick: async () => { size = s; flow.className = 'rd-flow size-' + s; await db.setMeta('readerSize', s); close2(); relayout(); } }, { s: 'Küçük', m: 'Orta', l: 'Büyük' }[s]))),
       h('h3', `İşaretlediğim kelimeler (${marks.size})`),
       marks.size ? h('div', h('ul.marked-list', [...marks].map(k => h('li', h('strong', lexicon.lex.get(k)?.display || k), ' — ', lexicon.lex.get(k)?.tr || '?'))),
-        h('button.btn.small.ghost', { type: 'button', onclick: async () => { const n = await addPending([...marks].filter(k => !lexicon.lex.get(k)?.card), 'story'); toast(n ? `${n} kelime kart hazırlama listesine eklendi.` : 'Hepsinin kartı var ya da zaten listede.'); } }, 'Kartı olmayanları hazırlama listesine ekle'))
+        h('button.btn.small.ghost', { type: 'button', onclick: async () => { const n = await addPending([...marks].filter(k => !lexicon.lex.get(k)?.card), 'story', Object.fromEntries(markSentences)); toast(n ? `${n} kelime kart hazırlama listesine eklendi.` : 'Hepsinin kartı var ya da zaten listede.'); } }, 'Kartı olmayanları hazırlama listesine ekle'))
         : h('p.muted', 'Bir kelimeye basılı tutup “İşaretle” dersen burada görünür.'),
       h('button.btn.ghost.full', { type: 'button', onclick: () => { close2(); setPage(0, false); } }, 'Baştan başla'),
       h('p.muted', `${book.title} · ${total} sayfa`)), { title: 'Okuyucu' });

@@ -36,7 +36,7 @@ export default async function () {
   t.check('kartta artikel renkli', (await t.eval(`document.querySelector('.cv-word .article')?.className`)) === 'article art-die');
   await t.shot('02_kart_de');
   // quiz in German
-  await t.go('#/quiz'); await t.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await t.click('#quiz-len button:nth-child(1)'); await t.click('#quiz-start'); await t.sleep(700);
+  await t.go('#/quiz'); await t.click('.quiz-custom summary'); await t.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await t.click('#quiz-len button:nth-child(1)'); await t.click('#quiz-start'); await t.sleep(700);
   for (let i = 0; i < 5; i++) { await t.click('#quiz-options .option'); await t.sleep(200); await t.click('#quiz-next'); await t.sleep(250); }
   await t.waitFor(`/kaydedildi/.test(document.querySelector('#quiz-save')?.textContent||'')`, 3000);
   t.check('Almanca quiz kaydı Almancaya yazıldı', (await t.db('quizzes', 'de')).length === 1 && (await t.db('quizzes', 'en')).length === 0);

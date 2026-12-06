@@ -1,6 +1,11 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.18.0', title: 'Kartlarla başla', items: [
+    'İlk açılışta bir kart deneyebilir, İngilizce ve Almanca hazır hikâyeleri hemen okuyabilirsin.',
+    'Baktığın ve testte cevapladığın kartlar günlük hedefine birer kez sayılır.',
+    'Kartlarda bir örnek önde. Diğer anlamları açabilir, kısa teste tek dokunuşla başlayabilirsin.',
+    'Eksik kalan kelimeleri yeniden deneyebilirsin. Hikâyeden beklemeye aldığın kelimenin cümlesi de saklanır.'] },
   { version: '2.17.0', title: 'Kendiliğinden', items: [
     'Güncellemeler artık soru sormadan, sen fark etmeden yükleniyor; sonra bu ekran neyin değiştiğini gösteriyor.',
     'Eski kartların da arka planda yavaş yavaş yeni kurallarla yenileniyor (birden çok anlam, her anlama örnek). Tekrar geçmişin ve listelerin korunur; elle düzenlediğin kartlara dokunulmaz.',

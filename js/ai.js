@@ -278,7 +278,13 @@ async function prepareCardsNow(lang, words, { onProgress, signal, context = null
     const list = Array.isArray(data) ? data : Array.isArray(data?.cards) ? data.cards : [];
     // made by Flash-Lite (Flash's daily limit was used up): marked one version lower, so Flash renews it on a later day
     const gen = /flash-lite/.test(used) ? CARD_RULES_VERSION - 1 : CARD_RULES_VERSION;
-    cards.push(...list.map(c => (c && typeof c === 'object' ? { ...c, gen } : c)));
+    for (const c of list) {
+      if (!c || typeof c !== 'object') continue;
+      const asked = chunks[i].find(w => [c.asked, c.word, [c.grammar?.article, c.word].filter(Boolean).join(' ')]
+        .some(value => typeof value === 'string' && value.toLowerCase() === w.toLowerCase()));
+      const sourceSentence = asked && context && Object.hasOwn(context, asked) ? context[asked] : undefined;
+      cards.push({ ...c, gen, sourceSentence });
+    }
   }
   onProgress?.(chunks.length, chunks.length);
   return JSON.stringify({ format: LANGS[lang].format, language: lang, cards });

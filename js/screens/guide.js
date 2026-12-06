@@ -19,10 +19,8 @@ const TOURS = {
     { route: '#/kelimeler', sel: '#words-select', text: 'Birden çok kelimeyi topluca silmek, listeye eklemek ya da “öğrenildi” yapmak için “Seç”e bas veya bir kelimeye basılı tut.' },
   ] },
   quiz: { title: 'Quiz çöz', icon: 'quiz', desc: 'Kendini dene, tekrar takvimi güncellensin.', steps: [
-    { route: '#/kartlar', sel: '#home-quiz, #home-hero', text: 'Quiz kelimelerini beş farklı şekilde sorar. Yanlışların sonra yeniden karşına çıkar.' },
-    { route: '#/quiz', sel: '#quiz-pool', text: 'Hangi kelimelerden soru geleceğini seç: hepsi, tekrar zamanı gelenler, bir liste…' },
-    { route: '#/quiz', sel: '#quiz-types', text: 'Soru türlerini seç: seçmeli, yazarak, boşluk doldurma, dinleyerek; Almancada artikel de var.' },
-    { route: '#/quiz', sel: '#quiz-start', text: 'Hazırsan başla. Sonuç yalnızca Quiz bitince kaydedilir.' },
+    { route: '#/kartlar', sel: '#home-quiz, #home-hero', text: 'Dört kartın olduğunda kısa test çözebilirsin. Bugün baktığın ve testte cevapladığın kartlar hedefine birer kez sayılır.' },
+    { route: '#/quiz', sel: '.practice-intro, .quiz-custom', text: 'Buradan kısa teste başlayabilirsin. Dörtten az kartın varsa uygulama bir sonraki adımı gösterir.' },
   ] },
   story: { title: 'Hikâye yaz ve oku', icon: 'book', desc: 'Kendi kelimelerinle hikâye yazdır ve oku.', steps: [
     { route: '#/hikayeler', sel: '#stories-new', text: 'Kendi kelimelerinle, karışık ya da tamamen rastgele bir hikâye yazdırabilirsin.' },

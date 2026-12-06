@@ -154,18 +154,31 @@ export function counts() {
 }
 
 // ---------- Words waiting for a card ----------
-export async function addPending(words, source = 'manual') {
-  const have = new Set(state.pending.map(p => p.word.toLocaleLowerCase()));
-  const added = [];
-  for (const w of words) {
-    const k = w.toLocaleLowerCase();
-    if (!w || have.has(k) || state.byKey.has(cardKey({ word: w, lang: state.lang }))) continue;
-    have.add(k); added.push({ word: w, source, addedAt: Date.now() });
+export function pendingContext(words) {
+  const sources = new Map(state.pending.map(p => [p.word.toLowerCase(), p.sentence]));
+  return Object.fromEntries(words.filter(w => sources.get(w.toLowerCase())).map(w => [w, sources.get(w.toLowerCase())]));
+}
+export async function addPending(words, source = 'manual', context = {}) {
+  const pending = new Map(state.pending.map(p => [p.word.toLowerCase(), p]));
+  const before = pending.size;
+  let changed = false;
+  for (const word of words) {
+    if (!word || state.byKey.has(cardKey({ word, lang: state.lang }))) continue;
+    const key = word.toLowerCase(), old = pending.get(key);
+    const sentence = Object.hasOwn(context, word) && String(context[word]).trim().slice(0, 650);
+    if (old && !(sentence && !old.sentence) && !(source === 'quota' && old.source !== source)) continue;
+    const item = old ? { ...old } : { word, source, addedAt: Date.now() };
+    if (source === 'quota') item.source = source;
+    if (sentence && !item.sentence) item.sentence = sentence;
+    pending.set(key, item);
+    changed = true;
   }
-  if (!added.length) return 0;
-  state.pending = [...state.pending, ...added];
-  await db.setMeta('pending:' + state.lang, state.pending); emit('pending');
-  return added.length;
+  if (changed) {
+    state.pending = [...pending.values()];
+    await db.setMeta('pending:' + state.lang, state.pending);
+    emit('pending');
+  }
+  return pending.size - before;
 }
 export async function removePending(words) {
   const drop = new Set(words.map(w => w.toLocaleLowerCase()));

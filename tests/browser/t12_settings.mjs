@@ -66,6 +66,8 @@ export default async function () {
   t.check('günlük hedef 5 oldu', /\/5/.test(await t.text('#home-goal') || ''), await t.text('#home-goal'));
   const id = await t.eval(`(async()=>{ const m = await import('./js/state.js'); return m.state.cards[0].id; })()`);
   await t.go('#/kelime/' + id, 700);
+  t.check('kartta ilk örnek açık, ayrıntılar kapalı', await t.exists('.first-example .ex') && !(await t.eval(`document.querySelector('.card-details').open`)));
+  await t.click('.card-details summary');
   t.check('kelime ayrıntısı önce orijinal (Türkçe gizli)', (await t.eval(visible('.detail .m-text .tr'))) === 0 && (await t.eval(visible('.detail .m-text .t'))) > 0);
   await t.click('#cv-toggle'); await t.sleep(200);
   t.check('ayrıntıda “Çevir”: yalnız Türkçe', (await t.eval(visible('.detail .m-text .t'))) === 0 && (await t.eval(visible('.detail .m-text .tr'))) > 0 && /Orijinal/.test(await t.text('#cv-toggle')));

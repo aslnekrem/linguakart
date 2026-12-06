@@ -8,13 +8,18 @@ export default async function () {
   await t.b.send('Emulation.setUserAgentOverride', { userAgent: IPHONE, platform: 'iPhone' });
   await t.open('#/kartlar', { skipFirstRun: false });
   const shown = await t.waitFor(`document.querySelector('#welcome') ? 1 : null`, 5000);
-  t.check('ilk açılışta hoş geldin: 6 adım (merhaba, ad, dil, ana ekran, anahtar, hazır)', !!shown && (await t.eval(`document.querySelectorAll('.wl-dots span').length`)) === 6 && /hoş geldin/.test(await t.text('#welcome') || ''));
+  t.check('ilk açılışta hoş geldin: 7 adım (merhaba, ad, dil, örnek kart, ana ekran, anahtar, hazır)', !!shown && (await t.eval(`document.querySelectorAll('.wl-dots span').length`)) === 7 && /hoş geldin/.test(await t.text('#welcome') || ''));
   t.check('alt menü gizli, “Geç” var', !(await t.navVisible()) && await t.exists('#wl-skip'));
   await t.shot('1_merhaba');
   await t.click('#wl-next'); await t.sleep(150);
   await t.type('#wl-name', 'Ayşe'); await t.click('#wl-next'); await t.sleep(150);
   t.check('dil adımı: İngilizce / Almanca', (await t.eval(`[...document.querySelectorAll('.wl-lang')].map(b => b.dataset.lang).join(',')`)) === 'en,de');
   await t.click('.wl-lang[data-lang="de"]'); await t.sleep(400);
+  t.check('seçilen dilde örnek kart açıldı', (await t.text('.sample-card h2')) === 'der Schlüssel');
+  await t.click('#wl-reveal');
+  t.check('örnek anlamı ve cümlesi açıldı', /anahtar/.test(await t.text('.sample-answer') || '') && await t.exists('#wl-own'));
+  await t.shot('ornek_kart');
+  await t.click('#wl-own'); await t.type('#wl-word', 'morgen'); await t.click('#wl-next');
   t.check('iPhone’da ana ekrana ekleme adımı (iOS 26): ⋯ › Paylaş › Ana Ekrana Ekle › Ekle; eski iOS notu', (await t.eval(`document.querySelectorAll('#install-steps .ih-step').length`)) === 3 && /⋯ düğmesine, sonra “Paylaş”/.test(await t.text('#install-steps') || '') && /Ana Ekrana Ekle/.test(await t.text('#install-steps') || '') && await t.exists('#install-steps .ih-alt') && (await t.eval('document.documentElement.dataset.lang')) === 'de');
   await t.shot('4_ana_ekran');
   await t.click('#wl-next'); await t.sleep(150);
@@ -32,7 +37,7 @@ export default async function () {
   await t.shot('6_hazir');
   await t.click('#wl-add'); await t.sleep(700);
   const name = await t.eval(`import('./js/profiles.js').then(m => m.current().name)`);
-  t.check('“İlk kelimeni ekle” Ekle ekranını açar; ad kaydedildi', (await t.eval('location.hash')) === '#/ekle' && name === 'Ayşe' && await t.navVisible(), name);
+  t.check('“İlk kelimeni ekle” Ekle ekranını açar; ad kaydedildi', (await t.eval('location.hash')) === '#/ekle' && name === 'Ayşe' && await t.navVisible() && (await t.eval("document.querySelector('#add-words').value")) === 'morgen', name);
   await t.eval(`location.hash = '#/kartlar'; location.reload()`); await t.sleep(2200);
   t.check('bir daha açılmaz (kart eklemeden de)', (await t.eval('location.hash')) === '#/kartlar' && !(await t.exists('#welcome')));
 

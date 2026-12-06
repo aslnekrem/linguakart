@@ -1,8 +1,9 @@
 // Kart çalış — full screen flash cards. Prev / Flip / Next at the bottom, swipe, keyboard.
-import { h, icon, todayKey } from '../ui.js';
+import { h, icon, todayKey, toast } from '../ui.js';
 import { state, cardsOfList } from '../state.js';
 import { back } from '../main.js';
 import { cardView, setFlipped } from '../cardview.js';
+import { recordStudy } from '../db.js';
 import { cardMenu } from './words.js';
 import { stop as stopSpeech, speak } from '../speech.js';
 import { settings } from '../settings.js';
@@ -50,7 +51,8 @@ export function render(ctx) {
     stopSpeech();
     if (done) return;
     const card = state.byId.get(deck[i].id) || deck[i]; deck[i] = card;
-    const view = cardView(card, { flipped });
+    recordStudy(card.lang, todayKey(), card.id).catch(() => toast('Günlük hedef kaydedilemedi.', 'error'));
+    const view = cardView(card, { flipped, compact: true });
     stage.replaceChildren(view);
     stage.scrollTop = 0;
     if (direction) view.animate?.([{ opacity: 0.4, transform: `translateX(${direction * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' });
@@ -72,8 +74,8 @@ export function render(ctx) {
   function finish() {
     done = true; positions.delete(src);
     stage.replaceChildren(h('div.empty.finish#study-done', h('h2', 'Tebrikler!'), h('p', `${deck.length} kartın hepsine baktın.`),
-      h('a.btn.primary', { href: src.startsWith('list:') ? `#/quiz?pool=${src}` : '#/quiz' }, icon('quiz'), 'Şimdi Quiz yap'),
-      h('button.btn.ghost', { type: 'button', onclick: () => { done = false; i = 0; flipped = false; draw(); } }, 'Baştan çalış'),
+      state.cards.length >= 4 ? h('a.btn.primary', { href: src.startsWith('list:') ? `#/quiz?pool=${src}` : '#/quiz' }, icon('quiz'), 'Şimdi Quiz yap') : h('a.btn.primary', { href: '#/ekle' }, 'Kelime ekle'),
+      h('button.btn.ghost', { type: 'button', onclick: () => { done = false; controls.hidden = false; i = 0; flipped = false; draw(); } }, 'Baştan çalış'),
       h('button.btn.ghost', { type: 'button', onclick: close }, 'Kapat')));
     controls.hidden = true; progress.textContent = '';
   }
@@ -86,7 +88,7 @@ export function render(ctx) {
     if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(dy)) move(dx < 0 ? 1 : -1);
   }, { passive: true });
   const onKey = e => {
-    if (e.target.closest?.('input,textarea,select') || document.body.classList.contains('has-sheet')) return;
+    if (e.target.closest?.('input,textarea,select,summary,button') || document.body.classList.contains('has-sheet')) return;
     if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1);
     else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } else if (e.key === 'Escape') close();
   };

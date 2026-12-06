@@ -6,10 +6,23 @@ import { state, loadLang } from '../state.js';
 import { LANGS } from '../model.js';
 import * as P from '../profiles.js';
 import * as db from '../db.js';
+import { speakButton } from '../cardview.js';
 import { hasKey } from '../ai.js';
 import { openKeyGuide } from './keyguide.js';
 import { isStandalone, platform, installSteps } from './install.js';
 
+const SAMPLES = {
+  en: [
+    ['the key', 'anahtar', 'My key is in my bag.', 'Anahtarım çantamda.'],
+    ['the window', 'pencere', 'Please open the window.', 'Lütfen pencereyi aç.'],
+    ['to wait', 'beklemek', 'We wait for the bus.', 'Otobüsü bekliyoruz.'],
+  ],
+  de: [
+    ['der Schlüssel', 'anahtar', 'Mein Schlüssel ist in der Tasche.', 'Anahtarım çantada.'],
+    ['das Fenster', 'pencere', 'Das Fenster ist offen.', 'Pencere açık.'],
+    ['warten', 'beklemek', 'Wir warten auf den Bus.', 'Otobüsü bekliyoruz.'],
+  ],
+};
 const STEP_KEY = 'lk2.welcomeStep';
 const remember = id => { try { id ? localStorage.setItem(STEP_KEY, id) : localStorage.removeItem(STEP_KEY); } catch (_) {} };
 
@@ -28,7 +41,7 @@ async function finish(to) {
 
 export function render(ctx) {
   // fixed order; each step decides whether it is needed (the name step is decided once: renaming must not move the steps)
-  const ALL = ['hello', 'name', 'lang', 'install', 'ai', 'done'];
+  const ALL = ['hello', 'name', 'lang', 'sample', 'install', 'ai', 'done'];
   const needName = P.current().name === 'Ben';
   const wanted = s => (s === 'name' ? needName : s === 'install' ? !isStandalone() && platform() !== 'other' : s === 'ai' ? !hasKey() : true);
   const after = s => ALL.slice(ALL.indexOf(s) + 1).find(wanted) || 'done';
@@ -39,6 +52,7 @@ export function render(ctx) {
   const root = h('section.welcome.fs#welcome');
   const next = () => { id = after(id); draw(); };
 
+  let sampleIndex = 0, revealed = false, enteringWord = false;
   function page() {
     const L = LANGS[state.lang];
     switch (id) {
@@ -67,6 +81,27 @@ export function render(ctx) {
           onclick: async () => { await loadLang(x.code); document.documentElement.dataset.lang = x.code; next(); } },
           h('strong', x.short), h('span', x.name)))),
         h('p.hint', 'Sonra Bugün ekranındaki EN/DE düğmesiyle değiştirebilirsin.')];
+      case 'sample': {
+        const samples = SAMPLES[state.lang];
+        const [word, meaning, example, translation] = samples[sampleIndex];
+        if (enteringWord) {
+          const key = P.pkey('lk2.addDraft.' + L.code);
+          const input = h('input.input#wl-word', { placeholder: L.name + ' kelimen', 'aria-label': 'Kendi kelimen', autocapitalize: 'off' });
+          try { input.value = localStorage.getItem(key) || ''; } catch (_) {}
+          input.addEventListener('input', () => { try { localStorage.setItem(key, input.value); } catch (_) {} });
+          input.addEventListener('keydown', e => { if (e.key === 'Enter') next(); });
+          return [h('h1', 'Kendi kelimeni ekle'), input, h('p.hint', 'Kelimen kurulum bitince Ekle ekranında seni bekleyecek.'),
+            h('button.btn.primary.big.full#wl-next', { type: 'button', onclick: next }, 'Kuruluma devam et')];
+        }
+        return [
+          h('h1', 'İlk kartını dene'),
+          h('article.sample-card', h('div.cv-head', h('h2.cv-word', word), speakButton(word, state.lang)),
+            revealed ? h('div.sample-answer', h('strong', meaning), h('p', example), h('p.muted', translation)) :
+              h('button.btn.soft#wl-reveal', { type: 'button', onclick: () => { revealed = true; draw(); } }, 'Anlamını gör')),
+          revealed ? h('button.btn.primary.big.full#wl-own', { type: 'button', onclick: () => { enteringWord = true; draw(); root.querySelector('#wl-word')?.focus(); } }, 'Kendi kelimeni ekle') : null,
+          revealed ? h('button.link', { type: 'button', onclick: () => { sampleIndex = (sampleIndex + 1) % samples.length; revealed = false; draw(); } }, 'Başka örnek gör') : null,
+          h('button.btn.ghost.full#wl-next', { type: 'button', onclick: next }, 'Kuruluma devam et')];
+      }
       case 'install': return [
         h('h1', 'Telefonuna uygulama gibi ekle'),
         h('p.muted', 'Tam ekran açılır, internetsiz de çalışır.'),

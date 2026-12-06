@@ -25,11 +25,14 @@ Kendi İngilizce ve Almanca kelimelerinle kart, Quiz ve hikâye. Ücretsiz, hesa
   Hikâyeden eklenen kelimenin kartında hikâyedeki anlamı da bulunur.
 - Günlük ücretsiz sınır dolarsa kelimeler kaybolmaz: bekleme listesine alınır, ertesi gün kendiliğinden hazırlanır.
 
+İlk açılışta dili seçince örnek bir kartı dinleyip anlamını açabilirsin. “Kendi kelimeni ekle” ile yazdığın kelime kurulum bitince Ekle ekranında bekler. Birkaç kart eksik hazırlanırsa kalanları tek dokunuşla yeniden deneyebilirsin.
+
 ## Hikâyeler
 - Yeni hikâye: Seviye, Uzunluk, Tür, Konu ve Resimler tek kartta; satıra dokununca seçenekler açılır.
 - Uzunluk sayfayla: Kısa ~5, Orta ~15, Uzun ~40, Çok uzun ~100 sayfa (uzunlar bölüm bölüm yazılır; yarım kalırsa
   kitaplıkta kitabın menüsünden "Hikâyeyi tamamla").
 - Resimler ücretsiz Pollinations.ai servisinden (köşede küçük logo, her resim ~30 sn). Servise yalnız sahnenin İngilizce tarifi gider.
+- Bugün ekranındaki “Hikâye oku” ile İngilizce veya Almanca hazır kitabı açabilirsin. Hazır kitap için anahtar gerekmez.
 - Okurken kelimeye basılı tut: anlamı, "Cümleyi çevir", "Kartını yap". Hoparlör hikâyeyi sesli okur.
 - Bugün ekranında "Bugünün hikâyesi"; hikâyenin sonunda anlama soruları.
 
@@ -39,6 +42,7 @@ Kendi İngilizce ve Almanca kelimelerinle kart, Quiz ve hikâye. Ücretsiz, hesa
   Veriler silinmez.
 
 ## Diğer
+- Günlük hedefte baktığın ve testlerde cevapladığın her farklı kart bir kez sayılır. Kartta bir örnek öndedir. “Diğer anlamlar ve örnekler” ile ayrıntılar açılır. Dört karttan başlayarak kısa test çözebilirsin.
 - Tekrar: yanlış bildiğin kart aynı gün yeniden sorulur, sonra eski aralığının yarısıyla devam eder.
 - Toplu işlemler: Kelimeler, Listeler ve Hikâyeler'de "Seç" (veya satıra basılı tut).
 - Bir cihazı birden çok kişi kullanıyorsa: Bugün ekranında sağ üstteki yuvarlak düğme › "Kim öğreniyor?".

@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.17.0, 05.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.18.0, 06.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.17.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.18.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone. Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -39,8 +39,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 - Test sonuçlarını dürüst yaz: **geçti / başarısız / çalıştırılmadı**. Telefonda denenmeyeni "denenmedi" de. Hata yaptıysan kabul et.
 - **Süreyi gerçekçi söyle** (tam tarayıcı testi ~10–12 dk; "birkaç dakika" deme). Uzun işi başlatırken süresini söyle.
 - Geliştirirken yalnız ilgili testler; tam set yayından önce (veya gezinme gibi her yeri etkileyen değişiklikte).
-- Yön kararlarını kullanıcı verir; öneri isterse kısa ve öncelikli sun. Devir teslimi kullanıcı söyleyince güncelle
-  (ama `GUNLUK.md` kaydı her iş sonunda yazılır).
+- Yön kararlarını kullanıcı verir; öneri isterse kısa ve öncelikli sun. Yeni tercih, karar veya mimari değişiklik olduğunda devir belgesini güncelle. Her işin sonunda `GUNLUK.md` kaydı ekle.
 - Kullanıcının tarayıcısını, verisini asla kapatma/silme. Yalnız kendi test süreçlerini durdur.
 - Güvenlik ve gizlilik kuralları `../AGENTS.md`'de. Eski bir Gemini anahtarı sohbette paylaşılmıştı; kullanıcı onu sildi
   (05.12.2026'da denendi: 401). Gerçek anahtarla deneme yalnız ortam değişkeniyle (`LK_GEMINI_KEY`), ekrana yazdırmadan.
@@ -131,10 +130,14 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 - Kelimeleri yaz → "Ekle". Bağlıysa kartlar hazırlanır ve doğrudan eklenir ("Eklemeden önce göster" açıksa önizleme).
 - Bağlı değilse aynı düğme "Yapay zekâyı bağla (ücretsiz)" olur, anahtar rehberini açar (`geri=ekle`); kelimeler taslakta bekler.
 
+- Kısmi yanıtta yalnız başarıyla hazırlanmış veya zaten var olan kelimeler kutudan çıkar. Eksikler (çekimli biçimleri dâhil) aynı kutudan tekrar denenir. Önizleme açıksa eksiklerle Ekle ekranında kalınır.
+- Okuyucudan eklenen ve beklemeye alınan kelimeler kaynak cümleyi taşır. İlk anlam o kullanıma göre istenir. Kartta kaynak cümle ilk örnektir. Eski bekleme kayıtları cümlesiz de çalışır.
+
 ### 7.3 Anahtar rehberi ve hoş geldin
 - `#/anahtar?geri=<ekran>`: tam ekran 4 adım (AI Studio'yu aç → anahtar sayfasını bul ["Playground" açılırsa ☰ › Get API key]
   → oluştur ve kopyala [Almanca: "API-Schlüssel erstellen"] → yapıştır). Yapıştırınca kendiliğinden bağlanır. Adım 1 saat saklanır.
-- `#/hosgeldin`: ad, dil, ana ekrana ekle, yapay zekâ, bitiş; her adım atlanabilir.
+- İlk açılışın sırası merhaba, ad, dil, örnek kart, ana ekrana ekleme, yapay zekâ bağlantısı ve bitiş. Mevcut kurulum adımlarını korumak kullanıcının tercihidir. Örnek kartlar iki dilde de çevrimdışı çalışır. Kişi kendi kelimesini yazarsa profilin ve dilin Ekle taslağına kaydedilir.
+- Bugün’de “Hikâye oku” seçili dilin hazır kitabını, “Nasıl çalışır?” mevcut rehberi açar. Almanca örnek kitap *Der verlorene Schlüssel*. Her dilin örnek kitabı ayrı gizlenebilir ve geri getirilebilir.
 
 ### 7.4 Güncelleme (2.17: sessiz)
 - `tools/build-sw.mjs` `sw.js`'i üretir (dosya listesi, `VERSION`). Sayfalara mesaj göndermez.
@@ -153,6 +156,11 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 
 ---
 
+### 7.6 Günlük hedef ve çalışma
+- Bir profilde, bir dilde ve bir yerel takvim gününde bakılan ve testlerde cevaplanan farklı kartlar birer kez sayılır. Kart çalışırken takvim değişmez. Çalışılan kart kimlikleri `studyDay:<dil>` kaydında günle birlikte tutulur ve yedeklenir.
+- Kart çalışmada önce kelimeyi dinleme ve bir örnek, çevirince ilk anlam görünür. “Diğer anlamlar ve örnekler” tam içeriği açar.
+- Dörtten az kart varsa Quiz eldeki kartları çalıştırır veya ilk kelimeyi eklemeye götürür. Dört ve üstünde kısa test en fazla beş uygun kartla başlar. Havuz, tür, yön ve uzunluk “Testi özelleştir” içindedir.
+
 ## 8. iPhone'a özgü davranışlar (masaüstü testleri bunları göstermez)
 
 | Konu | Çözüm |
@@ -165,7 +173,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Ana ekrana ekleme (iOS 26) | ⋯ › Paylaş › aşağı kaydır › Ana Ekrana Ekle › Ekle |
 | Simge sayısı | Yalnız ana ekrandaki uygulamada, bildirim izniyle, uygulama açıkken yazılabilir |
 
-Gerçek iPhone'da doğrulanmamış: 2.14–2.17 düzeltmeleri (kullanıcı geri bildirimi bekleniyor).
+Gerçek iPhone'da doğrulanmamış: 2.14–2.18 düzeltmeleri (kullanıcı geri bildirimi bekleniyor).
 
 ---
 
@@ -174,12 +182,13 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.17 düzeltmeleri (kullanıcı geri 
 ### Test
 - Üst klasörde: `python -m http.server 18898 --bind 127.0.0.1` (arka planda).
 - Mantık: `node --test tests/*.test.mjs` (19, saniyeler).
-- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **21 dosya, ~470 kontrol, ~10–12 dk**. Çıktıyı dosyaya yaz
+- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **22 dosya, ~480 kontrol, ~10–12 dk**. Çıktıyı dosyaya yaz
   (`> dosya 2>&1`); `grep` ile borulama çıktıyı sona kadar tutar.
 - Test tarayıcısı kendini **iPhone** olarak tanıtır. Harness `lk2.noRenew` koyar (arka plan kart yenileme kapalı; t21 açar).
 - Yapıştırma kutusu yok: `t.paste('#add-json', paket)` / `t.paste('#story-json', dosya)` hazır paketi uygulamanın önizlemesine verir
   (`_test`); talimat içeriği `t.addPrompt()` / `t.storyPrompt()`.
 - `t19` gerçek bir güncelleme yapar: `sw.js`'i kısa süre değiştirir, her durumda geri yükler.
+- Windows'ta ilk sayfada yalnız alt menü görünüyorsa test tarayıcısının ağ kaydına bak. Yerel Python sunucusu eşzamanlı modül isteklerine bazen `ERR_CONNECTION_REFUSED` verdi. Sadece uygulama klasörünü sunarak yeniden denemek için depo içinde `python -c "from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler; ThreadingHTTPServer.request_queue_size=128; ThreadingHTTPServer(('127.0.0.1',18908),SimpleHTTPRequestHandler).serve_forever()"` çalıştır. Testi başlatan PowerShell oturumunda `$env:LK_BASE = 'http://127.0.0.1:18908/'` ayarla.
 - Aynı anda iki tarayıcı test süreci çalıştırma. Ekran görüntüleri: `%TEMP%/linguakart2-tests/shots`.
 - Gerçek Gemini (isteğe bağlı): `LK_GEMINI_KEY=… node tests/browser/real_gemini.mjs`.
 
@@ -227,6 +236,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.17 düzeltmeleri (kullanıcı geri 
 | 2.14 | iPhone: büyüme ve basılı tutma menüsü kapandı; "null" hataları |
 | 2.15 | iPhone'da yana kaydırma ekran değiştirmez; güncelleme "Güncelle" ile |
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
+| 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
 
 ---

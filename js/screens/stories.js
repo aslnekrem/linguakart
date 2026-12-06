@@ -9,13 +9,13 @@ import * as ai from '../ai.js';
 import { openKeyGuide } from './keyguide.js';
 import { aiErrorToast } from '../quickadd.js';
 import { focus } from '../profiles.js';
-import { builtinBook, BUILTIN_BOOK_ID } from '../migrate.js';
+import { builtinBook, sampleBook } from '../migrate.js';
 import * as db from '../db.js';
 
-export async function ensureBuiltin() {
-  if (state.lang !== 'en' || await db.getMeta('builtinHidden')) return;
-  if (await db.get('books', BUILTIN_BOOK_ID)) return;
-  try { await db.put('books', await builtinBook()); } catch (_) { /* offline before first cache: skip */ }
+export async function ensureBuiltin(lang = state.lang) {
+  const sample = sampleBook(lang);
+  if (await db.getMeta(sample.hiddenKey) || await db.get('books', sample.id)) return;
+  try { await db.put('books', await builtinBook(lang)); } catch (_) { /* offline before first cache: skip */ }
 }
 
 export async function saveBook({ book, images }, { wordIds = [], source = 'import' } = {}) {
@@ -110,7 +110,8 @@ async function deleteBooks(ids) {
   const gone = new Set(ids);
   const imgs = (await db.all('images')).filter(i => gone.has(i.bookId));
   await db.write([...[...gone].flatMap(id => [{ store: 'books', del: id }, { store: 'reading', del: id }]), ...imgs.map(i => ({ store: 'images', del: i.key }))]);
-  if (gone.has(BUILTIN_BOOK_ID)) await db.setMeta('builtinHidden', true);
+  const sample = sampleBook(state.lang);
+  if (gone.has(sample.id)) await db.setMeta(sample.hiddenKey, true);
 }
 
 export async function renderLibrary(ctx) {
@@ -162,10 +163,10 @@ export async function renderLibrary(ctx) {
     header('Hikâyeler', { right: selectBtn }),
     lastBook ? h('a.banner#stories-continue', { href: '#/oku/' + lastBook.id }, h('div', h('strong', 'Kaldığın yerden devam et'), h('p', lastBook.title)), icon('chevron')) : null,
     h('div.tiles.one',
-      h('a.tile#stories-new', { href: '#/hikaye-yeni' }, icon('star'), h('span', 'Yeni hikâye'), h('small', 'Kelimelerimden, karışık, rastgele'))),
+      h('a.tile#stories-new', { href: '#/hikaye-yeni' }, icon('star'), h('span', 'Hikâye oluştur'), h('small', 'Kelimelerimden, karışık, rastgele'))),
     h('div.section-head', h('h2', 'Kitaplığım'), h('small.muted', `${books.length} kitap`)),
     libBox, bar,
-    state.lang === 'en' && await db.getMeta('builtinHidden') ? h('button.link', { type: 'button', onclick: async () => { await db.setMeta('builtinHidden', false); ctx.rerender(); } }, 'Örnek kitabı (The Little Bookshop) geri getir') : null);
+    await db.getMeta(sampleBook(state.lang).hiddenKey) ? h('button.link', { type: 'button', onclick: async () => { await db.setMeta(sampleBook(state.lang).hiddenKey, false); ctx.rerender(); } }, 'Örnek kitabı (' + sampleBook(state.lang).title + ') geri getir') : null);
 }
 
 // ---------- New story ----------
@@ -318,8 +319,8 @@ export function renderCreate(ctx) {
         else await saveDirect(parsed, picked, ids, notes);
       }
       catch (e) { progress.textContent = ''; aiErrorToast(e); }
-      finally { running = null; pictures = null; autoBtn.classList.remove('busy'); autoBtn.replaceChildren(icon('spark'), 'Hikâyeyi yaz'); }
-    } }, icon('spark'), 'Hikâyeyi yaz');
+      finally { running = null; pictures = null; autoBtn.classList.remove('busy'); autoBtn.replaceChildren(icon('spark'), 'Hikâye oluştur'); }
+    } }, icon('spark'), 'Hikâye oluştur');
     if (!ai.hasKey()) autoBtn.replaceChildren(icon('spark'), 'Yapay zekâyı bağla (ücretsiz)');
 
     const row = (id, label, value, onclick) => h('button.opt-row', { type: 'button', id, onclick }, h('span.opt-label', label), h('span.opt-value', value), icon('chevron'));

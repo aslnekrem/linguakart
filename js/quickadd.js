@@ -1,7 +1,7 @@
 // Direct adding: words -> connected AI -> cards saved at once (with an undo), used by
 // Kelime ekle, the reader's word panel and the "words waiting" banner.
 import { h, icon, toast, sheet, todayKey } from './ui.js';
-import { state, importCards, removePending, deleteCard, addPending } from './state.js';
+import { state, importCards, removePending, deleteCard, addPending, pendingContext } from './state.js';
 import * as db from './db.js';
 import { parseCardPack, displayWord, cardKey } from './model.js';
 import * as ai from './ai.js';
@@ -11,17 +11,23 @@ import { pkey } from './profiles.js';
 
 export const QUOTA_QUEUED = 'Gemini’nin bugünkü ücretsiz sınırı doldu; kelime bekleme listesine alındı, yarın uygulamayı açınca kendiliğinden hazırlanır.';
 
+/** Match only valid cards, including a dictionary form returned for the requested inflection. */
+export function remainingWords(words, items) {
+  const got = new Set(items.filter(i => i.card).flatMap(i => [i.asked, i.card.word, displayWord(i.card)])
+    .filter(Boolean).map(w => w.toLowerCase()));
+  return words.filter(w => !got.has(w.toLowerCase()) && !state.byKey.has(cardKey({ word: w, lang: state.lang })));
+}
+
 /** Prepares and saves cards for `words`. Returns {saved, existing, invalid, missing}. Nothing is saved on error. */
 export async function autoAddWords(words, { onProgress, signal, listId = null, context = null } = {}) {
-  const text = await ai.prepareCards(state.lang, words, { onProgress, signal, context });
+  const lang = state.lang;
+  const text = await ai.prepareCards(lang, words, { onProgress, signal, context: { ...pendingContext(words), ...context } });
+  if (state.lang !== lang) throw new Error('Dil değişti. Kelimelerini eklemek için önceki dile dön.');
   const parsed = parseCardPack(text, state.lang, state.byKey);
   const fresh = parsed.items.filter(i => i.status === 'new');
   const saved = fresh.length ? await importCards(fresh, { listId }) : [];
-  const got = new Set(parsed.items.filter(i => i.card || i.draft).flatMap(i => { const c = i.card || i.draft; return [c.word.toLocaleLowerCase(), displayWord(c).toLocaleLowerCase()]; }));
-  // a card in dictionary form answers the inflected word it was asked for ("überging" → übergehen)
-  try { for (const c of JSON.parse(text).cards || []) if (c?.asked) got.add(String(c.asked).toLocaleLowerCase()); } catch (_) {}
-  const missing = words.filter(w => !got.has(w.toLocaleLowerCase()) && !state.byKey.has(cardKey({ word: w, lang: state.lang })));
-  await removePending([...words, ...saved.map(c => c.word), ...saved.map(displayWord)]);
+  const missing = remainingWords(words, parsed.items);
+  await removePending([...words.filter(w => !missing.includes(w)), ...saved.map(c => c.word), ...saved.map(displayWord)]);
   return {
     saved,
     existing: parsed.items.filter(i => i.status === 'existing').map(i => displayWord(i.card)),
@@ -31,7 +37,7 @@ export async function autoAddWords(words, { onProgress, signal, listId = null, c
 }
 
 /** Short summary after a direct add: what was added (tap to open), what was skipped, and "undo". */
-export function resultSheet(r, { onUndo } = {}) {
+export function resultSheet(r, { onUndo, onRetry } = {}) {
   if (!r.saved.length && !r.existing.length && !r.invalid.length && !r.missing.length) return;
   sheet(close => h('div.add-result#add-result',
     r.saved.length ? h('ul.result-cards', r.saved.map(c => h('li', h('a', { href: '#/kelime/' + c.id, onclick: () => close() },
@@ -44,6 +50,7 @@ export function resultSheet(r, { onUndo } = {}) {
         for (const c of r.saved) await deleteCard(c.id);
         close(); toast(`${r.saved.length} kart geri alındı.`, 'info'); onUndo?.();
       } }, 'Geri al') : null,
+      r.missing.length && onRetry ? h('button.btn.primary#add-result-retry', { type: 'button', onclick: () => { close(); onRetry(); } }, `Kalan ${r.missing.length} kelimeyi yeniden dene`) :
       h('button.btn.primary#add-result-ok', { type: 'button', onclick: () => close() }, 'Tamam'))),
   { title: r.saved.length ? `${r.saved.length} kart eklendi` : 'Yeni kart eklenmedi' });
 }
@@ -57,14 +64,8 @@ export function aiErrorToast(e) {
 // ---------- Gemini's daily free limit: words wait and are prepared on a later day ----------
 const QUOTA_AT = 'quotaDayAt', RETRY_AT = 'quotaRetryAt';
 /** The daily limit was reached: the words go to the waiting list (marked 'quota'). Returns how many were added. */
-export async function queueForTomorrow(words) {
-  // words already in the list (e.g. from a story) are marked too, so they are retried as well
-  const keys = new Set(words.map(w => String(w).toLocaleLowerCase()));
-  if (state.pending.some(p => keys.has(p.word.toLocaleLowerCase()) && p.source !== 'quota')) {
-    state.pending = state.pending.map(p => (keys.has(p.word.toLocaleLowerCase()) ? { ...p, source: 'quota' } : p));
-    await db.setMeta('pending:' + state.lang, state.pending);
-  }
-  const n = await addPending(words, 'quota');
+export async function queueForTomorrow(words, context = {}) {
+  const n = await addPending(words, 'quota', context);
   if (!(await db.getMeta(QUOTA_AT, 0))) await db.setMeta(QUOTA_AT, Date.now());
   await db.setMeta(RETRY_AT, Date.now());
   return n;
@@ -127,7 +128,8 @@ export async function renewOldCards({ gap = RENEW.gap } = {}) {
       saveRenewDay({ ...day, n: day.n + 1 });
       const t = tries(); for (const c of todo) t[c.id] = (t[c.id] || 0) + 1; saveTries(t);
       try {
-        const text = await ai.prepareCards(state.lang, todo.map(displayWord), { keepWords: true, bestOnly: true });
+        const context = Object.fromEntries(todo.filter(c => c.sourceSentence).map(c => [displayWord(c), c.sourceSentence]));
+        const text = await ai.prepareCards(state.lang, todo.map(displayWord), { keepWords: true, bestOnly: true, context });
         const ids = new Set(todo.map(c => c.id));
         const items = parseCardPack(text, state.lang, state.byKey).items
           .filter(i => i.status === 'existing' && ids.has(i.existing?.id) && !i.existing.edited && !state.byId.get(i.existing.id)?.edited);

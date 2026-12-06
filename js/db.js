@@ -85,6 +85,22 @@ export async function getMeta(key, fallback = null) {
 }
 export const setMeta = (key, value) => put('meta', { key, value });
 
+/** Keep today's distinct study cards in this profile. One transaction also covers two open tabs. */
+export async function recordStudy(lang, day, id) {
+  const db = await open();
+  const tx = db.transaction('meta', 'readwrite');
+  const finished = done(tx);
+  const store = tx.objectStore('meta');
+  const key = 'studyDay:' + lang;
+  const req = store.get(key);
+  req.onsuccess = () => {
+    const value = req.result?.value;
+    const ids = value?.day === day ? value.ids : [];
+    if (!ids.includes(id)) store.put({ key, value: { day, ids: [...ids, id] } });
+  };
+  return finished;
+}
+
 /** Remove every record of one language from the given stores (used by full restore). */
 export async function clearLang(stores, lang) {
   const db = await open();

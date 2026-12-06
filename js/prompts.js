@@ -34,7 +34,7 @@ export function cardPrompt(lang, words, { focus = 'daily', context = null, keepW
   const L = LANGS[lang], R = CARD_RULES[lang];
   const wordRule = keepWords ? '- word: listedeki yazımı aynen koru (bu kartlar yenileniyor; kelimeyi değiştirme, Almanca isimde artikeli grammar.article içine yaz).'
     : `- word: kelimenin sözlük biçimi. Listede çekimli bir biçim varsa (ör. ${R.inflected}) kartı sözlük biçimiyle yaz. "asked" alanına listedeki yazımı aynen koy.`;
-  const line = (w, i) => { const s = context?.[w]; return `${i + 1}. ${w}` + (s ? `\n   (bu cümlede geçti: "${String(s).replace(/\s+/g, ' ').slice(0, 300)}")` : ''); };
+  const line = (w, i) => { const s = context && Object.hasOwn(context, w) ? context[w] : ''; return `${i + 1}. ${w}` + (s ? `\n   (bu cümlede geçti: "${String(s).replace(/\s+/g, ' ').slice(0, 300)}")` : ''); };
   return `LinguaKart uygulaması için ${L.name} kelime kartları hazırla.
 
 Kelimeler (her satır TEK kart; çok kelimeli ifadeleri bölme):
@@ -53,7 +53,7 @@ ${wordRule}
 - pos: ${R.pos}
 - level: A1–C2 arası kelime seviyesi. frequency: günlük dilde kullanım sıklığı, 1 (nadir) – 5 (çok sık).
 - meanings: kelimenin gerçekten farklı anlamları, en yaygından başlayarak. Kelimenin birden çok yaygın anlamı varsa EN AZ 3 anlam yaz (en fazla 5); yalnız gerçekten tek anlamlı kelimelerde 1–2 anlam yeterli. Anlam uydurma ama bilinen yaygın anlamları da atlama. ${R.meanings} Her anlamda kısa ${L.name} açıklama ("${lang}"), doğal Türkçe karşılık ("tr") ve 1–5 "frequency". Her anlamın "tr" alanında TEK bir Türkçe karşılık olsun: o anlamın en yaygın, sözlükte bulunan, doğru yazılmış karşılığı (virgülle eş anlamlı ekleme; farklı anlamlar zaten ayrı satırda).
-- Kelimenin yanında bir cümle verilmişse: kelimenin O cümledeki anlamı kartta mutlaka bulunsun (ilk anlam olarak) ve örnek cümlelerden biri bu anlamı göstersin. Cümledeki kullanım yanlışsa ona uyan bir anlam uydurma; doğru anlamları ver.
+- Kelimenin yanında bir cümle verilmişse: kelimenin O cümledeki anlamı kartta mutlaka bulunsun (ilk anlam olarak) ve ilk örnek mümkünse verilen cümlenin kendisi ve doğal Türkçe çevirisi olsun. Bu örneğe gerçek seviyesini yaz; diğer örneklerde kolaydan zora ilerle. Cümledeki kullanım yanlışsa ona uyan bir anlam uydurma; doğru anlamları ver.
 - examples: TAM 5 doğal cümle, sırayla A1, A2, A2+, B1, B2. Her birinde "${lang}" cümle ve doğal Türkçe çevirisi "tr". Cümleler anlamlara dağılsın: her anlam en az bir cümlede geçsin. Her cümlenin Türkçesi, kelimenin o cümledeki anlamını doğru yansıtsın.${FOCUS_NOTE[focus] || ''}
 - grammar (yalnız emin olduğun biçimler): ${R.grammar}
 ${R.extra}- Alan adlarını değiştirme, Türkçeye çevirme. Tüm kelimeler tek "cards" listesinde olsun.`;

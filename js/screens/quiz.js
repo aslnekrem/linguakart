@@ -3,6 +3,7 @@ import { h, icon, toast, confirmBox, todayKey, shuffle, uid, fill } from '../ui.
 import { state, cardsOfList, saveReviews } from '../state.js';
 import { header, back, go } from '../main.js';
 import { LANGS, displayWord } from '../model.js';
+import { recordStudy } from '../db.js';
 import { applyAnswer } from '../srs.js';
 import { speakButton } from '../cardview.js';
 import { speak, supported as speechSupported } from '../speech.js';
@@ -39,9 +40,16 @@ const typesFor = lang => Object.keys(TYPES).filter(t => (t !== 'article' || lang
 let lastSettings = { dir: 'mix', n: 10, types: null };
 
 export function renderSetup(ctx) {
+  const count = state.cards.length;
+  if (count < 4) return h('section.screen.quiz-setup', header('Quiz', { backTo: '#/kartlar' }),
+    h('div.practice-intro', icon('quiz'), h('h2', count ? `${count} kartın hazır` : 'İlk kelimeni ekle'),
+      h('p.muted', count ? 'Dört kartın olduğunda test de çözebilirsin.' : 'Eklediğin kelimelerle burada test çözebilirsin.'),
+      h('a.btn.primary.big.full', { href: count ? '#/calis?src=all' : '#/ekle' }, count ? 'Kartları çalış' : 'Kelime ekle')));
   const pools = ['all', 'due', 'new', 'wrong', ...state.lists.map(l => 'list:' + l.id)];
   let pool = ctx.query.pool && (pools.includes(ctx.query.pool) || ctx.query.pool.startsWith('ids:')) ? ctx.query.pool : 'all';
   if (pool.startsWith('ids:') && !pools.includes(pool)) pools.unshift(pool);
+  const quickCount = Math.min(5, poolCards(pool).filter(firstTr).length);
+  const quickHref = '#/quiz-oyna?pool=' + encodeURIComponent(pool) + '&dir=mix&n=5';
   const available = typesFor(state.lang);
   let { dir, n } = lastSettings;
   let types = new Set((lastSettings.types || available).filter(t => available.includes(t)));
@@ -71,11 +79,14 @@ export function renderSetup(ctx) {
   refresh();
   return h('section.screen.quiz-setup',
     header('Quiz', { backTo: '#/kartlar' }),
+    quickCount ? h('div.practice-intro', icon('quiz'), h('h2', 'Kısa test'), h('p.muted', poolLabel(pool)),
+      h('a.btn.primary.big.full#quiz-quick', { href: quickHref }, quickCount + ' soruyla başla')) : null,
+    h('details.quiz-custom', { open: !quickCount }, h('summary', 'Testi özelleştir'), h('div.quiz-fields',
     h('label.field', h('span', 'Hangi kelimeler?'), poolSel),
     h('div.field', h('span', 'Soru türleri (karışık sorulur)'), typeGrid),
     dirField,
     h('div.field', h('span', 'Soru sayısı'), seg(LENGTHS.map(x => [x, String(x)]), () => n, v => n = v, 'quiz-len')),
-    avail, startBtn);
+    avail, startBtn)));
 }
 
 /** Question types (of the chosen ones) a card can be asked with. */
@@ -183,7 +194,9 @@ export function renderPlay(ctx) {
     }
   }
   function showFeedback(ok, text, extra = null) {
-    const ex = questions[qi].card.examples[0];
+    const card = questions[qi].card;
+    recordStudy(card.lang, todayKey(), card.id).catch(() => toast('Günlük hedef kaydedilemedi.', 'error'));
+    const ex = card.examples[0];
     fill(body.querySelector('.q-feedback'), h('p', { class: ok ? 'fb-ok' : 'fb-bad' }, text), extra,
       ex && questions[qi].type !== 'cloze' ? h('div.fb-example', h('p.t', ex.t), ex.tr ? h('p.tr', ex.tr) : null) : null);
     nextBtn.hidden = false; nextBtn.textContent = qi === questions.length - 1 ? 'Sonucu gör ›' : 'Sonraki ›';

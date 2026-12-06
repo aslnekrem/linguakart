@@ -87,6 +87,7 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
     learned: raw.learned === true,
     createdAt: validTime(raw.createdAt) || now, updatedAt: validTime(raw.updatedAt) || now,
     gen: clampInt(raw.gen, 1, 99) || undefined, // version of the card rules it was prepared with (2.17)
+    sourceSentence: str(raw.sourceSentence, 650) || undefined,
     edited: raw.edited === true || undefined,   // changed by hand: never renewed
   };
   return { card: errors.length ? null : card, draft: card, errors, warnings };
@@ -101,7 +102,7 @@ export function toExternal(card) {
     meanings: card.meanings.map(m => ({ [L]: m.t, tr: m.tr, frequency: m.frequency || undefined })),
     examples: card.examples.map(e => ({ level: e.level, [L]: e.t, tr: e.tr })),
     grammar: Object.keys(card.grammar || {}).length ? card.grammar : undefined, learned: card.learned || undefined,
-    gen: card.gen || undefined, edited: card.edited || undefined };
+    sourceSentence: card.sourceSentence || undefined, gen: card.gen || undefined, edited: card.edited || undefined };
   return JSON.parse(JSON.stringify(out));
 }
 
@@ -171,7 +172,7 @@ export function parseCardPack(text, lang, existingByKey = new Map()) {
       if (seen.has(key)) { status = 'invalid'; r.errors.push('Aynı kart pakette iki kez var.'); r.card = null; }
       else { seen.add(key); if (existingByKey.has(key)) { status = 'existing'; r.existing = existingByKey.get(key); } }
     }
-    return { ...r, status };
+    return { ...r, status, asked: str(raw?.asked, 90) };
   });
   return { packLang: packLang || lang, items };
 }

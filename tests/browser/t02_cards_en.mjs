@@ -19,16 +19,19 @@ export default async function () {
   await t.sleep(500); await t.shot('01_onizleme');
   t.check('onay vermeden kayıt yok', (await t.db('cards', 'en')).length === 0);
   await t.click('#pv-save');
-  await t.waitFor(`location.hash.startsWith('#/kelimeler')`, 3000); await t.sleep(400);
+  await t.waitFor(`document.querySelector('#add-words')?.value === 'take off'`, 3000);
+  t.check('eksik kelime kutuda kaldı', (await t.eval(`document.querySelector('#add-words')?.value`)) === 'take off');
+  await t.go('#/kelimeler');
   const cards = await t.db('cards', 'en');
   t.check('3 kart kaydedildi', cards.length === 3, cards.map(c => c.word).join(', '));
   t.check('kelime listesinde 3 satır', (await t.eval(`document.querySelectorAll('#words-list .word-row').length`)) === 3);
-  t.check('taslak temizlendi', (await t.eval(`localStorage.getItem('lk2.addDraft.en')`)) === null);
+  t.check('taslakta yalnız eksik kelime var', (await t.eval(`localStorage.getItem('lk2.addDraft.en')`)) === 'take off');
   await t.shot('02_kelimeler');
   const lft = cards.find(c => c.word === 'look forward to');
 
   // re-import the same pack: everything "existing", nothing saved unless update is chosen
   await t.go('#/ekle');
+  await t.type('#add-words', '');
   await t.paste('#add-json', enPack(['look forward to', 'resilient', 'run out of', 'book', 'table']));
   await t.waitFor(`document.querySelector('#pv-save')`, 3000);
   t.check('tekrar içe aktarma: 2 yeni, 3 zaten var', (await t.text('#pv-save')) === '2 kartı kaydet');
@@ -90,15 +93,16 @@ export default async function () {
   await t.click('#study-close'); await t.sleep(600);
   t.check('kapatınca Kartlar ve alt menü', (await t.eval('location.hash')) === '#/kartlar' && await t.navVisible());
 
+  t.check('iki farklı çalışma kartı günlük hedefte', /2\/10/.test(await t.text('#home-goal')));
   // quiz: abandoned quiz is not saved
-  await t.go('#/quiz'); await t.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await t.click('#quiz-start'); await t.sleep(700);
+  await t.go('#/quiz'); await t.click('.quiz-custom summary'); await t.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await t.click('#quiz-start'); await t.sleep(700);
   t.check('quizde alt menü gizli', !(await t.navVisible()));
   await t.click('#quiz-options .option'); await t.sleep(300);
   await t.click('#quiz-close'); await t.sleep(400);
   await t.click('.sheet .btn.primary'); await t.sleep(600);
   t.check('yarıda bırakılan quiz kaydedilmedi', (await t.db('quizzes', 'en')).length === 0 && (await t.db('reviews', 'en')).length === 0);
   // complete quiz: answer the first option each time
-  await t.go('#/quiz'); await t.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await t.click('#quiz-len button:nth-child(1)'); await t.click('#quiz-start'); await t.sleep(700);
+  await t.go('#/quiz'); await t.click('.quiz-custom summary'); await t.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await t.click('#quiz-len button:nth-child(1)'); await t.click('#quiz-start'); await t.sleep(700);
   const optCount = await t.eval(`document.querySelectorAll('#quiz-options .option').length`);
   t.check('4 seçenek (gerçek kartlardan)', optCount === 4, String(optCount));
   for (let i = 0; i < 5; i++) {

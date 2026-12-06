@@ -9,6 +9,8 @@ import * as db from '../db.js';
 import * as P from '../profiles.js';
 import { settings } from '../settings.js';
 import { shouldHintInstall, installBanner } from './install.js';
+import { openGuide } from './guide.js';
+import { sampleBook } from '../migrate.js';
 import { avatar, profileSheet } from './people.js';
 import { hasKey as aiConnected } from '../ai.js';
 import { autoAddWords, resultSheet, aiErrorToast, waitingForQuota, maybeRetryPending, queueForTomorrow } from '../quickadd.js';
@@ -16,11 +18,12 @@ import { autoAddWords, resultSheet, aiErrorToast, waitingForQuota, maybeRetryPen
 /** Cards per day (Ayarlar › Günlük hedef). */
 export const dailyGoal = () => settings().goal || 10;
 
-/** Cards answered in a Quiz today (each card counted once). */
-export function answeredToday(today = todayKey()) {
-  let n = 0;
-  for (const r of state.reviews.values()) if (r.last && todayKey(new Date(r.last)) === today) n++;
-  return n;
+/** Viewing and answering the same card count once. Review dates still come from quizzes. */
+export async function answeredToday(today = todayKey()) {
+  const study = await db.getMeta('studyDay:' + state.lang);
+  const ids = new Set(study?.day === today ? study.ids : []);
+  for (const r of state.reviews.values()) if (r.last && todayKey(new Date(r.last)) === today) ids.add(r.cardId);
+  return ids.size;
 }
 
 async function otherCount(lang) {
@@ -46,21 +49,24 @@ export async function render(ctx) {
 
   if (shouldHintInstall()) screen.append(installBanner(() => ctx.rerender()));
   if (!c.total) {
+    const sample = sampleBook(state.lang);
+    const hidden = await db.getMeta(sample.hiddenKey);
+    const ready = hidden ? books[0]?.id : sample.id;
     screen.append(h('div.hero#home-hero',
       h('div', h('h2', `${L.name} koleksiyonun boş`), h('p', 'Duyduğun, okuduğun kelimeleri ekle. Her biri için anlam, kullanım sıklığı ve 5 örnek cümle hazırlanır.')),
       h('a.btn.light.big#home-add', { href: '#/ekle' }, icon('plus'), 'İlk kelimeni ekle')),
     h('div.actions',
-      action('#/hikaye-yeni?mod=rastgele', 'book', 'Hikâye oku', 'Rastgele, seviyene göre', 'home-story'),
+      ready ? action('#/oku/' + ready, 'book', 'Hikâye oku', 'Okumaya başla', 'home-story') : action('#/hikaye-yeni', 'spark', 'Hikâye oluştur', 'Yeni hikâye', 'home-story'),
       action('#/hikayeler', 'list', 'Kitaplık', 'Hazır kitaplar', 'home-library'),
-      action('#/profil', 'star', 'Nasıl çalışır?', 'Rehber ve ayarlar', 'home-help')));
+      h('button.action#home-help', { type: 'button', onclick: openGuide }, icon('star'), h('span', 'Nasıl çalışır?', h('small', 'Adım adım rehber')))));
     if (state.pending.length) screen.append(pendingBanner());
     return screen;
   }
 
-  const goal = dailyGoal(), done = answeredToday(), pct = Math.min(100, Math.round(done / goal * 100)), streak = streakOf(activity);
-  const studyHref = c.due ? '#/quiz-oyna?pool=due&n=10' : c.fresh ? '#/calis?src=new' : '#/quiz-oyna?pool=all&n=10';
+  const goal = dailyGoal(), done = await answeredToday(), pct = Math.min(100, Math.round(done / goal * 100)), streak = streakOf(activity);
+  const studyHref = c.total < 4 ? '#/calis?src=all' : c.due ? '#/quiz-oyna?pool=due&n=10' : c.fresh ? '#/calis?src=new' : '#/quiz-oyna?pool=all&n=10';
   const title = c.due ? `${c.due} kart tekrar bekliyor` : c.fresh ? `${c.fresh} yeni kart seni bekliyor` : 'Bugünlük tekrar yok';
-  const sub = c.due ? 'Kısa bir tekrar Quiz’i ile hafızanı tazele.' : c.fresh ? 'Kartlara göz at, sonra Quiz ile pekiştir.' : 'Yine de kısa bir Quiz iyi gelir.';
+  const sub = c.total < 4 ? 'Kelimeyi dinle, örneği oku ve anlamını hatırla.' : c.due ? 'Kısa bir tekrar Quiz’i ile hafızanı tazele.' : c.fresh ? 'Kartlara göz at, sonra Quiz ile pekiştir.' : 'Yine de kısa bir Quiz iyi gelir.';
   screen.append(
     h('div.hero#home-hero',
       h('div.hero-row',
@@ -70,12 +76,12 @@ export async function render(ctx) {
       h('div.hero-meta',
         h('span#home-streak', icon('flame'), streak ? `${streak} gün seri` : 'Seriyi bugün başlat'),
         h('span', icon('check'), `${c.learned} öğrenildi`)),
-      h('a.btn.light.big#home-study', { href: studyHref }, icon(c.due ? 'repeat' : 'book'), c.due ? 'Tekrara başla' : c.fresh ? 'Yeni kartlara bak' : 'Quiz yap',
+      h('a.btn.light.big#home-study', { href: studyHref }, icon(c.due ? 'repeat' : 'book'), c.total < 4 ? 'Kartları çalış' : c.due ? 'Tekrara başla' : c.fresh ? 'Yeni kartlara bak' : 'Quiz yap',
         h('span.badge', String(c.due || c.fresh || Math.min(10, c.total))))),
     h('div.actions',
       action('#/calis?src=all', 'book', 'Kart çalış', `${c.total - c.learned || c.total} kart`, 'home-cards'),
-      action('#/quiz', 'quiz', 'Quiz', '5 farklı soru türü', 'home-quiz'),
-      action('#/hikaye-yeni', 'spark', 'Hikâye yaz', 'Kelimelerinden', 'home-story')));
+      action('#/quiz', 'quiz', 'Quiz', c.total < 4 ? '4 kartla açılır' : 'Kısa test', 'home-quiz'),
+      action('#/hikaye-yeni', 'spark', 'Hikâye oluştur', 'Kelimelerinden', 'home-story')));
 
   if (aiConnected()) screen.append(await dailyCard(books, reading));
   const last = reading.filter(r => books.some(b => b.id === r.bookId)).sort((a, b) => b.updatedAt - a.updatedAt)[0];

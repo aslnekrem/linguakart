@@ -40,28 +40,42 @@ export const visibleExamples = card => {
 };
 
 /** opts: {flipped, actions: Node|null, both: show the original and Turkish together (import preview)} */
-export function cardView(card, { flipped = false, actions = null, both = false } = {}) {
+export function cardView(card, { flipped = false, actions = null, both = false, compact = false } = {}) {
   const L = card.lang, S = settings();
   const grammar = Object.entries(card.grammar || {}).filter(([k]) => !(L === 'de' && k === 'article'));
   const examples = visibleExamples(card);
-  const el = h('article.card-view', { class: both ? 'flipped' : '', dataset: { id: card.id || '' } },
-    h('div.cv-top',
-      h('div.chips', card.level ? h('span.chip', card.level) : null, card.pos ? h('span.chip.soft', card.pos) : null, card.learned ? h('span.chip.ok', 'Öğrenildi') : null),
-      actions),
-    h('div.cv-head', wordTitle(card), speakButton(displayWord(card), L, 'Kelimeyi dinle')),
+  const meaningRow = (m, i) => h('li',
+    h('span.num', String(i + 1)),
+    h('div.m-text', m.t ? h('p.t', m.t) : null, h('p.tr', { class: m.t ? '' : 'always' }, m.tr)),
+    S.freq && m.frequency ? dots(m.frequency, 5, 'Bu anlamın sıklığı') : null);
+  const exampleRow = e => h('div.ex', h('span.lvl', e.level || ''),
+    h('div.ex-text', h('p.t', e.t), e.tr ? h('p.tr', e.tr) : null), speakButton(e.t, L, 'Örneği dinle'));
+  const info = [
     S.ipa && card.ipa ? h('p.cv-ipa', card.ipa) : null,
-    S.freq && card.frequency ? h('p.cv-freq', h('span', 'Kullanım sıklığı'), dots(card.frequency)) : null,
-    h('ol.cv-meanings', card.meanings.map((m, i) => h('li',
-      h('span.num', String(i + 1)),
-      h('div.m-text', m.t ? h('p.t', m.t) : null, h('p.tr', { class: m.t ? '' : 'always' }, m.tr)),
-      S.freq && m.frequency ? dots(m.frequency, 5, 'Bu anlamın sıklığı') : null))),
-    examples.length ? h('div.cv-examples', examples.map(e => h('div.ex',
-      h('span.lvl', e.level || ''),
-      h('div.ex-text', h('p.t', e.t), e.tr ? h('p.tr', e.tr) : null),
-      speakButton(e.t, L, 'Örneği dinle')))) : null,
-    grammar.length ? h('details.cv-grammar',
-      h('summary', 'Çekimler ve dilbilgisi'),
-      h('dl', grammar.map(([k, v]) => [h('dt', GRAMMAR_LABELS[k] || k), h('dd', grammarValue(k, v))]))) : null);
+    S.freq && card.frequency ? h('p.cv-freq', h('span', 'Kullanım sıklığı'), dots(card.frequency)) : null];
+  const meanings = card.meanings.map(meaningRow);
+  const rows = examples.map(exampleRow);
+  let lead = null;
+  if (compact && card.sourceSentence) {
+    const source = card.sourceSentence;
+    const match = examples.findIndex(e => e.t.trim() === source.trim());
+    lead = match >= 0 ? rows.splice(match, 1)[0] : h('div.source-example', h('p', source), speakButton(source, L, 'Hikâyedeki cümleyi dinle'));
+  }
+  if (compact && !lead) lead = rows.shift();
+  const grammarDetails = grammar.length ? h('details.cv-grammar', h('summary', 'Çekimler ve dilbilgisi'),
+    h('dl', grammar.map(([k, v]) => [h('dt', GRAMMAR_LABELS[k] || k), h('dd', grammarValue(k, v))]))) : null;
+  const title = h('div.cv-head', wordTitle(card), speakButton(displayWord(card), L, 'Kelimeyi dinle'));
+  const meta = h('div.cv-top', h('div.chips', card.level ? h('span.chip', card.level) : null,
+    card.pos ? h('span.chip.soft', card.pos) : null, card.learned ? h('span.chip.ok', 'Öğrenildi') : null), compact ? null : actions);
+  const el = compact ? h('article.card-view.compact-card', { dataset: { id: card.id || '' } },
+    actions, title,
+    h('ol.cv-meanings.first-meaning', meanings.shift()),
+    lead ? h('div.cv-examples.first-example', card.sourceSentence ? h('small.muted', 'Hikâyedeki cümle') : null, lead) : null,
+    h('details.card-details', h('summary', 'Diğer anlamlar ve örnekler'), h('div.card-more',
+      meta, info, meanings.length ? h('ol.cv-meanings', meanings) : null,
+      rows.length ? h('div.cv-examples', rows) : null, grammarDetails))) :
+    h('article.card-view', { class: both ? 'flipped' : '', dataset: { id: card.id || '' } },
+      meta, title, info, h('ol.cv-meanings', meanings), rows.length ? h('div.cv-examples', rows) : null, grammarDetails);
   if (flipped && !both) setFlipped(el, true);
   return el;
 }
@@ -80,6 +94,6 @@ export function cardWithToggle(card) {
   const btn = h('button.btn.small.ghost.cv-toggle#cv-toggle', { type: 'button', 'aria-pressed': 'false', onclick: () => {
     on = !on; setFlipped(view, on); btn.setAttribute('aria-pressed', String(on)); label.textContent = on ? 'Orijinal' : 'Çevir';
   } }, icon('flip'), label);
-  const view = cardView(card, { actions: btn });
+  const view = cardView(card, { actions: btn, compact: true });
   return view;
 }

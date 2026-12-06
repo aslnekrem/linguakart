@@ -1,13 +1,13 @@
 // Kelime ekle: type words, press "Ekle"; the connected AI prepares the cards and they are added (undo available).
 // Without a connection the same button opens the free key guide; the typed words wait in the box (draft).
 import { h, icon, toast, sheet } from '../ui.js';
-import { state, importCards, createList, removePending } from '../state.js';
+import { state, importCards, createList, removePending, pendingContext } from '../state.js';
 import { header, switchLang, go } from '../main.js';
 import { LANGS, parseCardPack, displayWord, cardKey } from '../model.js';
 import { parseWordInput, looksLikeSentence, MAX_ENTRIES } from '../input.js';
 import { cardPrompt } from '../prompts.js';
 import * as ai from '../ai.js';
-import { autoAddWords, resultSheet, aiErrorToast, queueForTomorrow } from '../quickadd.js';
+import { autoAddWords, remainingWords, resultSheet, aiErrorToast, queueForTomorrow } from '../quickadd.js';
 import { openKeyGuide } from './keyguide.js';
 import { cardView } from '../cardview.js';
 import { pkey, focus } from '../profiles.js';
@@ -32,7 +32,12 @@ export function render(ctx) {
   if (ctx.query.hazirla && state.pending.length) addLines(state.pending.map(p => p.word));
   const chips = h('div.word-chips#add-chips', { 'aria-live': 'polite' });
   const info = h('p.hint#add-info');
-  let freshWords = [];
+  let freshWords = [], retryWords = [];
+  function keepUnfinished(sent, remaining) {
+    retryWords = remaining;
+    ta.value = parseWordInput(ta.value, L.code).entries.filter(w => !sent.includes(w) || remaining.includes(w)).join('\n');
+    update();
+  }
 
   // ----- connected: one button -----
   const progress = h('p.hint#add-progress', { 'aria-live': 'polite' });
@@ -46,17 +51,23 @@ export function render(ctx) {
     const words = [...freshWords];
     try {
       const onProgress = (i, n, phase, secs) => { progress.textContent = phase === 'wait' ? `Yapay zekâ şu an yoğun; ${secs} saniye bekleyip devam ediyor… (${Math.min(words.length, i * ai.CHUNK)}/${words.length})` : i < n ? `Hazırlanıyor… ${Math.min(words.length, i * ai.CHUNK)}/${words.length}` : 'Kaydediliyor…'; };
-      if (ai.reviewFirst()) { const text = await ai.prepareCards(state.lang, words, { signal: running.signal, onProgress }); progress.textContent = ''; openPreview(text, words, () => { ta.value = ''; update(); }); }
+      if (ai.reviewFirst()) {
+        const text = await ai.prepareCards(L.code, words, { signal: running.signal, onProgress, context: pendingContext(words) });
+        if (state.lang !== L.code || !ta.isConnected) return;
+        progress.textContent = '';
+        openPreview(text, words, remaining => keepUnfinished(words, remaining), () => autoBtn.click());
+      }
       else {
         const r = await autoAddWords(words, { signal: running.signal, onProgress });
         progress.textContent = '';
-        ta.value = parseWordInput(ta.value, state.lang).entries.filter(w => !words.includes(w)).join('\n'); update();
+        keepUnfinished(words, r.missing);
         if (r.saved.length && !r.missing.length && !r.invalid.length && r.saved.length <= 3) toast(`Eklendi: ${r.saved.map(displayWord).join(', ')}`);
-        else resultSheet(r);
+        else resultSheet(r, { onRetry: () => autoBtn.click() });
         drawRecent();
       }
     } catch (e) {
       progress.textContent = '';
+      if (state.lang !== L.code) return;
       if (e.code === 'quota-day') {
         // the words are not lost: they wait and are prepared automatically on a later day
         await queueForTomorrow(words);
@@ -69,6 +80,11 @@ export function render(ctx) {
   const drawAutoBtn = () => {
     if (running) return;
     if (!auto) { autoBtn.replaceChildren(icon('spark'), 'Yapay zekâyı bağla (ücretsiz)'); autoBtn.disabled = false; return; }
+    if (freshWords.length && freshWords.every(w => retryWords.includes(w))) {
+      autoBtn.replaceChildren(icon('repeat'), `Kalan ${freshWords.length} kelimeyi yeniden dene`);
+      autoBtn.disabled = false;
+      return;
+    }
     autoBtn.replaceChildren(icon('plus'), freshWords.length > 1 ? `${freshWords.length} kelimeyi ekle` : 'Ekle'); autoBtn.disabled = !freshWords.length;
   };
   const recent = h('div#add-recent');
@@ -100,7 +116,7 @@ export function render(ctx) {
   ta.addEventListener('input', update);
   ta.addEventListener('keydown', e => { if (auto && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); autoBtn.click(); } });
 
-  clearBox = () => { ta.value = ''; update(); };
+  clearBox = remaining => keepUnfinished([...boxWords], remaining);
   update(); drawRecent();
   const pendingLink = state.pending.length && !ctx.query.hazirla
     ? h('a.link.small#add-pending', { href: '#/ekle?hazirla=1' }, `Hikâyelerden bekleyen ${state.pending.length} kelimeyi ekle`) : null;
@@ -115,7 +131,7 @@ export function render(ctx) {
 }
 
 /** The prepared cards before saving ("Eklemeden önce göster"). asked = the words that were sent. */
-function openPreview(text, asked = [], onSaved = () => {}) {
+function openPreview(text, asked = [], onSaved = () => {}, onRetry = null) {
   let parsed;
   try { parsed = parseCardPack(text, state.lang, state.byKey); }
   catch (e) {
@@ -127,16 +143,15 @@ function openPreview(text, asked = [], onSaved = () => {}) {
     } else toast(e.message, 'error');
     return;
   }
-  previewSheet(parsed, asked, onSaved);
+  previewSheet(parsed, asked, onSaved, onRetry);
 }
 /** Tests: the preview for a ready card pack, and the instruction for the words in the box. */
 export const _test = { preview: text => openPreview(text, boxWords, clearBox), get prompt() { return lastPrompt; } };
 
-function previewSheet(parsed, asked, onSaved) {
+function previewSheet(parsed, asked, onSaved, onRetry) {
   const items = parsed.items;
   const n = s => items.filter(i => i.status === s).length;
-  const got = new Set(items.filter(i => i.draft).flatMap(i => [i.draft.word.toLowerCase(), displayWord(i.draft).toLowerCase()]));
-  const missing = asked.filter(w => !got.has(w.toLowerCase()) && !state.byKey.has(cardKey({ word: w, lang: state.lang })));
+  const missing = remainingWords(asked, items);
   let listId = '';
   sheet(close => {
     const update = h('input', { type: 'checkbox', id: 'pv-update' });
@@ -149,20 +164,23 @@ function previewSheet(parsed, asked, onSaved) {
       catch (e) { toast(e.message, 'error'); listSel.value = listId; }
     });
     const saveBtn = h('button.btn.primary#pv-save', { type: 'button' });
+    const retryBtn = missing.length && onRetry ? h('button.btn.primary', { type: 'button', onclick: () => { close(); onSaved(missing); onRetry(); } },
+      'Kalan ' + missing.length + ' kelimeyi yeniden dene') : null;
     const refresh = () => {
       const k = n('new') + (update.checked ? n('existing') : 0);
       saveBtn.textContent = k ? `${k} kartı kaydet` : 'Kaydedilecek kart yok';
       saveBtn.disabled = !k;
+      if (retryBtn) { retryBtn.hidden = !!k; saveBtn.hidden = !k; }
     };
     update.addEventListener('change', refresh); refresh();
     saveBtn.addEventListener('click', async () => {
       saveBtn.disabled = true;
       try {
         const saved = await importCards(items, { listId: listId || null, updateExisting: update.checked });
-        await removePending(saved.map(c => c.word));
-        close(); onSaved();
+        await removePending([...asked.filter(w => !missing.includes(w)), ...saved.map(c => c.word)]);
+        close(); onSaved(missing);
         toast(`${saved.length} kart kaydedildi.`);
-        go('#/kelimeler?yeni=1');
+        if (!missing.length) go('#/kelimeler?yeni=1');
       } catch (e) { saveBtn.disabled = false; toast('Kaydedilemedi, hiçbir şey değişmedi: ' + e.message, 'error'); }
     });
     return h('div.preview',
@@ -180,7 +198,7 @@ function previewSheet(parsed, asked, onSaved) {
       })),
       n('existing') ? h('label.check', update, h('span', `Zaten var olan ${n('existing')} kartı bu yeni içerikle güncelle (geçmişi ve listeleri korunur)`)) : null,
       state.lists.length || true ? h('label.field', h('span', 'İstersen bir listeye de ekle'), listSel) : null,
-      h('div.row-end.sticky-actions', h('button.btn.ghost#pv-cancel', { type: 'button', onclick: () => close() }, 'İptal'), saveBtn));
+      h('div.row-end.sticky-actions', h('button.btn.ghost#pv-cancel', { type: 'button', onclick: () => close() }, 'İptal'), saveBtn, retryBtn));
   }, { title: 'Kaydetmeden önce kontrol et', wide: true });
 }
 const stat = (v, label, cls = '') => h('div.stat', { class: cls }, h('strong', String(v)), h('span', label));

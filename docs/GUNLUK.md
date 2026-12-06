@@ -12,6 +12,13 @@ Biçim:
 
 ---
 
+## 2026-12-06 · Codex · 2.18.0
+- İlk açılışın mevcut adımları korundu. Dil seçiminden sonra çevrimdışı örnek kart denenebilir ve kişinin kendi kelimesi Ekle ekranına taşınır. Kartlarda önce bir örnek, isteğe bağlı ayrıntılar ve sade bir kısa test ekranı var.
+- Günlük hedef aynı dilde, aynı gün bakılan ve testlerde cevaplanan farklı kartları birer kez sayar. Yedekleme bu ilerlemeyi taşır. Tekrar takvimini test cevapları belirler.
+- “Hikâye oku” hazır kitaba, “Nasıl çalışır?” rehbere gider. Almanca örnek kitap eklendi. Bekleyen hikâye kelimesinin kaynak cümlesi kart hazırlanırken kullanılır. Kısmi yanıtta eksik kelimeler kutuda kalır ve yeniden denenebilir.
+- Testler: mantık 19/19 geçti. İlk tarayıcı turunda 476 geçti, 2 başarısız. Eski kitap/adım sayıları ile kaynak cümleyi arayan test düzeltildi. Son tam turda 20 dosyada 415 kontrol geçti, 2 dosya yerel sunucu bağlantıyı reddettiği için başlayamadı. Bu iki dosya ayrı sunucuda yeniden çalıştırıldı ve 64/64 geçti. Sonuçta 22 dosyanın 479 kontrolü geçti.
+- Açık kalan: gerçek iPhone ve gerçek Gemini ile deneme. Rol yapma sohbeti, dinle ve tekrar et ve FSRS önceki devirde bekleyen fikirler olarak kayıtlı.
+
 ## 2026-12-05 · Claude · 2.17.0
 - Güncellemeler sessiz: bant ve "Güncelle/Sonra" sorusu kaldırıldı. Yeni sürüm arka plana geçerken/öne gelirken, iş yokken
   uygulanır; sonra "Yenilikler" (`js/updates.js`, `tools/build-sw.mjs`). Kullanıcı: "nasılsa güncellenecek, sormasın, ne değiştiğini söylesin".

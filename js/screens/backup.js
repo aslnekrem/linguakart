@@ -19,6 +19,7 @@ export async function buildBackup() {
     const data = {};
     for (const s of STORES) data[s] = await db.all(s, lang);
     data.pending = await db.getMeta('pending:' + lang, []);
+    data.studyDay = await db.getMeta('studyDay:' + lang);
     data.activity = await db.getMeta('activity:' + lang, {});
     const bookIds = new Set(data.books.map(b => b.id));
     data.images = [];
@@ -85,6 +86,11 @@ async function applyMerge(data, plan) {
     const curQ = new Set((await db.all('quizzes', lang)).map(q => q.id));
     for (const q of d.quizzes || []) if (!curQ.has(q.id)) ops.push({ store: 'quizzes', put: q });
     for (const b of p.books) ops.push({ store: 'books', put: b });
+    if (d.studyDay?.day === todayKey() && Array.isArray(d.studyDay.ids)) {
+      const current = await db.getMeta('studyDay:' + lang);
+      const ids = new Set([...(current?.day === todayKey() ? current.ids : []), ...d.studyDay.ids]);
+      ops.push({ store: 'meta', put: { key: 'studyDay:' + lang, value: { day: todayKey(), ids: [...ids] } } });
+    }
     const pend = await db.getMeta('pending:' + lang, []), have = new Set(pend.map(x => x.word.toLowerCase()));
     for (const x of d.pending || []) if (x?.word && !have.has(x.word.toLowerCase())) pend.push(x);
     ops.push({ store: 'meta', put: { key: 'pending:' + lang, value: pend } });
@@ -106,6 +112,7 @@ async function applyReplace(data, langs) {
     for (const s of STORES) for (const row of d[s] || []) ops.push({ store: s, put: row });
     for (const im of images) ops.push({ store: 'images', put: im });
     ops.push({ store: 'meta', put: { key: 'pending:' + lang, value: d.pending || [] } }, { store: 'meta', put: { key: 'activity:' + lang, value: d.activity || {} } });
+    ops.push({ store: 'meta', put: { key: 'studyDay:' + lang, value: Array.isArray(d.studyDay?.ids) ? d.studyDay : null } });
     await db.write(ops); // one transaction per language: all or nothing
   }
 }
