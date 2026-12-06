@@ -35,7 +35,8 @@ export default async function () {
   const after = await t.db('cards', 'en'), by = w => after.find(c => c.word === w);
   const prompts = await t.eval('window.__prompts');
   t.check('yalnız güçlü model (Flash) soruldu, kelime aynen korundu', prompts.length === 1 && prompts[0].startsWith('gemini-3.8-flash |') && /listedeki yazımı aynen koru/.test(prompts[0]) && /1\. harbour\n2\. lantern/.test(prompts[0]), prompts.map(p => p.slice(0, 40)).join(' / '));
-  t.check('yenilenen kartlar: 3 anlam, yeni örnekler, kural sürümü 4', ['harbour', 'lantern'].every(w => by(w).meanings.length === 3 && by(w).gen === 4 && /New A1 sentence/.test(by(w).examples[0].t)));
+  const V = await t.eval("import('./js/prompts.js').then(m => m.CARD_RULES_VERSION)");
+  t.check('yenilenen kartlar: 3 anlam, yeni örnekler, güncel kural sürümü', ['harbour', 'lantern'].every(w => by(w).meanings.length === 3 && by(w).gen === V && /New A1 sentence/.test(by(w).examples[0].t)));
   t.check('aynı kart: id ve oluşturma zamanı aynı, “öğrenildi” korundu', ['harbour', 'lantern'].every(w => by(w).id === id(w) && by(w).createdAt === before.find(c => c.word === w).createdAt) && by('lantern').learned === true);
   t.check('elle düzenlenen karta dokunulmadı', by('meadow').meanings[0].t === 'my own meaning' && by('meadow').edited === true && !by('meadow').gen);
   t.check('günlük sayaç: 1 istek', (await t.eval(`JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.endsWith('lk2.renewDay')))).n`)) === 1);
@@ -47,6 +48,6 @@ export default async function () {
   const kettle = (await t.db('cards', 'en')).find(c => c.word === 'kettle');
   const last = (await t.eval('window.__prompts')).at(-1) || '';
   t.check('Flash’ın günlük hakkı bitince: kart Flash-Lite’tan gelir, sonra yenilenmek üzere işaretlenir',
-    !!kettle && kettle.gen === 3 && last.startsWith('gemini-3.5-flash-lite |') && (await t.eval(`import('./js/quickadd.js').then(q => q.cardsToRenew().some(c => c.word === 'kettle'))`)), `${kettle?.gen} ${last.slice(0, 30)}`);
+    !!kettle && kettle.gen === V - 1 && last.startsWith('gemini-3.5-flash-lite |') && (await t.eval(`import('./js/quickadd.js').then(q => q.cardsToRenew().some(c => c.word === 'kettle'))`)), `${kettle?.gen} ${last.slice(0, 30)}`);
   return t.done();
 }

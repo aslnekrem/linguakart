@@ -12,6 +12,15 @@ Biçim:
 
 ---
 
+## 2026-12-06 · Claude · 2.21.0
+- **Sekmeler Instagram gibi** (`js/main.js`): kullanıcı Kelimeler › kart › Profil › Kelimeler'de kartın kaybolmasını sordu. Her sekmenin kendi ekran yığını var; dönünce son ekran, açık sekmeye dokununca ilk ekran.
+- **Hız** (`js/ai.js`, `js/screens/add.js`, `js/quickadd.js`): kullanıcı eklemenin çok uzun sürdüğünü ve bitmediğini bildirdi. 5 kelime/istek, 2–3 istek aynı anda, süre sınırı 3/4 dk, süre aşımı tek yeniden deneme; ilerleme satırı model ve saniyeyi gösterir. Gerçek neden ölçülmedi (telefonda hangi model/kaç saniye bilinmiyor).
+- **Claude** (`js/ai.js`, `js/screens/ai.js`): kullanıcı Claude kredisi yükledi. Kart isteklerinde effort "low" → "medium"; model seçimi Haiku/Sonnet/Opus (tahmini 100 kart maliyetiyle); aylık sayaç model fiyatıyla; ücretli anahtarla eski kart yenileme yalnız kullanıcı açarsa (maliyet yazılır). Kredi yalnız o cihazda; "Başka telefonlara da bağla" bağlantısı krediyi paylaştırır.
+- **Kart kalitesi** (`js/prompts.js`, kural 5): deyim anlamlarının hepsi (auf jeden Fall), doğal cümleler (iş bağlamına zorlama yok), doğal Türkçe çeviri, kısa açıklama. **Örneklerde numara yerine seviye** (`js/cardview.js`, kullanıcı istedi).
+- **Sorulan:** uygulama kapalı/arka plandayken yenileme olur mu? Hayır; iPhone web uygulamasında kod yalnız uygulama ekrandayken çalışır (DEVIR_TESLIM §7.1).
+- **Testler:** mantık 23/23 geçti. Tarayıcı tam set: 25 dosyada 552 kontrol geçti; t09'da 2 kontrol bilinçli değişen cümle ve effort ayarı yüzünden başarısızdı, test güncellenip t09 yeniden çalıştırıldı (51/51). Sonuçta 554 kontrol geçti; yeni `t25_tabs221` (18) dahil. Gerçek iPhone, gerçek Gemini ve gerçek Claude ile denenmedi.
+- **Açık kalan:** yavaşlığın gerçek nedeni (kullanıcıdan ilerleme satırını iste); Claude ile gerçek kalite/süre ölçümü (kullanıcının onayı ve kredisiyle); geçmişi yeniden yazma kararı (bekliyor).
+
 ## 2026-12-06 · Claude · 2.20.0
 - **Uzun listeler** (`js/screens/add.js`, `js/input.js`, `js/quickadd.js`, `js/state.js`): kutuya 500 kelime; 40'lık turlarla hazırlanıp tur tur kaydedilir; "Listeye de ekle" (+ Yeni liste sayfası) yeni kartları ve zaten var olan kelimeleri listeye koyar; günlük sınırda kalanlar listesiyle bekler (`pending[].listId`, `prepareWaiting`). Kullanıcı bir oyun/dizi için 500 kelimelik liste istiyordu.
 - **Hikâyede kelime seçimi** (`js/screens/stories.js`): grup bütün havuz; uzunluğa göre 8–20 kelime; `smartPick` (önce tekrar zamanı gelenler, hikâyede geçmeyenler), "Başka kelimeler", aramalı "Listeden seç" (en fazla 25).

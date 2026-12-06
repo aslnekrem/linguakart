@@ -45,7 +45,7 @@ export default async function () {
   await t.type('#add-words', words.join('\n')); await t.sleep(200);
   t.check('45 kelime: 44 yeni, var olan listeye eklenecek', (await t.text('#add-auto')) === '44 kelimeyi ekle' && /1 tanesi zaten var, listeye eklenir/.test(await t.text('#add-info') || ''), `${await t.text('#add-auto')} | ${await t.text('#add-info')}`);
   t.check('uzun listede ilk kelimeler ve “+N”', (await t.eval(`document.querySelectorAll('#add-chips .wchip:not(.more)').length`)) === 45 || (await t.text('#add-chips-more')) !== null);
-  await t.eval('window.__calls = 0; window.__quotaAfter = 5; 1'); // the first round needs exactly 5 requests
+  await t.eval('window.__calls = 0; window.__quotaAfter = 8; 1'); // the first round (40 words) needs exactly 8 requests of 5
   await t.click('#add-auto');
   const queued = await t.waitFor(`/40 kart eklendi\\. 4 kelime bekleme listesine alındı/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 20000);
   t.check('günlük sınır dolunca: ilk tur kaydedildi, kalan bekliyor', !!queued, await t.text('#toasts'));
@@ -99,6 +99,6 @@ export default async function () {
   const old = (await t.db('cards', 'de')).find(c => c.word === 'beeilen');
   await t.eval(`localStorage.removeItem('lk2.aiDayOut'); localStorage.removeItem('lk2.noRenew'); import('./js/quickadd.js').then(q => q.renewOldCards({ gap: 10 })).then(() => { localStorage.setItem('lk2.noRenew', '1'); return 1; })`);
   const fixed = (await t.db('cards', 'de')).find(c => c.id === old?.id);
-  t.check('yenilemede aynı kart “sich beeilen” oldu (kimlik aynı)', !!old && fixed?.word === 'sich beeilen' && fixed.gen === 4 && fixed.createdAt === old.createdAt, `${fixed?.word} ${fixed?.gen}`);
+  t.check('yenilemede aynı kart “sich beeilen” oldu (kimlik aynı)', !!old && fixed?.word === 'sich beeilen' && fixed.gen === await t.eval("import('./js/prompts.js').then(m => m.CARD_RULES_VERSION)") && fixed.createdAt === old.createdAt, `${fixed?.word} ${fixed?.gen}`);
   return t.done();
 }

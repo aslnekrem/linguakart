@@ -64,7 +64,8 @@ export default async function () {
   const res = await t.waitFor(`document.querySelector('#add-result') ? document.querySelector('.sheet h2, .sheet-title')?.textContent || 'ok' : null`, 8000);
   t.check('kartlar doğrudan eklendi (özet gösterildi)', !!res && (await t.db('cards', 'en')).length === 10, String(res));
   const calls = await t.eval('window.__ai');
-  t.check('8’erli parçalar + model yedeği', calls.length === 3 && calls[0].startsWith('gemini-3.8-flash') && calls[1].startsWith('gemini-3.5-flash-lite') && calls[2].startsWith('gemini-3.5-flash-lite'), JSON.stringify(calls));
+  // 2.21: 5 words a request, two requests at once; both may meet the missing model first
+  t.check('5’erli parçalar (aynı anda) + model yedeği', calls.filter(c => c.startsWith('gemini-3.5-flash-lite')).length === 2 && calls.length <= 4 && calls[0].startsWith('gemini-3.8-flash') && calls.slice(-1)[0].startsWith('gemini-3.5-flash-lite'), JSON.stringify(calls));
   t.check('çalışan model öne alındı', (await t.eval(`JSON.parse(localStorage.getItem('lk2.ai')).models[0]`)) === 'gemini-3.5-flash-lite');
   t.check('kutu boşaldı, son eklenenler görünüyor', (await t.eval(`document.querySelector('#add-words').value`)) === '' && /Son eklenenler/.test(await t.text('#add-recent') || ''));
   await t.shot('ekle_bagli');
@@ -84,7 +85,7 @@ export default async function () {
   // quota error is explained, nothing saved
   await t.go('#/ekle'); await t.eval(mockAi('quota'));
   await t.type('#add-words', 'kettle'); await t.sleep(200); await t.click('#add-auto');
-  const waiting = await t.waitFor(`/yoğun; [0-9]+ saniye bekleyip/.test(document.querySelector('#add-progress')?.textContent || '') ? 1 : null`, 6000);
+  const waiting = await t.waitFor(`/yoğun; [0-9]+ sn sonra yeniden deniyor/.test(document.querySelector('#add-progress')?.textContent || '') ? 1 : null`, 6000);
   t.check('dakikalık sınırda bekleyip yeniden dener (ekranda yazar)', !!waiting);
   await t.click('#add-auto'); await t.sleep(400);
   t.check('“Durdur” ile vazgeçilir, hiçbir şey eklenmez', /Durduruldu/.test(await t.text('#toasts') || '') && !(await t.db('cards', 'en')).some(c => c.word === 'kettle'));
@@ -202,7 +203,7 @@ export default async function () {
   await t.go('#/ekle'); await t.type('#add-words', 'harbourmaster'); await t.sleep(150); await t.click('#add-auto');
   await t.waitFor(`(window.__claude||[]).some(c=>c.u.endsWith('/v1/messages')) ? 1 : null`, 6000); await t.sleep(500);
   const req = await t.eval(`window.__claude.find(c=>c.u.endsWith('/v1/messages'))`);
-  t.check('Claude isteği: tarayıcı başlığı, Haiku, düşük çaba', req && req.h['anthropic-dangerous-direct-browser-access'] === 'true' && req.h['anthropic-version'] && req.b.model === 'claude-haiku-5-5' && req.b.output_config?.effort === 'low' && !('temperature' in req.b));
+  t.check('Claude isteği: tarayıcı başlığı, Haiku, kartlar için orta çaba (2.21)', req && req.h['anthropic-dangerous-direct-browser-access'] === 'true' && req.h['anthropic-version'] && req.b.model === 'claude-haiku-5-5' && req.b.output_config?.effort === 'medium' && !('temperature' in req.b));
   t.check('Claude ile kart doğrudan eklendi', (await t.db('cards', 'en')).some(c => c.word === 'harbourmaster'));
   await t.go('#/ai', 600);
   t.check('bu ayın tahmini maliyeti gösteriliyor', /1 istek · tahmini maliyet bir sentten az/.test(await t.text('#ai-usage') || ''), await t.text('#ai-usage'));

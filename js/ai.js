@@ -14,7 +14,18 @@ export const PROVIDERS = {
     price: { model: 'claude-haiku-5-5', in: 0.10, out: 0.50 } },
   openai: { name: 'OpenAI (ChatGPT)', short: 'OpenAI', paid: true, badge: 'Ücretli · ucuz', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…' },
 };
-export const CHUNK = 8; // words per request: keeps answers short enough to never be cut off
+// words per request. 2.21: 5 (was 8) — the 2.19 cards are about twice as long, so 8 cards took 1–2 minutes and could hit
+// the time limit; smaller requests, sent 2–3 at a time (prepareCards), finish much sooner.
+export const CHUNK = 5;
+/** Claude models the person can choose for cards (2.21, Profil › Yapay zekâ bağlantısı). US$ per 1M tokens (Nov 2026). */
+export const CLAUDE_TIERS = {
+  haiku: { model: 'claude-haiku-5-5', label: 'Haiku 5.5', note: 'en ucuz', in: 0.10, out: 0.50 },
+  sonnet: { model: 'claude-sonnet-5-5', label: 'Sonnet 5.5', note: 'daha kaliteli', in: 2, out: 10 },
+  opus: { model: 'claude-opus-5-5', label: 'Opus 5.5', note: 'en kaliteli', in: 4, out: 20 },
+};
+const PRICE = Object.fromEntries(Object.values(CLAUDE_TIERS).map(t => [t.model, t]));
+/** Rough US$ for n cards with a Claude tier (≈500 input and ≈1500 output tokens a card, thinking included). */
+export const cardCost = (n, tier = claudeTier()) => { const t = CLAUDE_TIERS[tier]; return n * (500 * t.in + 1500 * t.out) / 1e6; };
 
 const CFG = 'lk2.ai', OLD_KEY = 'lk2.aiKey', REVIEW = 'lk2.aiReview', USAGE = 'lk2.aiUsage';
 const ls = {
@@ -44,6 +55,12 @@ export const hasKey = () => !!config();
 export const getKey = () => config()?.key || '';
 export const provider = () => { const c = config(); return c ? { id: c.provider, ...PROVIDERS[c.provider] } : null; };
 export const clearKey = () => saveConfig(null);
+export const claudeTier = () => { const t = config()?.tier; return CLAUDE_TIERS[t] ? t : 'haiku'; };
+export function setClaudeTier(tier) { const c = config(); if (c && CLAUDE_TIERS[tier]) saveConfig({ ...c, tier }); }
+/** Paid keys: renewing older cards in the background only when the person switched it on (it costs money). */
+const RENEW_PAID = 'lk2.aiRenewPaid';
+export const renewPaid = () => ls.get(RENEW_PAID) === '1';
+export const setRenewPaid = on => ls.set(RENEW_PAID, on ? '1' : '');
 /** "Show before saving" (off by default: words are added directly). */
 export const reviewFirst = () => ls.get(REVIEW) === '1';
 export const setReviewFirst = on => ls.set(REVIEW, on ? '1' : '');
@@ -95,9 +112,9 @@ const API = {
     list: key => ['https://api.anthropic.com/v1/models?limit=100', { headers: API.claude.headers(key) }],
     models: data => pickClaude((data.data || []).map(m => m.id)),
     fallback: ['claude-haiku-5-5'],
-    request: (model, prompt, key) => ['https://api.anthropic.com/v1/messages', {
+    request: (model, prompt, key, json, effort = 'medium') => ['https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: API.claude.headers(key),
-      body: JSON.stringify({ model, max_tokens: 16000, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] }) }],
+      body: JSON.stringify({ model, max_tokens: 16000, output_config: { effort }, messages: [{ role: 'user', content: prompt }] }) }],
     answer: data => {
       if (data?.stop_reason === 'refusal') throw new AiError('Yapay zekâ bu isteği yanıtlamadı. Kelimeleri değiştirip yeniden dene.', 'empty');
       if (data?.stop_reason === 'max_tokens') throw truncated();
@@ -151,11 +168,13 @@ async function send(providerId, [url, init], signal) {
 /** Pulls the text out of a Gemini answer (kept for tests and older callers). */
 export const answerText = data => API.gemini.answer(data).text;
 
-function recordUsage(providerId, inTok, outTok) {
+function recordUsage(providerId, inTok, outTok, model = '') {
   try {
     const month = new Date().toISOString().slice(0, 7), u = JSON.parse(ls.get(USAGE) || '{}');
     const m = u[month] ||= {}; const p = m[providerId] ||= { in: 0, out: 0, calls: 0 };
     p.in += inTok; p.out += outTok; p.calls++;
+    const price = PRICE[model] || PROVIDERS[providerId]?.price;
+    if (price) p.usd = (p.usd || 0) + (inTok * price.in + outTok * price.out) / 1e6; // 2.21: each model at its own price
     for (const k of Object.keys(u).sort().slice(0, -12)) delete u[k];
     ls.set(USAGE, JSON.stringify(u));
   } catch (_) {}
@@ -166,7 +185,7 @@ export function usageThisMonth() {
   try {
     const p = JSON.parse(ls.get(USAGE) || '{}')[new Date().toISOString().slice(0, 7)]?.[c.provider] || { in: 0, out: 0, calls: 0 };
     const price = PROVIDERS[c.provider].price;
-    return { ...p, usd: price ? (p.in * price.in + p.out * price.out) / 1e6 : null, free: !PROVIDERS[c.provider].paid };
+    return { ...p, usd: p.usd ?? (price ? (p.in * price.in + p.out * price.out) / 1e6 : null), free: !PROVIDERS[c.provider].paid };
   } catch (_) { return null; }
 }
 
@@ -213,23 +232,26 @@ export function bestOutToday() {
  *  Flash's small daily limit stays for cards). bestOnly: no fallback (background card renewal: only the best model).
  *  While it runs, a downloaded new app version waits (busy). */
 export const generate = (prompt, opts) => busy(() => generateNow(prompt, opts));
-async function generateNow(prompt, { signal, json = true, onWait, prefer = 'best', bestOnly = false, onModel } = {}) {
+async function generateNow(prompt, { signal, json = true, onWait, prefer = 'best', bestOnly = false, onModel, onAsk, effort = 'medium' } = {}) {
   const c = config();
   if (!c) throw new AiError('Yapay zekâ bağlantısı yok.', 'nokey');
   const gemini = c.provider === 'gemini';
   let order = gemini ? pickGemini([...(c.models || []), ...API.gemini.fallback]) : [...new Set([...(c.models || []), ...API[c.provider].fallback])];
   if (gemini && prefer === 'lite') order = [...order.filter(m => /lite/.test(m)), ...order.filter(m => !/lite/.test(m))];
+  if (c.provider === 'claude') order = [...new Set([CLAUDE_TIERS[claudeTier()].model, ...order])]; // the chosen model first
   if (bestOnly) order = order.slice(0, 1);
   if (gemini) { const out = outToday(), left = order.filter(m => !out.includes(m)); if (left.length) order = left; else if (bestOnly) throw new AiError('Gemini’nin bugünkü ücretsiz sınırı doldu. Yarın yeniden dene.', 'quota-day'); }
   let last, timeouts = 0; const missing = [];
   for (let mi = 0; mi < order.length; mi++) {
     const model = order[mi];
     for (let attempt = 0; ; attempt++) {
-      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), gemini ? 90_000 : 150_000);
+      // 2.21: 3 / 4 minutes (was 1.5 / 2.5): a long answer that is still being written is not thrown away
+      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), gemini ? 180_000 : 240_000);
       const onAbort = () => ctrl.abort('cancel'); signal?.addEventListener('abort', onAbort);
       try {
-        const out = API[c.provider].answer(await send(c.provider, API[c.provider].request(model, prompt, c.key, json), ctrl.signal));
-        recordUsage(c.provider, out.in, out.out);
+        onAsk?.(model);
+        const out = API[c.provider].answer(await send(c.provider, API[c.provider].request(model, prompt, c.key, json, effort), ctrl.signal));
+        recordUsage(c.provider, out.in, out.out, model);
         if (!out.text.trim()) throw new AiError('Boş cevap geldi. Yeniden dene.', 'empty');
         if (missing.length) saveConfig({ ...c, models: (c.models || []).filter(m => !missing.includes(m)) }); // not asked again
         onModel?.(model);
@@ -255,9 +277,9 @@ async function generateNow(prompt, { signal, json = true, onWait, prefer = 'best
 
 /** Asks once more when the answer cannot be read (small models sometimes break the JSON). */
 const BROKEN = 'Yapay zekânın cevabı bozuk geldi (iki kez). Biraz sonra yeniden dene.';
-export async function generateParsed(prompt, parse, { signal, onRetry, onWait, prefer, bestOnly, onModel } = {}) {
+export async function generateParsed(prompt, parse, { signal, onRetry, onWait, prefer, bestOnly, onModel, onAsk } = {}) {
   for (let attempt = 0; ; attempt++) {
-    const text = await generate(prompt, { signal, onWait, prefer, bestOnly, onModel });
+    const text = await generate(prompt, { signal, onWait, prefer, bestOnly, onModel, onAsk });
     try { return parse(text); }
     catch (e) { if (e instanceof AiError || attempt >= 1) throw e instanceof AiError ? e : new AiError(BROKEN, 'format'); onRetry?.(); }
   }
@@ -267,27 +289,42 @@ export async function generateParsed(prompt, parse, { signal, onRetry, onWait, p
  *  the card rules (gen) so older cards can be renewed. context: {word: sentence it came from} — that meaning must be on
  *  the card. keepWords + bestOnly: renewal of existing cards (same word, best model only). */
 export const prepareCards = (lang, words, opts) => busy(() => prepareCardsNow(lang, words, opts));
-async function prepareCardsNow(lang, words, { onProgress, signal, context = null, keepWords = false, bestOnly = false } = {}) {
+async function prepareCardsNow(lang, words, { onProgress, signal, context = null, keepWords = false, bestOnly = false, chunk = CHUNK } = {}) {
   const chunks = [];
-  for (let i = 0; i < words.length; i += CHUNK) chunks.push(words.slice(i, i + CHUNK));
-  const cards = [];
-  for (let i = 0; i < chunks.length; i++) {
-    onProgress?.(i, chunks.length);
+  for (let i = 0; i < words.length; i += chunk) chunks.push(words.slice(i, i + chunk));
+  const perChunk = new Array(chunks.length);
+  let next = 0, finished = 0, failed = null;
+  onProgress?.(0, chunks.length);
+  const one = async i => {
     // many words = many requests: a busy AI or the per-minute limit is waited out instead of losing the batch
-    const onWait = s => onProgress?.(i, chunks.length, 'wait', s);
+    const onWait = s => onProgress?.(finished, chunks.length, 'wait', s);
+    const onAsk = m => onProgress?.(finished, chunks.length, 'ask', m);
     let used = '';
-    const data = await patiently(() => generateParsed(cardPrompt(lang, chunks[i], { focus: focus(), context, keepWords }), extractJson, { signal, onWait, bestOnly, onModel: m => { used = m; } }), { signal, onWait });
+    const data = await patiently(() => generateParsed(cardPrompt(lang, chunks[i], { focus: focus(), context, keepWords }), extractJson, { signal, onWait, bestOnly, onAsk, onModel: m => { used = m; } }), { signal, onWait });
     const list = Array.isArray(data) ? data : Array.isArray(data?.cards) ? data.cards : [];
     // made by Flash-Lite (Flash's daily limit was used up): marked one version lower, so Flash renews it on a later day
     const gen = /flash-lite/.test(used) ? CARD_RULES_VERSION - 1 : CARD_RULES_VERSION;
+    perChunk[i] = [];
     for (const c of list) {
       if (!c || typeof c !== 'object') continue;
       const asked = chunks[i].find(w => [c.asked, c.word, [c.grammar?.article, c.word].filter(Boolean).join(' ')]
         .some(value => typeof value === 'string' && value.toLowerCase() === w.toLowerCase()));
       const sourceSentence = asked && context && Object.hasOwn(context, asked) ? context[asked] : undefined;
-      cards.push({ ...c, gen, sourceSentence });
+      perChunk[i].push({ ...c, gen, sourceSentence });
     }
-  }
+  };
+  // 2.21: several requests at once — free Gemini 2 (its per-minute limit), paid services 3
+  const worker = async () => {
+    while (!failed && next < chunks.length) {
+      const i = next++;
+      try { await one(i); finished++; onProgress?.(finished, chunks.length); }
+      catch (e) { failed ||= e; }
+    }
+  };
+  const parallel = config()?.provider === 'gemini' ? 2 : 3;
+  await Promise.all(Array.from({ length: Math.min(parallel, chunks.length) }, worker));
+  if (failed) throw failed;
+  const cards = perChunk.flat();
   onProgress?.(chunks.length, chunks.length);
   return JSON.stringify({ format: LANGS[lang].format, language: lang, cards });
 }
@@ -303,10 +340,11 @@ const pause = (ms, signal) => new Promise((resolve, reject) => {
   signal?.addEventListener('abort', () => { clearTimeout(t); reject(new AiError('İptal edildi.', 'cancel')); }, { once: true });
 });
 async function patiently(fn, { signal, onWait } = {}) {
-  for (let i = 0; ; i++) {
+  for (let i = 0, timeouts = 0; ; i++) {
     try { return await fn(); }
     catch (e) {
       if (e.code === 'cancel' || !['quota', 'server', 'timeout', 'network'].includes(e.code) || i >= PATIENCE.length) throw e;
+      if (e.code === 'timeout' && timeouts++ >= 1) throw e; // 2.21: one more try only (each can take minutes)
       onWait?.(PATIENCE[i]);
       await pause(PATIENCE[i] * 1000, signal);
     }

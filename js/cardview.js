@@ -74,10 +74,11 @@ export function cardView(card, { flipped = false, actions = null, both = false }
     S.freq && card.frequency ? h('span.cv-freq', metaBits.length ? ' · ' : '', T.freq, ' ', dots(card.frequency)) : null,
     card.learned ? h('span.chip.ok', 'Öğrenildi') : null) : null;
 
-  const exampleRow = (e, i) => h('li.ex', { class: e.story ? 'from-story' : '' },
-    h('span.cv-n', String(i + 1)),
-    h('div.ex-text', h('p.t', e.t), both && e.tr ? h('p.tr', e.tr) : null,
-      e.story || e.level ? h('span.lvl', e.story ? ['Hikâyeden', e.level ? ' · ' + e.level : ''] : e.level) : null),
+  // 2.21 (the user's wish): the level stands where the number was (A2, B1 …); the Turkish side uses the same labels
+  const tag = e => e.level || (e.story ? '★' : '•');
+  const exampleRow = e => h('li.ex', { class: e.story ? 'from-story' : '' },
+    h('span.lvl', tag(e)),
+    h('div.ex-text', h('p.t', e.t), both && e.tr ? h('p.tr', e.tr) : null, e.story ? h('small.story-tag', 'Hikâyeden') : null),
     speakButton(e.t, L, 'Örneği dinle'));
   const defs = S.defs ? card.meanings.filter(m => m.t) : [];
 
@@ -97,7 +98,7 @@ export function cardView(card, { flipped = false, actions = null, both = false }
     block('meanings', T.meanings, h('ol.cv-list.cv-meanings', meanings.map(m => h('li',
       h('span.tr.m-tr', m.tr || m.t), S.freq && m.frequency ? dots(m.frequency, 5, 'Bu anlamın sıklığı') : null)))),
     S.translations && !both && examples.some(e => e.tr) ? block('translations', T.translations,
-      h('ol.cv-list.cv-trs', examples.map((e, i) => h('li', h('span.cv-n', String(i + 1)), h('p.tr', e.tr || '—'))))) : null,
+      h('ol.cv-list.cv-trs', examples.map(e => h('li', h('span.lvl', tag(e)), h('p.tr', e.tr || '—'))))) : null,
     S.synonyms && card.synonyms?.length ? line('synonyms', T.synonyms, card.synonyms.join(' · ')) : null,
     S.antonyms && card.antonyms?.length ? line('antonyms', T.antonyms, card.antonyms.join(' · ')) : null,
     S.note && !both ? line('note', T.note, card.note) : null);

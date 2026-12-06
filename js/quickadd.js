@@ -119,6 +119,9 @@ export async function maybeRetryPending({ force = false } = {}) {
 // Kept: id, review history, lists, "learned". Cards changed by hand (edited) are never touched. Only the best model is
 // used (no fallback): a card renewed with the light model would not be better. A card that fails twice is left as it is.
 const RENEW = { batch: 8, perDay: 6, gap: 30_000 };   // 8 words a request, at most 6 requests (48 cards) a day, 30 s apart
+// 2.21: a paid key (Claude, OpenAI) renews only when the person switched it on (it costs money); it has no small daily
+// limit, so it goes faster: 10 cards at a time, at most 30 times (300 cards) a day
+const RENEW_PAID = { batch: 10, perDay: 30, gap: 5_000 };
 const tries = () => { try { return JSON.parse(localStorage.getItem(pkey('lk2.renewTries')) || '{}'); } catch (_) { return {}; } };
 const saveTries = t => { try { localStorage.setItem(pkey('lk2.renewTries'), JSON.stringify(t)); } catch (_) {} };
 const renewDay = () => { try { const v = JSON.parse(localStorage.getItem(pkey('lk2.renewDay')) || 'null'); return v && v.day === todayKey() ? v : { day: todayKey(), n: 0, stop: false }; } catch (_) { return { day: todayKey(), n: 0, stop: false }; } };
@@ -131,24 +134,27 @@ export function cardsToRenew() {
 const nap = ms => new Promise(r => setTimeout(r, ms));
 let renewing = false;
 /** Runs while the app is in front: one small batch, a pause, the next… until today's share is used. */
-export async function renewOldCards({ gap = RENEW.gap } = {}) {
-  // 2.19: only with the free Gemini key — a paid key (Claude, OpenAI) is never used without the person asking
-  if (renewing || !ai.hasKey() || ai.provider()?.id !== 'gemini') return;
+export async function renewOldCards({ gap = null } = {}) {
+  // 2.19: free Gemini key; 2.21: a paid key only when switched on in Profil › Yapay zekâ bağlantısı
+  const free = ai.provider()?.id === 'gemini', R = free ? RENEW : RENEW_PAID;
+  if (renewing || !ai.hasKey() || !(free || ai.renewPaid())) return;
+  gap ??= R.gap;
   try { if (localStorage.getItem('lk2.noRenew')) return; } catch (_) {} // switched off (browser tests)
   renewing = true;
   try {
     while (document.visibilityState === 'visible') {
       const day = renewDay();
-      if (day.stop || day.n >= RENEW.perDay) return;
+      if (day.stop || day.n >= R.perDay) return;
       if (ai.bestOutToday()) return; // the best model's daily share is used up (Google's day): no request, no count
       if (isBusy() || IN_USE.test(location.hash)) { await nap(gap); continue; } // the person's own work first
-      const todo = cardsToRenew().slice(0, RENEW.batch);
+      const todo = cardsToRenew().slice(0, R.batch);
       if (!todo.length) return;
       saveRenewDay({ ...day, n: day.n + 1 });
       const t = tries(); for (const c of todo) t[c.id] = (t[c.id] || 0) + 1; saveTries(t);
       try {
         const context = Object.fromEntries(todo.filter(c => c.sourceSentence).map(c => [displayWord(c), c.sourceSentence]));
-        const text = await ai.prepareCards(state.lang, todo.map(displayWord), { keepWords: true, bestOnly: true, context });
+        // free Gemini: all 8 in one request (its daily limit counts requests); paid: 5 a request, sent together
+        const text = await ai.prepareCards(state.lang, todo.map(displayWord), { keepWords: true, bestOnly: true, context, chunk: free ? R.batch : ai.CHUNK });
         const ids = new Set(todo.map(c => c.id)), byWord = new Map(todo.map(c => [displayWord(c).toLowerCase(), c]));
         const items = parseCardPack(text, state.lang, state.byKey).items.map(i => {
           // 2.20: a German verb that is really reflexive comes back as "sich …" ("verspäten" → "sich verspäten"):

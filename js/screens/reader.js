@@ -458,7 +458,7 @@ export async function render(ctx) {
       btn.disabled = true; out.textContent = 'Çevriliyor…';
       try {
         // 2.19: the light model (free: ~500 a day) translates one sentence well; the best model's ~20 a day stay for cards
-        const tr = (await aiGenerate(`Şu ${LANGS[L].name} cümleyi doğal Türkçeye çevir. Yalnız Türkçe çeviriyi yaz, başka hiçbir şey yazma.\n\n${sentence}`, { json: false, prefer: 'lite' }))
+        const tr = (await aiGenerate(`Şu ${LANGS[L].name} cümleyi doğal Türkçeye çevir. Yalnız Türkçe çeviriyi yaz, başka hiçbir şey yazma.\n\n${sentence}`, { json: false, prefer: 'lite', effort: 'low' }))
           .trim().replace(/^["“„«]|["”»]$/g, '');
         translations.set(sentence, tr); out.textContent = tr; btn.hidden = true;
       } catch (e) { out.textContent = ''; btn.disabled = false; aiErrorToast(e); }

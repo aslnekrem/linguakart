@@ -54,7 +54,7 @@ export default async function () {
   const back = await t.eval(`[...document.querySelectorAll('.detail .cv-back [data-sec]')].map(e => e.dataset.sec).join(',')`);
   t.check('arka yüz: anlamlar, çeviriler, eş, zıt, not', back === 'meanings,translations,synonyms,antonyms,note', back);
   t.check('arka yüzde anlam ve sıklık noktaları', (await t.text('.detail .cv-back .m-tr')) === 'yarıda kesmek' && (await t.eval(`document.querySelectorAll('.detail .cv-back .cv-meanings .dots').length`)) === 2);
-  t.check('Çeviriler numaralı, örneklerle aynı sırada', (await t.text('.detail .cv-trs li')) === '1Test yarıda kesiliyor (1).', await t.text('.detail .cv-trs li'));
+  t.check('Çeviriler seviyeyle, örneklerle aynı sırada (2.21: numara yok)', (await t.text('.detail .cv-trs li')) === 'A1Test yarıda kesiliyor (1).' && (await t.text('.detail .cv-front .ex .lvl')) === 'A1' && !(await t.exists('.detail .cv-n')), await t.text('.detail .cv-trs li'));
   t.check('Synonyme ve Gegenteile', (await t.text('.detail [data-sec="synonyms"]')) === 'Synonyme: beenden · unterbrechen' && (await t.text('.detail [data-sec="antonyms"]')) === 'Gegenteile: fortsetzen');
   await t.shot('kart_arka');
 

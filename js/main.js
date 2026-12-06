@@ -30,7 +30,7 @@ import { initUpdates } from './updates.js';
 import { renewOldCards } from './quickadd.js';
 import { platform } from './screens/install.js';
 
-export const VERSION = '2.20.0';
+export const VERSION = '2.21.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -58,7 +58,13 @@ const ROUTES = [
 
 const view = () => document.getElementById('view');
 let current = null, cleanups = [], activeTab = 'kartlar', renderSeq = 0, rerenderQueued = false;
-const stack = [];               // in-app navigation history (hashes)
+const stack = [];               // in-app navigation history (hashes) of the open tab
+// Instagram-like tabs (2.21, the user's wish): every tab keeps its own screens. Coming back to a tab opens the screen
+// last seen there (a word card stays open while you look at Profil); tapping the open tab goes to its first screen,
+// and to the top of it when it is already there.
+const TAB_ROOT = { kartlar: '#/kartlar', kelimeler: '#/kelimeler', ekle: '#/ekle', hikayeler: '#/hikayeler', profil: '#/profil' };
+const tabStacks = {};           // tab -> its saved stack while another tab is open
+let restartTab = false, tabTapped = null; // tabTapped: the tab whose button was pressed (its last screen may belong to no tab, e.g. a word card)
 const scrollMemory = new Map(); // hash -> scrollY, so lists reopen where you left them
 
 function parse(hash) {
@@ -93,6 +99,20 @@ export function back(fallback = '#/kartlar') {
 export function backTo(hash) {
   if (stack.length > 1 && stack[stack.length - 2] === hash && !ownHistory) history.back(); else go(hash, { replace: true });
 }
+// the tab bar (capture: before the link handler below)
+document.addEventListener('click', e => {
+  const a = e.target.closest?.('a.tab[data-tab]');
+  if (!a || e.defaultPrevented) return;
+  e.preventDefault();
+  const tab = a.dataset.tab, root = TAB_ROOT[tab] || a.getAttribute('href');
+  if (tab === activeTab) {
+    if (current?.hash === root) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    restartTab = true; go(root, { replace: true }); return;
+  }
+  const saved = tabStacks[tab];
+  tabTapped = tab;
+  go(saved?.[saved.length - 1] || root);
+}, true);
 // links to app screens (tabs, cards) go through go() too, so they add no history entry on iPhone
 if (ownHistory) document.addEventListener('click', e => {
   const a = e.target.closest?.('a[href^="#/"]');
@@ -112,6 +132,10 @@ function setTab(opts) {
 async function route() {
   const target = parse(location.hash) || parse('#/kartlar');
   if (!parse(location.hash)) history.replaceState(null, '', '#/kartlar');
+  // another tab: put this tab's screens aside and take that tab's own (tab:null screens stay in the open tab)
+  const targetTab = target.opts.tab || tabTapped || activeTab; tabTapped = null;
+  if (restartTab) { restartTab = false; stack.length = 0; }
+  else if (targetTab !== activeTab) { tabStacks[activeTab] = stack.splice(0); stack.push(...(tabStacks[targetTab] || [])); }
   // history bookkeeping: going back to the previous entry pops, anything else pushes
   if (stack.length > 1 && stack[stack.length - 2] === target.hash) stack.pop();
   else if (stack[stack.length - 1] !== target.hash) stack.push(target.hash);
@@ -121,7 +145,7 @@ async function route() {
   cleanups.forEach(fn => { try { fn(); } catch (_) {} }); cleanups = [];
   stopSpeech(); closeAllSheets(); clearToasts();
   current = target;
-  setTab(target.opts);
+  setTab({ ...target.opts, tab: targetTab });
   const seq = ++renderSeq;
   const ctx = {
     params: target.params, query: target.query, hash: target.hash,
@@ -158,6 +182,7 @@ export const rerender = () => route.rerender();
 export async function switchLang(lang) {
   if (lang === state.lang) return;
   await loadLang(lang);
+  for (const k of Object.keys(tabStacks)) delete tabStacks[k]; // their screens belong to the other language
   toast(`${LANGS[lang].name} açıldı.`);
   // id-based screens belong to the other language: return to the tab root
   if (current?.opts.param || current?.opts.fullscreen) go('#/' + (activeTab || 'kartlar'), { replace: true }); else rerender();

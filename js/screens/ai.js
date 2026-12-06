@@ -3,7 +3,7 @@ import { h, icon, toast, confirmBox, copyText, canReadClipboard, readClipboard }
 import { header, go } from '../main.js';
 import * as ai from '../ai.js';
 import { keyGuideButton } from './keyguide.js';
-import { cardsToRenew } from '../quickadd.js';
+import { cardsToRenew, renewOldCards } from '../quickadd.js';
 
 const mask = k => (k.length > 12 ? k.slice(0, 6) + '…' + k.slice(-4) : '••••');
 
@@ -92,15 +92,34 @@ export function render(ctx) {
 
   if (cfg) {
     const u = ai.usageThisMonth();
+    const old = cardsToRenew().length, tier = ai.claudeTier(), T = ai.CLAUDE_TIERS[tier];
+    // 2.21: which Claude model writes the cards (the person pays per card)
+    const tierBox = cfg.provider === 'claude' ? h('div.panel.ai-tier#ai-tier',
+      h('strong', 'Kartları hangi Claude modeli hazırlasın?'),
+      h('div.segmented#ai-tier-choice', Object.entries(ai.CLAUDE_TIERS).map(([k, t]) => h('button', { type: 'button', class: k === tier ? 'on' : '', 'aria-pressed': String(k === tier), dataset: { tier: k },
+        onclick: () => { ai.setClaudeTier(k); toast(`Kartları artık ${t.label} hazırlayacak.`); ctx.rerender(); } }, t.label.replace(/ [\d.]+$/, '')))),
+      h('p.hint#ai-tier-note', `${T.label}: ${T.note}. 100 kart yaklaşık ${usd(ai.cardCost(100, tier))} (tahmini; gerçek harcama aşağıda “Bu ay” satırında).`)) : null;
+    // 2.21: renewing older cards with a paid key costs money, so only when switched on
+    const renewBox = prov.paid ? h('label.check.panel#ai-renew-paid',
+      h('input', { type: 'checkbox', id: 'ai-renew-paid-box', checked: ai.renewPaid(), onchange: e => {
+        ai.setRenewPaid(e.target.checked);
+        toast(e.target.checked ? 'Eski kartlar uygulama açıkken arka planda yenilenecek.' : 'Arka planda yenileme kapatıldı.');
+        if (e.target.checked) setTimeout(() => renewOldCards(), 3000);
+        ctx.rerender();
+      } }),
+      h('span', h('strong', 'Eski kartları arka planda yenile'), h('br'),
+        h('small.muted', old ? `${old} kart yeni düzene göre yeniden hazırlanır${cfg.provider === 'claude' ? `, tahmini ${usd(ai.cardCost(old, tier))}` : ''}. Uygulama açıkken çalışır, günde en fazla 300 kart. Tekrar geçmişin ve listelerin korunur.`
+          : 'Şu an yenilenecek eski kart yok.'))) : null;
     const review = h('input', { type: 'checkbox', id: 'ai-review', checked: ai.reviewFirst(), onchange: e => { ai.setReviewFirst(e.target.checked); toast(e.target.checked ? 'Eklemeden önce kartlar gösterilecek.' : 'Kelimeler doğrudan eklenecek.'); } });
     return h('section.screen.ai-settings',
       header('Yapay zekâ bağlantısı', { backTo: '#/profil' }),
       invite,
       h('div.connected#ai-connected',
-        h('div.connected-head', icon('check'), h('div', h('strong', `Bağlı: ${prov.name}`), h('small', `${prov.badge} · ${mask(cfg.key)}${cfg.models?.[0] ? ' · ' + cfg.models[0] : ''}`))),
+        h('div.connected-head', icon('check'), h('div', h('strong', `Bağlı: ${prov.name}`), h('small', `${prov.badge} · ${mask(cfg.key)}${cfg.provider === 'claude' ? ' · ' + T.label : cfg.models?.[0] ? ' · ' + cfg.models[0] : ''}`))),
         h('p', 'Kelimeyi yazıp “Ekle”ye basman yeter: anlamı, kullanım sıklığı, örnek cümleler ve çevirileri kendiliğinden hazırlanıp eklenir. Hikâyeler de tek dokunuşla yazılır.'),
-        cfg.provider === 'gemini' && cardsToRenew().length ? h('p.hint#ai-renew', `Eski kartların arka planda yeni düzene göre yenileniyor: ${cardsToRenew().length} kart kaldı, günde en fazla 48.`) : null,
+        (cfg.provider === 'gemini' || ai.renewPaid()) && old ? h('p.hint#ai-renew', `Eski kartların arka planda yeni düzene göre yenileniyor: ${old} kart kaldı, günde en fazla ${cfg.provider === 'gemini' ? 48 : 300}.`) : null,
         u ? h('p.hint#ai-usage', `Bu ay: ${u.calls} istek` + (u.free ? ' · ücretsiz' : u.usd !== null ? ` · tahmini maliyet ${usd(u.usd)}` : ` · ${Math.round((u.in + u.out) / 1000)} bin token`)) : null),
+      tierBox, renewBox,
       h('label.check.panel', review, h('span', h('strong', 'Eklemeden önce göster'), h('br'), h('small.muted', 'Açıksa hazırlanan kartları ve hikâyeleri kaydetmeden önce kontrol edersin. Kapalıysa doğrudan eklenir (geri alabilirsin).'))),
       sharePanel(cfg),
       h('details.more', h('summary', 'Başka bir yapay zekâ kullan'), OPTIONS.map(option), keyForm),

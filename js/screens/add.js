@@ -26,6 +26,9 @@ const readList = () => { try { const id = localStorage.getItem(listKey()) || '';
 const writeList = id => { try { id ? localStorage.setItem(listKey(), id) : localStorage.removeItem(listKey()); } catch (_) {} };
 // tests: the instruction the AI would get for the words in the box, those words, and how the box is emptied after saving
 let lastPrompt = '', boxWords = [], clearBox = () => {}, boxList = '';
+/** The model at work, in plain words (2.21: shown while cards are prepared). */
+export const prettyModel = m => /flash-lite/.test(m) ? 'Gemini Flash-Lite' : /flash/.test(m) ? 'Gemini Flash' : /haiku/.test(m) ? 'Claude Haiku'
+  : /sonnet/.test(m) ? 'Claude Sonnet' : /opus/.test(m) ? 'Claude Opus' : m || '';
 
 /** "Yeni liste": a small sheet with the name (iPhone home-screen apps handle prompt() poorly). */
 export function newListSheet(onCreated) {
@@ -95,9 +98,22 @@ export function render(ctx) {
     running = new AbortController();
     autoBtn.classList.add('busy'); autoBtn.replaceChildren('Durdur');
     const words = [...freshWords], chosen = listId || null;
+    // progress: which model, how many, how many seconds (2.21)
+    const p = { started: Date.now(), done: 0, model: '', waitUntil: 0 };
+    const paint = () => {
+      const secs = Math.round((Date.now() - p.started) / 1000);
+      progress.textContent = p.waitUntil > Date.now() ? `Yapay zekâ şu an yoğun; ${Math.ceil((p.waitUntil - Date.now()) / 1000)} sn sonra yeniden deniyor… (${p.done}/${words.length} · ${secs} sn)`
+        : `${prettyModel(p.model) || prov.short} hazırlıyor… ${p.done}/${words.length} · ${secs} sn`;
+    };
+    const ticker = setInterval(() => { if (running && progress.textContent) paint(); }, 1000); // stops once the line is cleared
+    const progressFrom = offset => (i, n, phase, x) => {
+      if (phase === 'ask') p.model = x; else if (phase === 'wait') p.waitUntil = Date.now() + x * 1000; else p.done = Math.min(words.length, offset + i * ai.CHUNK);
+      paint();
+    };
+    paint();
     try {
       if (ai.reviewFirst()) {
-        const onProgress = (i, n, phase, secs) => { progress.textContent = phase === 'wait' ? `Yapay zekâ şu an yoğun; ${secs} saniye bekleyip devam ediyor…` : `Hazırlanıyor… ${Math.min(words.length, i * ai.CHUNK)}/${words.length}`; };
+        const onProgress = progressFrom(0);
         const text = await ai.prepareCards(L.code, words, { signal: running.signal, onProgress, context: pendingContext(words) });
         if (state.lang !== L.code || !ta.isConnected) return;
         progress.textContent = '';
@@ -108,10 +124,7 @@ export function render(ctx) {
       let stop = null;
       for (let k = 0; k < words.length; k += ROUND) {
         const round = words.slice(k, k + ROUND);
-        const onProgress = (i, n, phase, secs) => {
-          const done = Math.min(words.length, k + i * ai.CHUNK);
-          progress.textContent = phase === 'wait' ? `Yapay zekâ şu an yoğun; ${secs} saniye bekleyip devam ediyor… (${done}/${words.length})` : `Hazırlanıyor… ${done}/${words.length}`;
-        };
+        const onProgress = progressFrom(k);
         try {
           const r = await autoAddWords(round, { signal: running.signal, onProgress, listId: chosen });
           for (const key of Object.keys(total)) total[key].push(...r[key]);
@@ -141,7 +154,7 @@ export function render(ctx) {
         toast(`Gemini’nin bugünkü ücretsiz sınırı doldu. ${words.length} kelime bekleme listesine alındı; yarın uygulamayı açınca kendiliğinden hazırlanır.`, 'info', 9000);
       } else aiErrorToast(e);
     }
-    finally { running = null; autoBtn.classList.remove('busy'); drawAutoBtn(); }
+    finally { clearInterval(ticker); running = null; autoBtn.classList.remove('busy'); drawAutoBtn(); }
   } });
   const drawAutoBtn = () => {
     if (running) return;

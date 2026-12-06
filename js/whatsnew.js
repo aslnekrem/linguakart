@@ -1,6 +1,12 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.21.0', title: 'Daha hızlı, daha iyi kartlar', items: [
+    'Her sekme son açtığın ekranı hatırlar (Instagram gibi). Açık sekmeye bir daha dokununca sekmenin başına dönersin.',
+    'Kartlar daha hızlı hazırlanır: istekler küçük parçalarla ve aynı anda gider. Hazırlanırken hangi modelin çalıştığı ve geçen süre görünür.',
+    'Kart kalitesi: deyimlerin bütün anlamları, daha doğal örnek cümleler ve doğal Türkçe çeviriler. Eski kartların arka planda yeniden hazırlanır.',
+    'Örnek cümlelerin yanında yine seviyesi yazar (A1, B1 …).',
+    'Claude bağlıysa: kartları hangi modelin hazırlayacağını seçebilir, eski kartların arka planda yenilenmesini açabilirsin (maliyeti yazar).'] },
   { version: '2.20.0', title: 'Uzun listeler', items: [
     'Bir seferde 500 kelimeye kadar ekleyebilirsin; “Listeye de ekle” ile hepsi doğrudan bir listeye girer. Günlük sınır dolarsa kalanlar ertesi gün aynı listeye eklenir.',
     'Hikâye oluştururken kelimeleri uygulama akıllıca seçer (önce tekrar zamanı gelenler); “Başka kelimeler” ya da “Listeden seç” ile kendin de seçebilirsin.',

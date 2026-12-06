@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.20.0, 06.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.21.0, 06.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.20.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.21.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone. Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -96,7 +96,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Dosya | Görev |
 |---|---|
 | `index.html` | kabuk, alt menü (`.tabbar`), viewport (büyütme kapalı), ilk boyamadan önce tema/dil |
-| `js/main.js` | `ROUTES` (`fullscreen` alt menüyü gizler), `go/back/backTo` (iPhone'da tek geçmiş kaydı, §8), açılış sırası, `VERSION`, kart yenilemeyi başlatır |
+| `js/main.js` | `ROUTES` (`fullscreen` alt menüyü gizler), `go/back/backTo` (iPhone'da tek geçmiş kaydı, §8), açılış sırası, `VERSION`, kart yenilemeyi başlatır. **2.21 Instagram gibi sekmeler:** her sekmenin kendi ekran yığını (`tabStacks`); sekmeye dönünce son ekranı açılır (`tabTapped` sekmesiz ekranı, örn. kelime kartını, o sekmeye bağlar), açık sekmeye dokununca ilk ekranına (`restartTab`), oradaysa en üste; dil değişince yığınlar silinir |
 | `js/ui.js` | `h()`, `fill()` (null yazmaz), `sheet`, `toast`, simgeler, `canReadClipboard()` (iPhone'da false), `gesturestart` engeli |
 | `js/cardview.js` | tek kart çizimi (§7.7): `cardView` (ön `.cv-front` / arka `.cv-back`, bölümler `data-sec`), `setFlipped` (`show-tr` = yalnız arka, `flipped` = ikisi), `cardWithToggle`, `formsOf`, `LABELS`, ayar önizlemesi için `SAMPLE_CARDS` |
 | `js/state.js`, `js/db.js` | durum ve IndexedDB (profil başına `linguakart2`, `linguakart2-<id>`); `importCards` (`updateExisting` id/geçmiş/listeleri korur), `updateCard` |
@@ -128,6 +128,19 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   `ai.quotaDay()` bunu verir; `lk2.aiDayOut` (dolan modeller), bekleme listesinin "aynı gün deneme" kuralı ve
   `bestOutToday()` (arka plan yenileme Flash doluysa hiç istek atmaz, sayacı da artırmaz) buna göre çalışır.
 - Anahtar bağlarken yalnız model listesi okunur (anahtarı doğrular). 2.18'e kadarki ek "OK" deneme isteği 2.19'da kaldırıldı.
+- **Hız (2.21):** kullanıcı kelime eklemenin çok uzun sürdüğünü bildirdi (2.19 kartları ~2 kat uzun; 8 kartlık istek 1–2 dk sürüp
+  süre sınırına takılabiliyordu, sonra 3 kez yeniden deneniyordu). Artık `CHUNK` = 5, istekler aynı anda (ücretsiz Gemini 2,
+  ücretli 3; `prepareCards` içinde), süre sınırı Gemini 3 dk / diğerleri 4 dk, süre aşımı yalnız 1 kez yeniden denenir
+  (`patiently`). Ekle ekranı ilerlemede modeli ve saniyeyi yazar ("Claude Haiku hazırlıyor… 5/20 · 23 sn", `onAsk`).
+  Gemini arka plan yenilemesi yine 8 kart/istek (günlük hak istek sayar).
+- **Claude (2.21):** kartlar `output_config.effort: "medium"` ile (önce "low" idi, kaliteyi düşürüyordu); yalnız tek cümle çevirisi
+  "low". Model seçimi Profil › Yapay zekâ bağlantısı'nda: Haiku 5.5 (varsayılan, 0,10/0,50 $), Sonnet 5.5 (2/10 $), Opus 5.5 (4/20 $)
+  — `cfg.tier`, `CLAUDE_TIERS`, `cardCost` (≈500 giriş + 1500 çıkış belirteci/kart, tahmini). Aylık sayaç her isteği kendi modelinin
+  fiyatıyla toplar (`usage.usd`). **Ücretli anahtarla arka plan yenileme yalnız kullanıcı açarsa** (`lk2.aiRenewPaid`, kalan kart
+  ve tahmini maliyet yazılır; 10 kart/istek grubu, günde en fazla 300). Kredi yalnız anahtarın girildiği cihazda harcanır;
+  "Başka telefonlara da bağla" bağlantısını açan herkes aynı krediyi kullanır (ekranda uyarı var).
+- **Arka plan sınırı:** iPhone'da web uygulaması kapalıyken veya arka plandayken hiçbir kod çalışmaz (iOS PWA'lara arka plan
+  eşitleme vermez). Yenileme yalnız uygulama ekrandayken olur; tamamen arka planda yapmak bir sunucu ister (ücretli, istenmedi).
 - Kart talimatı: çok anlamlı kelimede en az 3 anlam (en fazla 5); Almanca ayrılabilen/ayrılamayan fiiller ayrı anlam; örnekler
   anlamlara dağılır; çekimli biçim sözlük biçimine (`asked` alanı); okuyucudan eklenen kelimenin cümlesi gider (o anlam ilk sırada).
 - **2.20 (`CARD_RULES_VERSION` = 4):** kart her zaman sözlük (master) biçimiyle. **Dönüşlü fiil "sich" ile** (kullanıcının
@@ -137,6 +150,11 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   modal + mastar, sıfat gibi ortaç; isimde tekil/çoğul/hâller). `family` = kelime ailesi (der Abbruch (Nomen) …).
   Her anlamda **1–2 Türkçe karşılık** (kullanıcı gevşetmek istedi; uydurma/yanlış yazılmış yasak). Testte "sich"siz yazılan
   cevap yanlış sayılır ama nedeni söylenir (`wrong-sich`).
+- **2.21 (`CARD_RULES_VERSION` = 5):** kullanıcı anlamları, cümleleri ve çevirileri kötü buldu ("auf jeden Fall" yalnız "kesinlikle";
+  zorlama iş cümleleri). Deyim/kalıpta Türkçede başka karşılık gerektiren her kullanım ayrı anlam (auf jeden Fall: "kesinlikle,
+  mutlaka" / "her durumda, ne olursa olsun"); cümleler anadil konuşanın doğal cümlesi, kelime uymadığı bağlama zorlanmaz (iş
+  odağı yalnız kelime iş hayatına uyuyorsa); çeviriler kelimesi kelimesine değil doğal Türkçe; anlam açıklamaları 2–8 kelime.
+  Gerçek kalite ölçülmedi.
 - **Eski kartları yenileme (2.17):** kartlar hazırlandıkları kural sürümünü taşır (`gen`; `CARD_RULES_VERSION` = 3, 2.19'dan beri:
   kağıt kart bölümleri). Daha eski kartlar uygulama öndeyken arka planda, **yalnız ücretsiz Gemini anahtarıyla** (2.19: Claude/OpenAI
   bağlıysa hiç çalışmaz), **yalnız Flash ile** (`bestOnly`), kelime aynen korunarak (`keepWords`) yenilenir:
@@ -195,7 +213,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 ### 7.7 Kelime kartı düzeni (2.19, kullanıcının kağıt kartları)
 - **Ön yüz (hedef dil):** kelime + dinle, okunuş, üst satır `Verb · B1 · trennbar · Häufigkeit ●●●●●`, `Formen` (çekimler: DE fiil
   `praesens · praeteritum · perfekt`, isim `der Zug · die Züge`, EN `go · went · gone`; `formsOf`), `Verwendung` (`usage`),
-  `Typische Verbindungen` (`collocations`), `Wortfamilie` (`family`, 2.20), `Beispiele` (numaralı; hikâyeden eklenen cümle "Hikâyeden" etiketiyle ilk sırada),
+  `Typische Verbindungen` (`collocations`), `Wortfamilie` (`family`, 2.20), `Beispiele` (2.21'den beri solda seviye A1…B2, numara yok — kullanıcı istedi; arka yüzdeki Çeviriler aynı etiketlerle; hikâyeden eklenen cümle "Hikâyeden" etiketiyle ilk sırada),
   `Hinweis` (`note`, Türkçe ipucu). İsteğe bağlı `Erklärung` (anlamların hedef dildeki açıklaması, varsayılan kapalı).
 - **Arka yüz (Türkçe):** `Bedeutung (Türkçe)` (her anlam + sıklık noktaları), `Çeviriler` (örneklerle aynı numara), `Synonyme`,
   `Gegenteile`, `Hinweis`. İngilizce kartta başlıklar İngilizce (Forms, Usage, Collocations…).
@@ -221,7 +239,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Ana ekrana ekleme (iOS 26) | ⋯ › Paylaş › aşağı kaydır › Ana Ekrana Ekle › Ekle |
 | Simge sayısı | Yalnız ana ekrandaki uygulamada, bildirim izniyle, uygulama açıkken yazılabilir |
 
-Gerçek iPhone'da doğrulanmamış: 2.14–2.20 düzeltmeleri (kullanıcı geri bildirimi bekleniyor).
+Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri bildirimi bekleniyor).
 
 ---
 
@@ -230,7 +248,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.20 düzeltmeleri (kullanıcı geri 
 ### Test
 - Üst klasörde: `python -m http.server 18898 --bind 127.0.0.1` (arka planda).
 - Mantık: `node --test tests/*.test.mjs` (23, ~1 saniye).
-- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **24 dosya, ~555 kontrol, ~13–14 dk**. Çıktıyı dosyaya yaz
+- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **25 dosya, ~555 kontrol, ~14–15 dk**. Çıktıyı dosyaya yaz
   (`> dosya 2>&1`); `grep` ile borulama çıktıyı sona kadar tutar.
 - Test tarayıcısı kendini **iPhone** olarak tanıtır. Harness `lk2.noRenew` koyar (arka plan kart yenileme kapalı; t21 açar).
 - Yapıştırma kutusu yok: `t.paste('#add-json', paket)` / `t.paste('#story-json', dosya)` hazır paketi uygulamanın önizlemesine verir
@@ -290,6 +308,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.20 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.21 | Instagram gibi sekmeler, 5 kelimelik paralel istekler + uzun süre sınırı + ilerlemede model/saniye, Claude effort "medium" ve model seçimi, ücretli yenileme isteğe bağlı, kart kuralları 5 (deyim anlamları, doğal cümle/çeviri), örneklerde seviye etiketi |
 | 2.20 | 500 kelimeye kadar ekleme (tur tur kayıt), "Listeye de ekle", bekleyen kelimeler listesini hatırlar; hikâyede akıllı / elle kelime seçimi; dönüşlü fiil "sich" ile, örneklerde farklı biçimler, kelime ailesi, 1–2 Türkçe karşılık |
 | 2.19 | Kağıt kart düzeni (ön/arka yüz, bölümler ayarlardan, yazı boyutu), sade kart ekranı + ⋯ menüsü, okuyucuda kart ilerlemesi, erken testte tekrar takvimi şişmez, Google'ın günü, yenileme yalnız Gemini, çeviri Flash-Lite, kişisel tarama kelimeleri depo dışında |
 
@@ -309,5 +328,8 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.20 düzeltmeleri (kullanıcı geri 
    kalitesi ölçülmedi; kullanıcının geri bildirimini bekle.
 7. 2.20'nin uzun liste akışı (500 kelime, günlük sınır, ertesi gün listeye) yalnız sahte cevaplarla denendi; gerçek Gemini ile
    uzun bir listenin süresi ve günlük sınırla davranışı ölçülmedi. Dönüşlü fiil kuralının gerçek kalitesi de ölçülmedi.
+9. **Yavaşlığın gerçek nedeni ölçülmedi** (kullanıcının telefonunda hangi sağlayıcı/model, kaç saniye). 2.21 ilerleme satırı model ve
+   saniyeyi gösteriyor; kullanıcıdan o satırı iste. Gerçek ölçüm için anahtar sohbete yazılmaz: kullanıcı depo dışındaki bir
+   dosyaya koyar, betik okur, ekrana yazmaz; Claude ile ölçüm kullanıcının kredisini harcar (sent düzeyinde) — önce onay al.
 8. Eski commit'lerdeki `AGENTS.md` sürümlerinde kişisel tarama kelimeleri hâlâ duruyor (2.17–2.18). Geçmişi yeniden yazmak
    (zorla push) kullanıcının kararı; sorulacak.
