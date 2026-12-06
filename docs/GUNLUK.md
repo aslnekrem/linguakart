@@ -12,6 +12,13 @@ Biçim:
 
 ---
 
+## 2026-12-06 · Codex · 2.18.0 oturum devri
+- **Tamamlandı.** İlk açılış adımları korundu ve dil seçiminden sonra örnek kart eklendi. Günlük hedef aynı kartı bir kez sayıyor. Kart ve kısa test ekranları sadeleşti. Hazır hikâye ve rehber doğrudan açılıyor. Eksik kelimeler yeniden denenebiliyor ve bekleyen hikâye kelimelerinin cümlesi korunuyor.
+- **Commit ve yayın.** Uygulama `303c1c5` ile `main` dalına gönderildi. [GitHub Pages yayını](https://github.com/aslnekrem/linguakart/actions/runs/47650204143) başarılı. Canlıda `version.json`, `sw.js` ve Almanca hazır kitap doğrulandı.
+- **Testler.** Devir sırasında mantık testleri yeniden çalıştırıldı, 19/19 geçti. Tam tarayıcı paketi 22 dosyada tek turda tamamlandı, 479/479 geçti. Gerçek iPhone ve gerçek Gemini ile denenmedi.
+- **Sıradaki adım.** Gerçek iPhone’da yeni bir profille örnek kartı ve eski kurulum adımlarını dene. Aynı karta bakıp testte cevap verdikten sonra günlük hedefe yalnız bir kez eklendiğini kontrol et. Ardından gerçek Gemini ile, örneğin parkta geçen *Bank* kelimesinin kartında ilk anlamın ve kaynak cümlenin doğru olduğunu doğrula. Rol yapma sohbeti kullanıcı öncelik verdiğinde ele alınacak.
+- **İlk incelemeden açık kalanlar.** Arka planda kart yenileme, ücretli bir sağlayıcı bağlıyken de istek gönderebiliyor. Gizli bilgi tarama komutunun kendisinde kişisel ifadeler var. İsteğe bağlı gerçek Gemini testi de çok uzun hikâye için uygulamanın 18 bölümlük hedefi yerine en az 25 bölüm bekliyor. Üçü de sonraki bakım için kayıtlı.
+
 ## 2026-12-06 · Codex · 2.18.0
 - İlk açılışın mevcut adımları korundu. Dil seçiminden sonra çevrimdışı örnek kart denenebilir ve kişinin kendi kelimesi Ekle ekranına taşınır. Kartlarda önce bir örnek, isteğe bağlı ayrıntılar ve sade bir kısa test ekranı var.
 - Günlük hedef aynı dilde, aynı gün bakılan ve testlerde cevaplanan farklı kartları birer kez sayar. Yedekleme bu ilerlemeyi taşır. Tekrar takvimini test cevapları belirler.
