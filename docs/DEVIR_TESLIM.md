@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.21.0, 06.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.21.1, 06.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,10 +10,10 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.21.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.21.1** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
-| Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone. Veriler yalnız cihazda (IndexedDB), sunucu yok |
+| Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
 | Yapay zekâ | Herkes kendi **ücretsiz Gemini** anahtarını alır (uygulama içi tam ekran rehber). Claude/OpenAI anahtarı da olur (ücretli) |
 | Geliştirenler | **Claude** (Claude Code) ve **Codex**, sırayla. Ortak hafıza: `AGENTS.md`, `docs/`, git geçmişi |
 | Yayın | Her `main` push'u 1–2 dakikada canlıya çıkar; telefonlar yeni sürümü sessizce alır, sonra "Yenilikler" görür |
@@ -238,6 +238,8 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Güvenli alanlar | `--safe-top/--safe-bottom`; `apple-mobile-web-app-status-bar-style: default` |
 | Ana ekrana ekleme (iOS 26) | ⋯ › Paylaş › aşağı kaydır › Ana Ekrana Ekle › Ekle |
 | Simge sayısı | Yalnız ana ekrandaki uygulamada, bildirim izniyle, uygulama açıkken yazılabilir |
+| **Android** (Chrome) | Kurulum: Chrome ⋮ › "Uygulamayı yükle / Ana ekrana ekle"; Chrome teklif ederse uygulamada "Uygulamayı yükle" düğmesi çıkar. Tarayıcı geçmişi korunur (telefonun geri tuşu ekranlar arasında geri gider); uygulamanın ‹ geri düğmesi her iki telefonda da açık sekmenin kendi yığınını kullanır (2.21.1; önce Android'de `history.back()` başka sekmeye düşebiliyordu). Testler: `LK_DEVICE=android` (§9) |
+| Bildirim | Uygulama bildirim **göndermez**. Simge sayısı izin ister ama bildirim atmaz. Günlük hatırlatma için web push gerekir: iPhone'da yalnız ana ekrandaki uygulamada (iOS 16.4+), Android'de Chrome'da çalışır; ama belli saatte göndermek küçük bir sunucu ister (ücretsiz seçenekler var, yine de sunucu = karar kullanıcının) |
 
 Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri bildirimi bekleniyor).
 
@@ -250,7 +252,9 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 - Mantık: `node --test tests/*.test.mjs` (23, ~1 saniye).
 - Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **25 dosya, ~555 kontrol, ~14–15 dk**. Çıktıyı dosyaya yaz
   (`> dosya 2>&1`); `grep` ile borulama çıktıyı sona kadar tutar.
-- Test tarayıcısı kendini **iPhone** olarak tanıtır. Harness `lk2.noRenew` koyar (arka plan kart yenileme kapalı; t21 açar).
+- Test tarayıcısı kendini **iPhone** olarak tanıtır; `LK_DEVICE=android node tests/browser/run.mjs` aynı testleri **Android Chrome**
+  olarak çalıştırır (2.21.1). Android'de t20'nin "geçmiş kaydı eklenmez" kontrolleri tersine döner (orada kayıt eklenir).
+  Arayüz veya gezinme değişikliğinde iki modda da çalıştır. Harness `lk2.noRenew` koyar (arka plan kart yenileme kapalı; t21 açar).
 - Yapıştırma kutusu yok: `t.paste('#add-json', paket)` / `t.paste('#story-json', dosya)` hazır paketi uygulamanın önizlemesine verir
   (`_test`); talimat içeriği `t.addPrompt()` / `t.storyPrompt()`.
 - `t19` gerçek bir güncelleme yapar: `sw.js`'i kısa süre değiştirir, her durumda geri yükler.
@@ -308,6 +312,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.21.1 | Android: ‹ geri açık sekmenin yığınından; testlerde Android modu (`LK_DEVICE=android`) |
 | 2.21 | Instagram gibi sekmeler, 5 kelimelik paralel istekler + uzun süre sınırı + ilerlemede model/saniye, Claude effort "medium" ve model seçimi, ücretli yenileme isteğe bağlı, kart kuralları 5 (deyim anlamları, doğal cümle/çeviri), örneklerde seviye etiketi |
 | 2.20 | 500 kelimeye kadar ekleme (tur tur kayıt), "Listeye de ekle", bekleyen kelimeler listesini hatırlar; hikâyede akıllı / elle kelime seçimi; dönüşlü fiil "sich" ile, örneklerde farklı biçimler, kelime ailesi, 1–2 Türkçe karşılık |
 | 2.19 | Kağıt kart düzeni (ön/arka yüz, bölümler ayarlardan, yazı boyutu), sade kart ekranı + ⋯ menüsü, okuyucuda kart ilerlemesi, erken testte tekrar takvimi şişmez, Google'ın günü, yenileme yalnız Gemini, çeviri Flash-Lite, kişisel tarama kelimeleri depo dışında |

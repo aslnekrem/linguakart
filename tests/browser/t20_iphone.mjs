@@ -11,11 +11,17 @@ export default async function () {
     && (await t.eval(`getComputedStyle(document.querySelector('.tabbar')).touchAction`)) === 'pan-x pan-y');
   const h0 = await t.eval('history.length');
   for (const tab of ['kelimeler', 'hikayeler', 'profil']) { await t.click(`.tab[data-tab="${tab}"]`); await t.sleep(350); }
-  t.check('sekmeler arasında gezmek geçmiş kaydı eklemez', (await t.eval('location.hash')) === '#/profil' && (await t.eval('history.length')) === h0, `${h0} → ${await t.eval('history.length')}`);
+  // 2.21.1: LK_DEVICE=android runs this file as Android: there the history grows on purpose (the phone's own back button)
+  const android = process.env.LK_DEVICE === 'android', same = async () => android || (await t.eval('history.length')) === h0;
+  t.check(android ? 'Android: sekmeler arasında gezmek telefonun geri tuşu için kayıt ekler' : 'sekmeler arasında gezmek geçmiş kaydı eklemez', (await t.eval('location.hash')) === '#/profil' && (android ? (await t.eval('history.length')) > h0 : await same()), `${h0} → ${await t.eval('history.length')}`);
   await t.click('a[href="#/ayarlar"]'); await t.sleep(400);
-  t.check('alt ekrana geçiş de kayıt eklemez', (await t.eval('location.hash')) === '#/ayarlar' && (await t.eval('history.length')) === h0);
+  t.check(android ? 'Android: alt ekran açıldı' : 'alt ekrana geçiş de kayıt eklemez', (await t.eval('location.hash')) === '#/ayarlar' && await same());
   await t.click('.screen-head .back'); await t.sleep(400);
-  t.check('‹ geri düğmesi önceki ekrana döner', (await t.eval('location.hash')) === '#/profil' && (await t.eval('history.length')) === h0);
+  t.check('‹ geri düğmesi önceki ekrana döner', (await t.eval('location.hash')) === '#/profil' && await same());
+  if (android) { // the phone's own back button walks the history
+    await t.click('a[href="#/ayarlar"]'); await t.sleep(400); await t.eval('history.back()'); await t.sleep(600);
+    t.check('Android: telefonun geri tuşu önceki ekrana döner', (await t.eval('location.hash')) === '#/profil');
+  }
   await t.click(`.tab[data-tab="profil"]`); await t.sleep(300);
   t.check('açık sekmeye yeniden dokunmak bir şey bozmaz', (await t.eval('location.hash')) === '#/profil' && await t.exists('#profile-share'));
   // the reader's × goes back to the library

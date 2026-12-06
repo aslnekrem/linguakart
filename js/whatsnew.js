@@ -1,6 +1,8 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.21.1', title: 'Android düzeltmesi', items: [
+    'Android’de ‹ geri düğmesi artık her zaman aynı sekmenin önceki ekranına döner.'] },
   { version: '2.21.0', title: 'Daha hızlı, daha iyi kartlar', items: [
     'Her sekme son açtığın ekranı hatırlar (Instagram gibi). Açık sekmeye bir daha dokununca sekmenin başına dönersin.',
     'Kartlar daha hızlı hazırlanır: istekler küçük parçalarla ve aynı anda gider. Hazırlanırken hangi modelin çalıştığı ve geçen süre görünür.',

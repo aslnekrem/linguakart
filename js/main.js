@@ -30,7 +30,7 @@ import { initUpdates } from './updates.js';
 import { renewOldCards } from './quickadd.js';
 import { platform } from './screens/install.js';
 
-export const VERSION = '2.21.0';
+export const VERSION = '2.21.1';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -92,12 +92,13 @@ export function go(hash, { replace = false } = {}) {
 }
 /** Back to where the user came from, or to `fallback` when the app was opened on this screen. */
 export function back(fallback = '#/kartlar') {
-  if (stack.length > 1) { if (ownHistory) go(stack[stack.length - 2], { replace: true }); else history.back(); }
+  // the open tab's own previous screen on every phone (2.21.1: on Android history.back() could land in another tab)
+  if (stack.length > 1) go(stack[stack.length - 2], { replace: true });
   else go(fallback, { replace: true });
 }
 /** Always lands on `hash` (e.g. the reader's X → library), reusing the history entry when possible. */
 export function backTo(hash) {
-  if (stack.length > 1 && stack[stack.length - 2] === hash && !ownHistory) history.back(); else go(hash, { replace: true });
+  go(hash, { replace: true });
 }
 // the tab bar (capture: before the link handler below)
 document.addEventListener('click', e => {

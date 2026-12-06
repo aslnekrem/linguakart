@@ -38,7 +38,10 @@ export async function launch({ port = 9333, profile, width = 390, height = 844 }
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  await send('Network.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  // the test phone: iPhone by default; LK_DEVICE=android runs the same tests as an Android phone with Chrome (2.21.1)
+  await send('Network.setUserAgentOverride', { userAgent: process.env.LK_DEVICE === 'android'
+    ? 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+    : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
   const api = {
     send, log, sleep,
     async goto(url, wait = 4000) { await send('Page.navigate', { url }); await sleep(wait); },
