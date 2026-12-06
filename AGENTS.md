@@ -27,8 +27,12 @@ bu depodaki dosyalar ve git geçmişidir. Bu yüzden:
 ## Güvenlik (kesin)
 - **Anahtar/şifre asla koda, teste, belgeye, depoya girmez.** Testlerde yalnız sahte `AQ.TESTKEY…` / `AIzaTESTKEY…`.
 - Depo herkese açık: kişisel bilgi (gerçek ad, e-posta, aile) yazma. Commit kimliği depoda ayarlı (GitHub noreply).
-- Her commit/push öncesi tarama — çıktı BOŞ olmalı:
+- Her commit/push öncesi iki tarama — ikisinin de çıktısı BOŞ olmalı:
   `git add -A && git grep --cached -I -n -E "sk-ant-api0[0-9]-[A-Za-z0-9_-]{20,}|AIzaSy[A-Za-z0-9_-]{30,}|AQ\.[A-Za-z0-9_-]{30,}" | grep -v TESTKEY`
+  `git grep --cached -I -n -i -F -f ../GIZLI_TARAMA.txt`
+  Aranacak kişisel kelimeler (ad, e-posta) depo dışındaki `../GIZLI_TARAMA.txt` dosyasında, her satıra bir tane. Bu
+  dosyayı depoya koyma, içindekileri hiçbir belgeye, teste veya commit mesajına yazma. Dosya yoksa ikinci komut hata
+  verir: taramayı atlama, kullanıcıya sor.
 - Bu depo dışındaki klasörlere (özellikle `../Yedekler/` = kişisel veri) dokunma, yükleme.
 
 ## Teknik

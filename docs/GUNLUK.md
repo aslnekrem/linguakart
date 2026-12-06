@@ -12,6 +12,17 @@ Biçim:
 
 ---
 
+## 2026-12-06 · Claude · 2.19.0
+- **İnceleme.** Uygulama baştan sona okundu; bulgular kullanıcıya sunuldu, onayladıkları bu sürümde yapıldı. "Testler token harcıyor mu?" sorusu cevaplandı: yapay zekâ hakkı harcamaz (sahte cevaplar), asistanın token'ı yalnız sonucu okurken gider; kullanıcı testlerin sürmesine karar verdi.
+- **Kelime kartı = kullanıcının kağıt kartları** (`js/cardview.js` yeniden yazıldı, `app.css`, DEVIR_TESLIM §7.7): ön yüz Formen / Verwendung / Typische Verbindungen / Beispiele / Hinweis, arka yüz Bedeutung (Türkçe) + sıklık / Çeviriler / Synonyme / Gegenteile / Hinweis. Yeni kart alanları `usage, collocations, synonyms, antonyms, note`, DE fiilde `grammar.praesens` (`js/model.js`, `js/prompts.js`; `CARD_RULES_VERSION` 3 → eski kartlar arka planda yenilenir). Katlanır "Diğer anlamlar ve örnekler" kalktı.
+- **Ayarlar › Kart görünümü** (`js/settings.js`, `js/screens/prefs.js`): yazı boyutu, ön/arka yüz bölümleri (A1/A2 gibi düğmeler), örnek kartla canlı önizleme.
+- **Kart ekranı sade** (`js/screens/words.js`): Quiz/liste yazıları ve ayrı düğmeler kalktı; "Bu kartı çalış" ve listeler ⋯ menüsünde. Düzenleme ekranında yeni alanlar; elle düzenlemede hikâye cümlesinin silinmesi düzeltildi; anlam sınırı 3 → 5.
+- **Okuyucuda "Kartını yap"** (`js/screens/reader.js`): kullanıcı ~2 dk bekleyip sonuç görmemişti (Flash yoğunken sessiz bekleme). Artık geçen saniye ve bekleme görünür, panel kapanıp açılsa da sürer, bitince 6 sn'lik bildirim ve kelime metinde "benim kelimem" olur.
+- **Arka plan:** erken testte doğru cevap tekrar aralığını büyütmez, test önce günü gelen kartları sorar (`js/srs.js`, `js/screens/quiz.js`); günlük ücretsiz sınır Google'ın gününe göre (`ai.quotaDay`, `bestOutToday`); eski kart yenileme yalnız Gemini anahtarıyla; "Cümleyi çevir" ve yedek SVG çizimleri Flash-Lite önce; bağlanırken gereksiz deneme isteği kaldırıldı (`js/ai.js`, `js/quickadd.js`).
+- **Gizlilik:** tarama komutundaki kişisel kelimeler `AGENTS.md`'den çıktı; depo dışındaki `../GIZLI_TARAMA.txt`'den okunur (içeriği hiçbir yere yazılmaz).
+- **Testler:** mantık 22/22 geçti. Tarayıcı tam set: 22 dosyada 493 kontrol geçti; t07 yerel sunucu yüzünden başlayamadı (bilinen Windows sorunu), tek başına yeniden çalıştırıldı ve geçti. Yeni `t23_cards219` (29 kontrol) dahil sonuçta 23 dosyada 515 kontrol geçti. t02, t12, t21, t22 yeni düzene uyarlandı. Gerçek iPhone ve gerçek Gemini ile denenmedi.
+- **Açık kalan:** yeni kart alanlarının gerçek Gemini kalitesi; kullanıcının iPhone geri bildirimi; hikâyede listeden kelime seçimi ve 500 kelimelik liste kolaylığı (kullanıcının sorusu, DEVIR_TESLIM §13); eski commit'lerdeki kişisel kelimeler için geçmişi yeniden yazma kararı (kullanıcıya sorulacak).
+
 ## 2026-12-06 · Codex · 2.18.0 oturum devri
 - **Tamamlandı.** İlk açılış adımları korundu ve dil seçiminden sonra örnek kart eklendi. Günlük hedef aynı kartı bir kez sayıyor. Kart ve kısa test ekranları sadeleşti. Hazır hikâye ve rehber doğrudan açılıyor. Eksik kelimeler yeniden denenebiliyor ve bekleyen hikâye kelimelerinin cümlesi korunuyor.
 - **Commit ve yayın.** Uygulama `303c1c5` ile `main` dalına gönderildi. [GitHub Pages yayını](https://github.com/aslnekrem/linguakart/actions/runs/47650204143) başarılı. Canlıda `version.json`, `sw.js` ve Almanca hazır kitap doğrulandı.

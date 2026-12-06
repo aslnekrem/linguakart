@@ -77,6 +77,11 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
   if (!examples.length) errors.push('En az bir örnek cümle (examples) gerekli.');
   else if (examples.length !== 5) warnings.push(`${examples.length} örnek cümle var (5 bekleniyordu).`);
   if (examples.some(e => !e.tr)) warnings.push('Bazı örneklerin Türkçe çevirisi eksik.');
+  const usage = str(raw.usage, 200);
+  const collocations = strList(raw.collocations, 6, 90);
+  const synonyms = strList(raw.synonyms, 6, 60);
+  const antonyms = strList(raw.antonyms, 6, 60);
+  const note = str(raw.note, 400);
   const level = LEVELS.includes(String(raw.level || '').toUpperCase()) ? String(raw.level).toUpperCase() : '';
   if (!level) warnings.push('Seviye (A1–C2) eksik.');
   const frequency = clampInt(raw.frequency, 1, 5);
@@ -84,6 +89,9 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
   const card = {
     id: typeof raw.id === 'string' && raw.id.length <= 160 && raw.id.trim() ? raw.id : null,
     lang, word, pos, level, frequency, ipa: str(raw.ipa, 100), meanings, examples, grammar,
+    // 2.19 (the user's own paper cards): Verwendung, Typische Verbindungen, Synonyme, Gegenteile, Hinweis
+    usage: usage || undefined, collocations: collocations.length ? collocations : undefined,
+    synonyms: synonyms.length ? synonyms : undefined, antonyms: antonyms.length ? antonyms : undefined, note: note || undefined,
     learned: raw.learned === true,
     createdAt: validTime(raw.createdAt) || now, updatedAt: validTime(raw.updatedAt) || now,
     gen: clampInt(raw.gen, 1, 99) || undefined, // version of the card rules it was prepared with (2.17)
@@ -91,6 +99,12 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
     edited: raw.edited === true || undefined,   // changed by hand: never renewed
   };
   return { card: errors.length ? null : card, draft: card, errors, warnings };
+}
+/** A short list of words or phrases: an array, or one string separated by commas, semicolons or "·". */
+function strList(v, n, max) {
+  const items = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/\s*[\n;,·•|]\s*/) : [];
+  const seen = new Set();
+  return items.map(x => str(x, max)).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, n);
 }
 function clampInt(v, min, max) { const n = Number(v); return Number.isInteger(n) ? Math.min(max, Math.max(min, n)) : null; }
 function validTime(v) { const n = typeof v === 'string' ? Date.parse(v) : Number(v); return Number.isFinite(n) && n > 946684800000 ? n : null; }
@@ -101,7 +115,10 @@ export function toExternal(card) {
   const out = { id: card.id, word: card.word, pos: card.pos, level: card.level, frequency: card.frequency, ipa: card.ipa || undefined,
     meanings: card.meanings.map(m => ({ [L]: m.t, tr: m.tr, frequency: m.frequency || undefined })),
     examples: card.examples.map(e => ({ level: e.level, [L]: e.t, tr: e.tr })),
-    grammar: Object.keys(card.grammar || {}).length ? card.grammar : undefined, learned: card.learned || undefined,
+    grammar: Object.keys(card.grammar || {}).length ? card.grammar : undefined,
+    usage: card.usage || undefined, collocations: card.collocations?.length ? card.collocations : undefined,
+    synonyms: card.synonyms?.length ? card.synonyms : undefined, antonyms: card.antonyms?.length ? card.antonyms : undefined,
+    note: card.note || undefined, learned: card.learned || undefined,
     sourceSentence: card.sourceSentence || undefined, gen: card.gen || undefined, edited: card.edited || undefined };
   return JSON.parse(JSON.stringify(out));
 }

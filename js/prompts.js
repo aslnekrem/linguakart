@@ -6,15 +6,17 @@ const CARD_RULES = {
   en: {
     pos: 'noun, verb, adjective, adverb, phrasal verb, idiom, preposition, conjunction, expression',
     grammar: 'fiil: past, pastParticiple; isim: plural; sıfat: comparative, superlative',
-    sample: '{"word":"charge","asked":"charged","pos":"verb","level":"B1","frequency":4,"ipa":"/tʃɑːdʒ/","meanings":[{"en":"to ask an amount of money for something","tr":"ücret almak","frequency":5},{"en":"to put electricity into a battery","tr":"şarj etmek","frequency":4},{"en":"to accuse someone of a crime officially","tr":"suçlamak","frequency":3}],"examples":[{"level":"A1","en":"I charge my phone at night.","tr":"Telefonumu geceleri şarj ederim."}],"grammar":{"past":"charged","pastParticiple":"charged"}}',
+    sample: '{"word":"charge","asked":"charged","pos":"verb","level":"B1","frequency":4,"ipa":"/tʃɑːdʒ/","meanings":[{"en":"to ask an amount of money for something","tr":"ücret almak","frequency":5},{"en":"to put electricity into a battery","tr":"şarj etmek","frequency":4},{"en":"to accuse someone of a crime officially","tr":"suçlamak","frequency":3}],"examples":[{"level":"A1","en":"I charge my phone at night.","tr":"Telefonumu geceleri şarj ederim."}],"usage":"charge sb (money) for sth / charge sth (a battery)","collocations":["charge a fee","charge a phone","be charged with a crime"],"synonyms":["bill","accuse"],"antonyms":[],"note":"charge (ücret almak) ile cost (tutmak) karışır: The hotel charges $100. / The room costs $100.","grammar":{"past":"charged","pastParticiple":"charged"}}',
     inflected: '"went" → "go", "children" → "child", "ran out of" → "run out of"',
     meanings: 'Phrasal verb ve deyimlerde de farklı anlamları ayrı yaz (ör. "take off": havalanmak / çıkarmak).',
+    usage: 'ör. "charge sb for sth", "look forward to + -ing"',
     extra: '',
   },
   de: {
     pos: 'Nomen, Verb, Adjektiv, Adverb, Präposition, Konjunktion, Pronomen, Ausdruck',
-    grammar: 'Nomen: article (der/die/das), plural; Verb: praeteritum, perfekt (ör. "ist gegangen"), separable (true/false), reflexive (true/false); Adjektiv: comparative, superlative; Präposition: cases (ör. ["Dativ"])',
-    sample: '{"word":"Zug","asked":"Züge","pos":"Nomen","level":"A1","frequency":5,"ipa":"/tsuːk/","meanings":[{"de":"Bahn mit mehreren Wagen","tr":"tren","frequency":5},{"de":"Handlung in einem Spiel","tr":"hamle","frequency":3},{"de":"typische Eigenschaft eines Menschen","tr":"özellik","frequency":2}],"examples":[{"level":"A1","de":"Der Zug kommt um acht.","tr":"Tren sekizde geliyor."}],"grammar":{"article":"der","plural":"Züge"}}',
+    grammar: 'Nomen: article (der/die/das), plural; Verb: praesens (er/sie/es biçimi, ör. "bricht ab"), praeteritum ("brach ab"), perfekt ("hat abgebrochen", "ist gegangen"), separable (true/false), reflexive (true/false); Adjektiv: comparative, superlative; Präposition: cases (ör. ["Dativ"])',
+    sample: '{"word":"abbrechen","asked":"brach ab","pos":"Verb","level":"B1","frequency":5,"ipa":"/ˈapˌbʁɛçn̩/","meanings":[{"de":"etwas Begonnenes vorzeitig beenden","tr":"yarıda kesmek","frequency":5},{"de":"einen geplanten Vorgang stoppen","tr":"iptal etmek","frequency":4},{"de":"ein Stück von etwas lösen","tr":"koparmak","frequency":3}],"examples":[{"level":"A1","de":"Der Download bricht immer ab.","tr":"İndirme hep yarıda kesiliyor."}],"usage":"etwas abbrechen + Akk. / etwas bricht ab","collocations":["einen Test abbrechen","ein Gespräch abbrechen","die Verbindung bricht ab"],"synonyms":["beenden","unterbrechen"],"antonyms":["fortsetzen"],"note":"abbrechen = başlamış olanı durdurmak; verzichten = hiç yapmamaya karar vermek.","grammar":{"praesens":"bricht ab","praeteritum":"brach ab","perfekt":"hat abgebrochen","separable":true}}',
+    usage: 'hangi hâli veya edatı aldığı, ör. "etwas abbrechen + Akk.", "sich freuen auf + Akk."',
     inflected: '"überging" → "übergehen", "gab auf" → "aufgeben", "Häuser" → "Haus"',
     meanings: 'Hem ayrılabilen hem ayrılamayan kullanımı olan fiillerde iki kullanımı da ayrı anlam olarak ver (ör. übergehen: "geçmek, dönüşmek" ve "atlamak, görmezden gelmek"). Edatla değişen anlamları da ayrı yaz (ör. sich freuen auf / über).',
     extra: '- İsimlerde "word" ARTİKELSİZ yazılır; artikel grammar.article içinde. "der See" ve "die See" farklı kartlardır.\n- Umlaut ve ß karakterlerini aynen koru.\n',
@@ -22,8 +24,9 @@ const CARD_RULES = {
 };
 
 /** Version of the card rules: cards prepared with older rules (no or lower `gen`) are renewed in the background.
- *  Raise it only when the card content really changes (every renewal costs requests). 2 = 2.16: several meanings. */
-export const CARD_RULES_VERSION = 2;
+ *  Raise it only when the card content really changes (every renewal costs requests). 2 = 2.16: several meanings.
+ *  3 = 2.19: the user's paper-card layout (usage, collocations, synonyms, antonyms, note, German present tense). */
+export const CARD_RULES_VERSION = 3;
 
 const FOCUS_NOTE = {
   work: ' Bu kişi kelimeleri iş için öğreniyor: en az 3 cümle iş hayatından olsun (toplantı, e-posta, proje, müşteri, iş arkadaşıyla konuşma).',
@@ -55,6 +58,10 @@ ${wordRule}
 - meanings: kelimenin gerçekten farklı anlamları, en yaygından başlayarak. Kelimenin birden çok yaygın anlamı varsa EN AZ 3 anlam yaz (en fazla 5); yalnız gerçekten tek anlamlı kelimelerde 1–2 anlam yeterli. Anlam uydurma ama bilinen yaygın anlamları da atlama. ${R.meanings} Her anlamda kısa ${L.name} açıklama ("${lang}"), doğal Türkçe karşılık ("tr") ve 1–5 "frequency". Her anlamın "tr" alanında TEK bir Türkçe karşılık olsun: o anlamın en yaygın, sözlükte bulunan, doğru yazılmış karşılığı (virgülle eş anlamlı ekleme; farklı anlamlar zaten ayrı satırda).
 - Kelimenin yanında bir cümle verilmişse: kelimenin O cümledeki anlamı kartta mutlaka bulunsun (ilk anlam olarak) ve ilk örnek mümkünse verilen cümlenin kendisi ve doğal Türkçe çevirisi olsun. Bu örneğe gerçek seviyesini yaz; diğer örneklerde kolaydan zora ilerle. Cümledeki kullanım yanlışsa ona uyan bir anlam uydurma; doğru anlamları ver.
 - examples: TAM 5 doğal cümle, sırayla A1, A2, A2+, B1, B2. Her birinde "${lang}" cümle ve doğal Türkçe çevirisi "tr". Cümleler anlamlara dağılsın: her anlam en az bir cümlede geçsin. Her cümlenin Türkçesi, kelimenin o cümledeki anlamını doğru yansıtsın.${FOCUS_NOTE[focus] || ''}
+- usage: kelimenin kısa kullanım kalıbı, ${L.name} (${R.usage}).
+- collocations: 2–4 sık kullanılan, doğal kalıp veya öbek (${L.name}).
+- synonyms: en fazla 3 gerçekten yakın anlamlı ${L.name} kelime; antonyms: en fazla 3 zıt anlamlı ${L.name} kelime. Uygun olan yoksa boş liste [] yaz, uydurma.
+- note: Türkçe tek cümlelik ipucu: sık karıştırılan bir kelimeyle farkı veya önemli bir kullanım uyarısı. Önemli bir şey yoksa "" yaz.
 - grammar (yalnız emin olduğun biçimler): ${R.grammar}
 ${R.extra}- Alan adlarını değiştirme, Türkçeye çevirme. Tüm kelimeler tek "cards" listesinde olsun.`;
 }

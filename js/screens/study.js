@@ -44,7 +44,7 @@ export function render(ctx) {
   const prevBtn = h('button.btn.ghost#study-prev', { type: 'button', onclick: () => move(-1) }, '‹ Önceki');
   const flipBtn = h('button.btn.primary#study-flip', { type: 'button', onclick: () => flip() }, icon('flip'), 'Çevir');
   const nextBtn = h('button.btn.ghost#study-next', { type: 'button', onclick: () => move(1) }, 'Sonraki ›');
-  const menuBtn = h('button.icon-btn#study-menu', { type: 'button', 'aria-label': 'Kart işlemleri', onclick: () => cardMenu(deck[i], { onDeleted: () => { deck = buildDeck(src); if (!deck.length) close(); else { i = Math.min(i, deck.length - 1); draw(); } } }) }, icon('more'));
+  const menuBtn = h('button.icon-btn#study-menu', { type: 'button', 'aria-label': 'Kart işlemleri', onclick: () => cardMenu(deck[i], { inStudy: true, onDeleted: () => { deck = buildDeck(src); if (!deck.length) close(); else { i = Math.min(i, deck.length - 1); draw(); } } }) }, icon('more'));
   let done = false;
 
   function draw(direction = 0) {
@@ -52,7 +52,7 @@ export function render(ctx) {
     if (done) return;
     const card = state.byId.get(deck[i].id) || deck[i]; deck[i] = card;
     recordStudy(card.lang, todayKey(), card.id).catch(() => toast('Günlük hedef kaydedilemedi.', 'error'));
-    const view = cardView(card, { flipped, compact: true });
+    const view = cardView(card, { flipped });
     stage.replaceChildren(view);
     stage.scrollTop = 0;
     if (direction) view.animate?.([{ opacity: 0.4, transform: `translateX(${direction * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' });

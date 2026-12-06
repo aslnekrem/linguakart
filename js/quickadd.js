@@ -81,7 +81,7 @@ export async function maybeRetryPending({ force = false } = {}) {
   if (!waiting.length) return null;
   if (!force) {
     const [first, last] = await Promise.all([db.getMeta(QUOTA_AT, 0), db.getMeta(RETRY_AT, 0)]);
-    if (first && todayKey(new Date(first)) === todayKey()) return null;
+    if (first && ai.quotaDay(new Date(first)) === ai.quotaDay()) return null; // Google's day (2.19): it restarts at 11:00 in Turkey
     if (last && Date.now() - last < 2 * 3600e3) return null;
   }
   retrying = true;
@@ -115,13 +115,15 @@ const nap = ms => new Promise(r => setTimeout(r, ms));
 let renewing = false;
 /** Runs while the app is in front: one small batch, a pause, the next… until today's share is used. */
 export async function renewOldCards({ gap = RENEW.gap } = {}) {
-  if (renewing || !ai.hasKey()) return;
+  // 2.19: only with the free Gemini key — a paid key (Claude, OpenAI) is never used without the person asking
+  if (renewing || !ai.hasKey() || ai.provider()?.id !== 'gemini') return;
   try { if (localStorage.getItem('lk2.noRenew')) return; } catch (_) {} // switched off (browser tests)
   renewing = true;
   try {
     while (document.visibilityState === 'visible') {
       const day = renewDay();
       if (day.stop || day.n >= RENEW.perDay) return;
+      if (ai.bestOutToday()) return; // the best model's daily share is used up (Google's day): no request, no count
       if (isBusy() || IN_USE.test(location.hash)) { await nap(gap); continue; } // the person's own work first
       const todo = cardsToRenew().slice(0, RENEW.batch);
       if (!todo.length) return;
@@ -135,8 +137,9 @@ export async function renewOldCards({ gap = RENEW.gap } = {}) {
           .filter(i => i.status === 'existing' && ids.has(i.existing?.id) && !i.existing.edited && !state.byId.get(i.existing.id)?.edited);
         if (items.length) await importCards(items, { updateExisting: true });
       } catch (e) {
-        if (['quota-day', 'quota', 'nokey', 'key', 'billing'].includes(e.code)) saveRenewDay({ ...renewDay(), stop: true });
-        return; // busy, network, a broken answer: next time the app comes to the front
+        // a key problem stops it for today; the daily limit is remembered per model (Google's day) and checked above
+        if (['nokey', 'key', 'billing'].includes(e.code)) saveRenewDay({ ...renewDay(), stop: true });
+        return; // busy, per-minute limit, network, a broken answer: next time the app comes to the front
       }
       await nap(gap);
     }

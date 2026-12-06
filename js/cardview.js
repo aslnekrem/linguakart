@@ -1,24 +1,21 @@
-// One card renderer for study, word detail and import preview.
-// Front: target-language meanings + examples. "Çevir": only the Turkish text (default) or Turkish under the original
-// (Ayarlar › Çevir'e basınca). Pronunciation, frequency dots and example levels follow the settings.
+// One card renderer for study, word detail, reader, settings preview and import preview.
+// 2.19: the layout of the user's own paper cards.
+//   Front (learned language): word, pos · level · frequency, Formen, Verwendung, Typische Verbindungen, Beispiele, Hinweis
+//   Back (Turkish):           word, Bedeutung (Türkçe) with frequency dots, Çeviriler, Synonyme, Gegenteile, Hinweis
+// Every section can be switched off in Ayarlar › Kart görünümü; the text size too. Nothing is folded away.
+// "Çevir": only the back (default) or both sides one under the other (Ayarlar › “Çevir”e basınca).
 import { h, icon, dots } from './ui.js';
 import { speak, supported } from './speech.js';
 import { displayWord } from './model.js';
 import { settings, EX_LEVELS } from './settings.js';
 
-const GRAMMAR_LABELS = {
-  past: 'Past simple', pastParticiple: 'Past participle', thirdPerson: '3. tekil şahıs', gerund: '-ing biçimi',
-  plural: 'Çoğul', comparative: 'Karşılaştırma', superlative: 'En üstünlük',
-  article: 'Artikel', infinitive: 'Infinitiv', praeteritum: 'Präteritum', perfekt: 'Perfekt', auxiliary: 'Yardımcı fiil',
-  separable: 'Ayrılabilir', reflexive: 'Dönüşlü', cases: 'Hâller', nonGradable: 'Derecelendirilemez', pluralType: 'Çoğul türü',
+/** Section names in the learned language, as on the paper cards (the Turkish side keeps Turkish names). */
+export const LABELS = {
+  de: { freq: 'Häufigkeit', forms: 'Formen', usage: 'Verwendung', colloc: 'Typische Verbindungen', examples: 'Beispiele', defs: 'Erklärung',
+    note: 'Hinweis', meanings: 'Bedeutung (Türkçe)', translations: 'Çeviriler', synonyms: 'Synonyme', antonyms: 'Gegenteile' },
+  en: { freq: 'Frequency', forms: 'Forms', usage: 'Usage', colloc: 'Collocations', examples: 'Examples', defs: 'Definition',
+    note: 'Note', meanings: 'Meaning (Türkçe)', translations: 'Çeviriler', synonyms: 'Synonyms', antonyms: 'Opposites' },
 };
-const PLURAL_TYPES = { form: 'Çoğulu var', none: 'Çoğulu yok', pluralOnly: 'Yalnız çoğul' };
-
-function grammarValue(k, v) {
-  if (typeof v === 'boolean') return v ? 'Evet' : 'Hayır';
-  if (k === 'pluralType') return PLURAL_TYPES[v] || v;
-  return Array.isArray(v) ? v.join(', ') : String(v);
-}
 
 export function speakButton(text, lang, label) {
   if (!supported() || !text) return null;
@@ -33,67 +30,126 @@ export function wordTitle(card) {
   return h('h2.cv-word', article ? h('span.article', { class: 'art-' + article }, article + ' ') : null, card.word);
 }
 
-/** Examples the user wants to see (Ayarlar › Örnek cümleler). Examples with an unusual level are always shown. */
-export const visibleExamples = card => {
-  const want = settings().exLevels;
-  return card.examples.filter(e => !EX_LEVELS.includes(e.level) || want.includes(e.level));
-};
-
-/** opts: {flipped, actions: Node|null, both: show the original and Turkish together (import preview)} */
-export function cardView(card, { flipped = false, actions = null, both = false, compact = false } = {}) {
-  const L = card.lang, S = settings();
-  const grammar = Object.entries(card.grammar || {}).filter(([k]) => !(L === 'de' && k === 'article'));
-  const examples = visibleExamples(card);
-  const meaningRow = (m, i) => h('li',
-    h('span.num', String(i + 1)),
-    h('div.m-text', m.t ? h('p.t', m.t) : null, h('p.tr', { class: m.t ? '' : 'always' }, m.tr)),
-    S.freq && m.frequency ? dots(m.frequency, 5, 'Bu anlamın sıklığı') : null);
-  const exampleRow = e => h('div.ex', h('span.lvl', e.level || ''),
-    h('div.ex-text', h('p.t', e.t), e.tr ? h('p.tr', e.tr) : null), speakButton(e.t, L, 'Örneği dinle'));
-  const info = [
-    S.ipa && card.ipa ? h('p.cv-ipa', card.ipa) : null,
-    S.freq && card.frequency ? h('p.cv-freq', h('span', 'Kullanım sıklığı'), dots(card.frequency)) : null];
-  const meanings = card.meanings.map(meaningRow);
-  const rows = examples.map(exampleRow);
-  let lead = null;
-  if (compact && card.sourceSentence) {
-    const source = card.sourceSentence;
-    const match = examples.findIndex(e => e.t.trim() === source.trim());
-    lead = match >= 0 ? rows.splice(match, 1)[0] : h('div.source-example', h('p', source), speakButton(source, L, 'Hikâyedeki cümleyi dinle'));
+const NO_PLURAL = /^(—|-|–|keine?|kein plural|yok|none|n\/a)$/i;
+/** "Formen" line from the grammar fields: bricht ab · brach ab · hat abgebrochen / der Zug · die Züge / go · went · gone. */
+export function formsOf(card) {
+  const g = card.grammar || {}, w = card.word, join = list => list.filter(Boolean).join(' · ');
+  if (card.lang === 'de') {
+    if (g.article) return g.plural && !NO_PLURAL.test(g.plural) && g.pluralType !== 'none' ? join([`${g.article} ${w}`, /^die\s/i.test(g.plural) ? g.plural : 'die ' + g.plural]) : '';
+    if (g.praesens || g.praeteritum || g.perfekt) return join([g.praesens, g.praeteritum, g.perfekt]);
+  } else {
+    if (g.past || g.pastParticiple) return join([w, g.past, g.pastParticiple]);
+    if (g.plural && !NO_PLURAL.test(g.plural)) return join([w, g.plural]);
   }
-  if (compact && !lead) lead = rows.shift();
-  const grammarDetails = grammar.length ? h('details.cv-grammar', h('summary', 'Çekimler ve dilbilgisi'),
-    h('dl', grammar.map(([k, v]) => [h('dt', GRAMMAR_LABELS[k] || k), h('dd', grammarValue(k, v))]))) : null;
-  const title = h('div.cv-head', wordTitle(card), speakButton(displayWord(card), L, 'Kelimeyi dinle'));
-  const meta = h('div.cv-top', h('div.chips', card.level ? h('span.chip', card.level) : null,
-    card.pos ? h('span.chip.soft', card.pos) : null, card.learned ? h('span.chip.ok', 'Öğrenildi') : null), compact ? null : actions);
-  const el = compact ? h('article.card-view.compact-card', { dataset: { id: card.id || '' } },
-    actions, title,
-    h('ol.cv-meanings.first-meaning', meanings.shift()),
-    lead ? h('div.cv-examples.first-example', card.sourceSentence ? h('small.muted', 'Hikâyedeki cümle') : null, lead) : null,
-    h('details.card-details', h('summary', 'Diğer anlamlar ve örnekler'), h('div.card-more',
-      meta, info, meanings.length ? h('ol.cv-meanings', meanings) : null,
-      rows.length ? h('div.cv-examples', rows) : null, grammarDetails))) :
-    h('article.card-view', { class: both ? 'flipped' : '', dataset: { id: card.id || '' } },
-      meta, title, info, h('ol.cv-meanings', meanings), rows.length ? h('div.cv-examples', rows) : null, grammarDetails);
+  if (g.comparative || g.superlative) return join([w, g.comparative, g.superlative]);
+  return '';
+}
+/** "Verwendung": the card's own pattern, or the cases a German preposition takes. */
+export const usageOf = card => card.usage || (card.grammar?.cases ? '+ ' + [].concat(card.grammar.cases).join(' / ') : '');
+
+/** Examples the user wants to see (Ayarlar › Örnek cümleler; unusual levels always). The sentence from a story comes
+ *  first; none at all when every level is switched off. */
+export function visibleExamples(card) {
+  const want = settings().exLevels;
+  if (!want.length) return [];
+  const list = card.examples.filter(e => !EX_LEVELS.includes(e.level) || want.includes(e.level));
+  const src = String(card.sourceSentence || '').trim();
+  if (!src) return list;
+  const own = card.examples.find(e => e.t.trim() === src) || { t: src, tr: '', level: '' };
+  return [{ ...own, story: true }, ...list.filter(e => e.t.trim() !== src)];
+}
+
+/** opts: {flipped, actions: Node|null (top right, e.g. the "Çevir" switch), both: both sides at once (import preview)} */
+export function cardView(card, { flipped = false, actions = null, both = false } = {}) {
+  const L = card.lang, S = settings(), T = LABELS[L] || LABELS.en;
+  const line = (key, label, text) => text ? h('p.cv-line', { dataset: { sec: key } }, h('strong.cv-label', label + ': '), text) : null;
+  const block = (key, label, body) => body ? h('section.cv-sec', { dataset: { sec: key } }, h('h3.cv-label', label), body) : null;
+  const examples = visibleExamples(card);
+  const g = card.grammar || {};
+
+  const head = h('div.cv-head', wordTitle(card), speakButton(displayWord(card), L, 'Kelimeyi dinle'));
+  const metaBits = [card.pos, card.level, L === 'de' && g.separable === true ? 'trennbar' : null, L === 'de' && g.reflexive === true ? 'reflexiv' : null].filter(Boolean);
+  const meta = metaBits.length || (S.freq && card.frequency) || card.learned ? h('p.cv-meta',
+    metaBits.join(' · '),
+    S.freq && card.frequency ? h('span.cv-freq', metaBits.length ? ' · ' : '', T.freq, ' ', dots(card.frequency)) : null,
+    card.learned ? h('span.chip.ok', 'Öğrenildi') : null) : null;
+
+  const exampleRow = (e, i) => h('li.ex', { class: e.story ? 'from-story' : '' },
+    h('span.cv-n', String(i + 1)),
+    h('div.ex-text', h('p.t', e.t), both && e.tr ? h('p.tr', e.tr) : null,
+      e.story || e.level ? h('span.lvl', e.story ? ['Hikâyeden', e.level ? ' · ' + e.level : ''] : e.level) : null),
+    speakButton(e.t, L, 'Örneği dinle'));
+  const defs = S.defs ? card.meanings.filter(m => m.t) : [];
+
+  const front = h('div.cv-side.cv-front',
+    S.ipa && card.ipa ? h('p.cv-ipa', card.ipa) : null,
+    meta,
+    defs.length ? block('defs', T.defs, h('ol.cv-list.cv-defs', defs.map(m => h('li', h('p.t', m.t))))) : null,
+    S.forms ? line('forms', T.forms, formsOf(card)) : null,
+    S.usage ? line('usage', T.usage, usageOf(card)) : null,
+    S.colloc && card.collocations?.length ? line('colloc', T.colloc, card.collocations.join(' · ')) : null,
+    examples.length ? block('examples', T.examples, h('ol.cv-list.cv-examples', examples.map(exampleRow))) : null,
+    S.note ? line('note', T.note, card.note) : null);
+
+  const meanings = card.meanings.filter(m => m.tr || m.t);
+  const back = h('div.cv-side.cv-back',
+    block('meanings', T.meanings, h('ol.cv-list.cv-meanings', meanings.map(m => h('li',
+      h('span.tr.m-tr', m.tr || m.t), S.freq && m.frequency ? dots(m.frequency, 5, 'Bu anlamın sıklığı') : null)))),
+    S.translations && !both && examples.some(e => e.tr) ? block('translations', T.translations,
+      h('ol.cv-list.cv-trs', examples.map((e, i) => h('li', h('span.cv-n', String(i + 1)), h('p.tr', e.tr || '—'))))) : null,
+    S.synonyms && card.synonyms?.length ? line('synonyms', T.synonyms, card.synonyms.join(' · ')) : null,
+    S.antonyms && card.antonyms?.length ? line('antonyms', T.antonyms, card.antonyms.join(' · ')) : null,
+    S.note && !both ? line('note', T.note, card.note) : null);
+
+  const size = ['s', 'm', 'l'].includes(S.cardSize) ? S.cardSize : 'm';
+  const el = h('article.card-view', { class: `cv-size-${size}${both ? ' flipped' : ''}`, dataset: { id: card.id || '' } },
+    actions, head, front, back);
   if (flipped && !both) setFlipped(el, true);
   return el;
 }
 
-/** Shows the Turkish side: only Turkish ("replace", default) or Turkish under the original ("below"). */
+/** Shows the Turkish side: only the back ("replace", default) or both sides one under the other ("below"). */
 export function setFlipped(el, on) {
   const below = settings().trMode === 'below';
   el.classList.toggle('flipped', on && below);
   el.classList.toggle('show-tr', on && !below);
 }
 
-/** A card with its own small "Çevir" switch (word detail, reader). */
+/** A card with its own small "Çevir" switch (word detail, reader, settings preview). */
 export function cardWithToggle(card) {
   let on = false;
   const label = h('span', 'Çevir');
   const btn = h('button.btn.small.ghost.cv-toggle#cv-toggle', { type: 'button', 'aria-pressed': 'false', onclick: () => {
     on = !on; setFlipped(view, on); btn.setAttribute('aria-pressed', String(on)); label.textContent = on ? 'Orijinal' : 'Çevir';
   } }, icon('flip'), label);
-  const view = cardView(card, { actions: btn, compact: true });
+  const view = cardView(card, { actions: btn });
   return view;
 }
+
+/** Sample cards for the settings preview (every section filled in), built on the user's own paper card. */
+export const SAMPLE_CARDS = {
+  de: { id: 'sample-de', lang: 'de', word: 'abbrechen', pos: 'Verb', level: 'B1', frequency: 5, ipa: '/ˈapˌbʁɛçn̩/',
+    meanings: [{ t: 'etwas Begonnenes vorzeitig beenden', tr: 'yarıda kesmek', frequency: 5 }, { t: 'einen geplanten Vorgang stoppen', tr: 'iptal etmek', frequency: 4 }, { t: 'ein Stück von etwas lösen', tr: 'koparmak', frequency: 3 }],
+    examples: [
+      { level: 'A1', t: 'Der Download bricht immer bei 80 Prozent ab.', tr: 'İndirme her zaman yüzde 80’de yarıda kesiliyor.' },
+      { level: 'A2', t: 'Wir mussten das Gespräch abbrechen.', tr: 'Konuşmayı yarıda kesmek zorunda kaldık.' },
+      { level: 'A2+', t: 'Die Verbindung bricht ständig ab.', tr: 'Bağlantı sürekli kesiliyor.' },
+      { level: 'B1', t: 'Wenn der Fehler wieder auftritt, wird der Job automatisch abgebrochen.', tr: 'Hata tekrar ortaya çıkarsa iş otomatik olarak iptal edilecek.' },
+      { level: 'B2', t: 'Der wegen eines Timeouts abgebrochene Test muss erneut ausgeführt werden.', tr: 'Zaman aşımı nedeniyle yarıda kesilen test yeniden çalıştırılmalıdır.' }],
+    grammar: { praesens: 'bricht ab', praeteritum: 'brach ab', perfekt: 'hat abgebrochen', separable: true },
+    usage: 'etwas abbrechen + Akk. / etwas bricht ab', collocations: ['einen Test abbrechen', 'ein Gespräch abbrechen', 'die Verbindung bricht ab'],
+    synonyms: ['beenden', 'unterbrechen'], antonyms: ['fortsetzen', 'abschließen'],
+    note: 'abbrechen = başlamış olanı durdurmak; verzichten = hiç yapmamaya karar vermek.' },
+  en: { id: 'sample-en', lang: 'en', word: 'charge', pos: 'verb', level: 'B1', frequency: 4, ipa: '/tʃɑːdʒ/',
+    meanings: [{ t: 'to ask an amount of money for something', tr: 'ücret almak', frequency: 5 }, { t: 'to put electricity into a battery', tr: 'şarj etmek', frequency: 4 }, { t: 'to accuse someone of a crime officially', tr: 'suçlamak', frequency: 3 }],
+    examples: [
+      { level: 'A1', t: 'I charge my phone at night.', tr: 'Telefonumu geceleri şarj ederim.' },
+      { level: 'A2', t: 'The hotel charges 20 euros for breakfast.', tr: 'Otel kahvaltı için 20 avro alıyor.' },
+      { level: 'A2+', t: 'How much do you charge for a haircut?', tr: 'Saç kesimi için ne kadar alıyorsunuz?' },
+      { level: 'B1', t: 'My laptop is charging, so I can’t take it with me.', tr: 'Dizüstü bilgisayarım şarj oluyor, yanıma alamam.' },
+      { level: 'B2', t: 'He was charged with fraud last year.', tr: 'Geçen yıl dolandırıcılıkla suçlandı.' }],
+    grammar: { past: 'charged', pastParticiple: 'charged' },
+    usage: 'charge sb (money) for sth / charge sth (a battery)', collocations: ['charge a fee', 'charge a phone', 'be charged with a crime'],
+    synonyms: ['bill', 'accuse'], antonyms: [],
+    note: 'charge (ücret almak) ile cost (tutmak) karışır: The hotel charges $100. / The room costs $100.' },
+};

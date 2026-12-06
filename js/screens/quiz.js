@@ -99,7 +99,9 @@ export const fitsOf = (card, types) => types.filter(t => t === 'choice' || t ===
 export function buildQuestions(cards, dir, count, types = ['choice']) {
   const all = state.cards.filter(c => firstTr(c));
   const allowed = types.filter(t => TYPES[t]);
-  const picked = shuffle(cards.filter(c => firstTr(c) && fitsOf(c, allowed).length)).slice(0, count);
+  // 2.19: cards whose day has come first, then never asked ones, then the rest (random within each group)
+  const today = todayKey(), rank = c => { const r = state.reviews.get(c.id); return !r ? 1 : r.due <= today ? 0 : 2; };
+  const picked = shuffle(shuffle(cards.filter(c => firstTr(c) && fitsOf(c, allowed).length)).sort((a, b) => rank(a) - rank(b)).slice(0, count));
   const distract = (card, answerOf, k = 3) => {
     const correct = answerOf(card), seen = new Set([correct.toLocaleLowerCase()]), out = [];
     const others = all.filter(c => c.id !== card.id);

@@ -11,10 +11,17 @@ export function nextInterval(prev, correct) {
   return Math.min(180, Math.ceil(p * 2.2));
 }
 
-/** Returns the new review record after one answer. */
+/** Returns the new review record after one answer.
+ *  2.19: a card asked BEFORE its day (a quiz over all words, several quizzes in one day) keeps its interval and day
+ *  when the answer is right: before, every right answer grew it, so a word answered right 5 times on its first day
+ *  jumped to 36 days. A wrong answer still brings it back today. */
 export function applyAnswer(old, cardId, lang, correct, at = new Date()) {
   const prev = Number(old?.interval) || 0;
+  const early = !!old?.due && old.due > todayKey(at);
   let interval, lapse = 0;
+  if (correct && early) {
+    return { ...old, cardId, lang, last: at.toISOString(), count: (old.count || 0) + 1, correct: (old.correct || 0) + 1, rating: 'good' };
+  }
   if (!correct) { interval = 0; lapse = Math.max(Number(old?.lapse) || 0, Math.floor(prev / 2)); }
   else if (old?.lapse) interval = Math.max(1, old.lapse);   // relearned: half of the old interval
   else interval = nextInterval(prev, true);

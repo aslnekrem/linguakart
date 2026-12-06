@@ -6,6 +6,7 @@ import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseSt
 import { nextInterval, applyAnswer } from '../js/srs.js';
 import { cardPrompt, storyPrompt } from '../js/prompts.js';
 import { enUnitToPosition } from '../js/migrate.js';
+import { quotaDay } from '../js/ai.js';
 
 const ex5 = lang => ['A1', 'A2', 'A2+', 'B1', 'B2'].map(l => ({ level: l, [lang]: `Sentence ${l}.`, tr: `Cümle ${l}.` }));
 const enCard = (word, extra = {}) => ({ word, pos: 'noun', level: 'A2', frequency: 3, meanings: [{ en: 'meaning', tr: 'anlam', frequency: 4 }], examples: ex5('en'), ...extra });
@@ -86,9 +87,42 @@ test('spaced repetition', () => {
   assert.equal(w2.lapse, 30);
   const back = applyAnswer(w2, 'c2', 'en', true, at);
   assert.equal(back.interval, 30); assert.equal(back.due, '2026-12-22'); assert.equal(back.lapse, undefined);
-  assert.equal(applyAnswer(back, 'c2', 'en', true, at).interval, 66); // and grows normally again
+  assert.equal(applyAnswer(back, 'c2', 'en', true, new Date(2026, 11, 22, 9)).interval, 66); // on its day it grows normally again
   const young = applyAnswer({ interval: 1 }, 'c3', 'en', false, at);  // a new card that slipped: starts again at 1 day
   assert.equal(applyAnswer(young, 'c3', 'en', true, at).interval, 1);
+});
+
+test('2.19: a card asked before its day does not jump ahead', () => {
+  const day1 = new Date(2026, 11, 6, 9);
+  let r = applyAnswer(null, 'c1', 'de', true, day1);                  // first right answer: tomorrow
+  assert.equal(r.interval, 1); assert.equal(r.due, '2026-12-07');
+  for (let i = 0; i < 4; i++) r = applyAnswer(r, 'c1', 'de', true, new Date(2026, 11, 6, 10 + i)); // four more quizzes the same day
+  assert.equal(r.interval, 1, 'still 1 day (before 2.19: 36 days)'); assert.equal(r.due, '2026-12-07');
+  assert.equal(r.count, 5); assert.equal(r.correct, 5);
+  const next = applyAnswer(r, 'c1', 'de', true, new Date(2026, 11, 7, 9)); // on its day: grows
+  assert.equal(next.interval, 3); assert.equal(next.due, '2026-12-10');
+  const slip = applyAnswer(next, 'c1', 'de', false, new Date(2026, 11, 8, 9)); // wrong before its day: back today
+  assert.equal(slip.interval, 0); assert.equal(slip.due, '2026-12-08'); assert.equal(slip.wrong, 1);
+});
+
+test('2.19: free Gemini limits follow Google’s day (Pacific time)', () => {
+  // 10:30 in Turkey (07:30 UTC) is still the previous day in California; 11:30 (08:30 UTC) is the new one
+  assert.equal(quotaDay(new Date('2026-12-07T07:30:00Z')), '2026-12-06');
+  assert.equal(quotaDay(new Date('2026-12-07T08:30:00Z')), '2026-12-07');
+});
+
+test('2.19: paper-card sections are read, cleaned and exported', () => {
+  const raw = enCard('charge', { usage: ' charge sb for sth ', collocations: ['charge a fee', 'charge a fee', 'charge a phone'],
+    synonyms: 'bill, accuse', antonyms: [], note: 'charge ile cost karışır.', grammar: { past: 'charged', pastParticiple: 'charged' } });
+  const c = fromExternal(raw, 'en').card;
+  assert.equal(c.usage, 'charge sb for sth');
+  assert.deepEqual(c.collocations, ['charge a fee', 'charge a phone'], 'duplicates dropped');
+  assert.deepEqual(c.synonyms, ['bill', 'accuse'], 'a comma list becomes a list');
+  assert.equal(c.antonyms, undefined, 'empty list: no section');
+  const back = fromExternal(toExternal(c), 'en').card;
+  assert.equal(back.note, c.note); assert.deepEqual(back.collocations, c.collocations);
+  const plain = fromExternal(enCard('book'), 'en').card;
+  assert.ok(!('usage' in toExternal(plain)), 'older cards stay as they were');
 });
 
 test('prompts list every word on its own line and ask for one code block', () => {

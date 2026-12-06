@@ -170,19 +170,8 @@ export function usageThisMonth() {
   } catch (_) { return null; }
 }
 
-/** Free Gemini models are sometimes overloaded and do not answer at all (seen Nov 2026: Flash hung
- *  for minutes while Flash-Lite answered in 2 s). A tiny free test request finds one that answers. */
-async function firstAnswering(id, key, models, ms = 12_000) {
-  for (const model of models.slice(0, 4)) {
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), ms);
-    try { if (API[id].answer(await send(id, API[id].request(model, 'Reply with the single word OK.', key, false), ctrl.signal)).text.trim()) return model; }
-    catch (_) { /* try the next model */ }
-    finally { clearTimeout(timer); }
-  }
-  return null;
-}
-
-/** Checks a key and remembers the models it can use (Gemini: also one tiny free test answer). */
+/** Checks a key (reading its model list proves it works) and remembers the models it can use. 2.19: no extra test
+ *  answer any more — its result was never used and it cost one of Flash's ~20 free requests a day. */
 export async function connect(key) {
   key = cleanKey(key);
   const id = detectProvider(key);
@@ -190,7 +179,6 @@ export async function connect(key) {
   const data = await send(id, API[id].list(key));
   let models = API[id].models(data);
   if (!models.length) models = API[id].fallback;
-  if (id === 'gemini') await firstAnswering(id, key, models); // the key works; the order stays best-first
   const cfg = { provider: id, key, models };
   saveConfig(cfg);
   return { provider: id, model: cfg.models[0] };
@@ -202,9 +190,23 @@ export const testKey = async key => { await connect(key); return true; };
 const BEST_WAIT = [10, 20, 40];
 // Free Gemini (Oct 2026): Flash ~20 requests a day, Flash-Lite ~500. A model that said "daily limit" is skipped until
 // tomorrow instead of being asked (and refused) again for every request.
+// 2.19: "tomorrow" is Google's day: the free limits restart at midnight in California (Pacific time) = 11:00 in Turkey
+// (10:00 in summer). Before, the phone's own day was used: a model that ran out in the afternoon was asked again after
+// midnight, refused, and then skipped for the whole next day, also after Google had restarted it.
+export function quotaDay(at = new Date()) {
+  try { return at.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }); }
+  catch (_) { return new Date(at.getTime() - 8 * 3600e3).toISOString().slice(0, 10); } // no time zone data: UTC−8
+}
 const DAY_OUT = 'lk2.aiDayOut';
-const outToday = () => { try { const v = JSON.parse(ls.get(DAY_OUT) || 'null'); return v && v.day === new Date().toDateString() ? v.models : []; } catch (_) { return []; } };
-const markOut = model => { const m = outToday(); if (!m.includes(model)) ls.set(DAY_OUT, JSON.stringify({ day: new Date().toDateString(), models: [...m, model] })); };
+const outToday = () => { try { const v = JSON.parse(ls.get(DAY_OUT) || 'null'); return v && v.day === quotaDay() ? v.models : []; } catch (_) { return []; } };
+const markOut = model => { const m = outToday(); if (!m.includes(model)) ls.set(DAY_OUT, JSON.stringify({ day: quotaDay(), models: [...m, model] })); };
+/** Gemini's best model already said "daily limit" today (Google's day): background work does not try it. */
+export function bestOutToday() {
+  const c = config();
+  if (c?.provider !== 'gemini') return false;
+  const best = pickGemini([...(c.models || []), ...API.gemini.fallback])[0];
+  return !!best && outToday().includes(best);
+}
 /** Sends one prompt. Gemini: the best model first (also for keys saved by older versions, which put Flash-Lite
  *  first); busy → wait and ask it again; still busy, out of its daily quota, missing or not answering → the next
  *  model. onWait(seconds) is told about each wait. prefer: 'lite' puts Flash-Lite first (long stories: many requests,
@@ -380,6 +382,8 @@ export function cleanSvg(text) {
 
 /** A free picture for one chapter: the connected text AI draws it as SVG. Returns an SVG data URL or null. */
 export async function drawScene(scene, { title = '', signal } = {}) {
-  const svg = cleanSvg(await generate(scenePrompt(scene, { title }), { signal, json: false }));
+  // the light model draws (2.19): when the picture service is down a book needs one drawing per chapter, which
+  // would use up the best model's small daily share
+  const svg = cleanSvg(await generate(scenePrompt(scene, { title }), { signal, json: false, prefer: 'lite' }));
   return svg ? 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg))) : null;
 }

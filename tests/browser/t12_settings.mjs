@@ -34,15 +34,33 @@ export default async function () {
   await t.click('#profile-settings'); await t.sleep(600);
   t.check('Ayarlar açıldı (3 bölüm + önizleme)', (await t.text('h1')) === 'Ayarlar' && (await t.eval(`document.querySelectorAll('.set-group').length`)) === 3 && await t.exists('#set-preview .card-view'));
   t.check('önizlemede okunuş görünür', (await t.eval(visible('#set-preview .cv-ipa'))) === 1);
-  await t.click('#set-ipa'); await t.sleep(200);
+  await t.click('#set-front button[data-k="ipa"]'); await t.sleep(200);
   t.check('okunuş kapatılınca gizlenir', (await t.eval(visible('#set-preview .cv-ipa'))) === 0);
-  await t.click('#set-freq'); await t.sleep(200);
+  await t.click('#set-front button[data-k="freq"]'); await t.sleep(200);
   t.check('kullanım sıklığı kapatılınca noktalar gizlenir', (await t.eval(visible('#set-preview .dots'))) === 0);
   await t.click('#set-levels button:nth-child(1)'); await t.sleep(200);
   const lv = await t.eval(`[...document.querySelectorAll('#set-preview .ex .lvl')].map(e => e.textContent)`);
   t.check('A1 örneği kapatılınca gösterilmez', lv.length === 4 && !lv.includes('A1'), JSON.stringify(lv));
+  // 2.19: card sections like the paper cards, each can be switched off; text size
+  const secs = () => t.eval(`[...document.querySelectorAll('#set-preview [data-sec]')].filter(e => e.offsetParent).map(e => e.dataset.sec).join(',')`);
+  t.check('önizlemede ön yüz bölümleri: biçimler, kullanım, sık kalıplar, örnekler, not', /forms,usage,colloc,examples,note/.test(await secs()), await secs());
+  t.check('önizleme örnek kartı (bölümleri dolu)', /örnek kart/.test(await t.text('#set-preview .set-label') || '') && /Forms: charge · charged · charged/.test(await t.text('#set-preview [data-sec="forms"]') || ''));
+  await t.click('#set-front button[data-k="colloc"]'); await t.sleep(150);
+  await t.click('#set-front button[data-k="note"]'); await t.sleep(150);
+  t.check('sık kalıplar ve not kapatılınca gizlenir', !/colloc|note/.test(await secs()), await secs());
+  await t.click('#set-size button:nth-child(3)'); await t.sleep(150);
+  t.check('yazı boyutu büyük: kart yazısı büyür', (await t.eval(`document.querySelector('#set-preview .card-view').classList.contains('cv-size-l') && parseFloat(getComputedStyle(document.querySelector('#set-preview .cv-word')).fontSize) > 34`)) === true);
+  await t.shot('ayarlar_kart');
+  await t.click('#set-size button:nth-child(2)'); await t.sleep(150);
+  await t.click('#set-front button[data-k="colloc"]'); await t.sleep(150);
+  await t.click('#set-front button[data-k="note"]'); await t.sleep(150);
   await t.click('#set-preview #cv-toggle'); await t.sleep(200);
   t.check('“Çevir”: yalnız Türkçe görünür', (await t.eval(visible('#set-preview .t'))) === 0 && (await t.eval(visible('#set-preview .tr'))) > 0);
+  t.check('arka yüz: anlamlar, çeviriler, eş anlamlılar, not (örnek kartta zıt anlamlı yok)', /meanings,translations,synonyms,note/.test(await secs()), await secs());
+  await t.click('#set-back button[data-k="translations"]'); await t.sleep(150);
+  await t.click('#set-preview #cv-toggle'); await t.sleep(150);
+  t.check('çeviriler kapatılınca arka yüzde gizlenir', /meanings/.test(await secs()) && !/translations/.test(await secs()), await secs());
+  await t.click('#set-back button[data-k="translations"]'); await t.sleep(150);
   await t.click('#set-tr button:nth-child(2)'); await t.sleep(200);
   await t.click('#set-preview #cv-toggle'); await t.sleep(200);
   t.check('“İkisi alt alta” seçilince orijinal + Türkçe', (await t.eval(visible('#set-preview .t'))) > 0 && (await t.eval(visible('#set-preview .tr'))) > 0);
@@ -66,11 +84,10 @@ export default async function () {
   t.check('günlük hedef 5 oldu', /\/5/.test(await t.text('#home-goal') || ''), await t.text('#home-goal'));
   const id = await t.eval(`(async()=>{ const m = await import('./js/state.js'); return m.state.cards[0].id; })()`);
   await t.go('#/kelime/' + id, 700);
-  t.check('kartta ilk örnek açık, ayrıntılar kapalı', await t.exists('.first-example .ex') && !(await t.eval(`document.querySelector('.card-details').open`)));
-  await t.click('.card-details summary');
-  t.check('kelime ayrıntısı önce orijinal (Türkçe gizli)', (await t.eval(visible('.detail .m-text .tr'))) === 0 && (await t.eval(visible('.detail .m-text .t'))) > 0);
+  t.check('kartta örnekler hemen görünür, katlanmış bölüm yok', (await t.eval(visible('.detail .cv-front .ex .t'))) > 0 && !(await t.exists('.detail details')));
+  t.check('kelime ayrıntısı önce orijinal (Türkçe gizli)', (await t.eval(visible('.detail .m-tr'))) === 0);
   await t.click('#cv-toggle'); await t.sleep(200);
-  t.check('ayrıntıda “Çevir”: yalnız Türkçe', (await t.eval(visible('.detail .m-text .t'))) === 0 && (await t.eval(visible('.detail .m-text .tr'))) > 0 && /Orijinal/.test(await t.text('#cv-toggle')));
+  t.check('ayrıntıda “Çevir”: yalnız Türkçe', (await t.eval(visible('.detail .cv-front .t'))) === 0 && (await t.eval(visible('.detail .m-tr'))) > 0 && /Orijinal/.test(await t.text('#cv-toggle')));
   await t.shot('kelime_detay_turkce');
 
   // ---------- reset ----------

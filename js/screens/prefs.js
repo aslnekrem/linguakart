@@ -4,7 +4,7 @@ import { header } from '../main.js';
 import { state } from '../state.js';
 import * as P from '../profiles.js';
 import { settings, setSetting, resetSettings, EX_LEVELS, theme, setTheme } from '../settings.js';
-import { cardWithToggle } from '../cardview.js';
+import { cardWithToggle, SAMPLE_CARDS } from '../cardview.js';
 import { supported as canSpeak } from '../speech.js';
 import { badgeSupported, enableBadge } from '../badge.js';
 
@@ -22,12 +22,27 @@ const toggleRow = (id, title, sub, on, onchange) => h('label.set-row', { for: id
   h('input.switch', { type: 'checkbox', id, checked: on, onchange: e => onchange(e.target.checked) }));
 const block = (title, sub, control) => h('div.set-row.stack', h('span.set-text', h('strong', title), sub ? h('small', sub) : null), control);
 
+// 2.19: the sections of the card, switched on and off like the example levels (the user's wish)
+const FRONT_PARTS = [['ipa', 'Okunuş'], ['freq', 'Sıklık'], ['forms', 'Biçimler'], ['usage', 'Kullanım'], ['colloc', 'Sık kalıplar'], ['defs', 'Açıklama'], ['note', 'Not']];
+const BACK_PARTS = [['translations', 'Çeviriler'], ['synonyms', 'Eş anlamlılar'], ['antonyms', 'Zıt anlamlılar']];
+
 export function render(ctx) {
   const S = () => settings();
-  const sample = [...state.cards].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+  // the preview shows every section: my newest card that already has them, otherwise a sample card
+  const mine = [...state.cards].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const sample = mine.find(c => c.usage || c.collocations?.length || c.note) || SAMPLE_CARDS[state.lang];
   const preview = h('div.set-preview#set-preview');
-  const drawPreview = () => preview.replaceChildren(...(sample ? [h('p.set-label', 'Önizleme (son kartın)'), cardWithToggle(sample)] : []));
+  const drawPreview = () => preview.replaceChildren(h('p.set-label', sample.id?.startsWith('sample-') ? 'Önizleme (örnek kart)' : 'Önizleme (son kartın)'), cardWithToggle(sample));
   const change = (name, value) => { setSetting(name, value); drawPreview(); };
+  const parts = (id, items) => {
+    const box = h('div.level-chips#' + id);
+    const draw = () => box.replaceChildren(...items.map(([k, label]) => {
+      const on = !!S()[k];
+      return h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), dataset: { k }, onclick: () => { change(k, !on); draw(); } }, label);
+    }));
+    draw();
+    return box;
+  };
 
   const levels = h('div.level-chips#set-levels');
   const drawLevels = () => levels.replaceChildren(...EX_LEVELS.map(l => {
@@ -45,9 +60,10 @@ export function render(ctx) {
 
     h('section.set-group#set-cards',
       h('h2', 'Kart görünümü'),
-      toggleRow('set-ipa', 'Okunuş', 'Kelimenin altındaki /…/ yazısı', S().ipa, v => change('ipa', v)),
-      toggleRow('set-freq', 'Kullanım sıklığı', 'Kelimenin ve anlamların yanındaki noktalar', S().freq, v => change('freq', v)),
+      block('Yazı boyutu', null, choice('set-size', [['s', 'Küçük'], ['m', 'Orta'], ['l', 'Büyük']], () => S().cardSize, v => change('cardSize', v))),
+      block('Ön yüzde göster', 'Dokunarak aç veya kapat. Not iki yüzde de görünür.', parts('set-front', FRONT_PARTS)),
       block('Örnek cümleler', 'Görmek istediğin seviyeler. Hiçbiri seçili değilse örnekler gizlenir.', levels),
+      block('Arka yüzde göster', 'Türkçe anlamlar her zaman görünür.', parts('set-back', BACK_PARTS)),
       block('“Çevir”e basınca', null, choice('set-tr', [['replace', 'Yalnız Türkçe'], ['below', 'İkisi alt alta']], () => S().trMode, v => change('trMode', v))),
       preview),
 

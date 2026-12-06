@@ -1,6 +1,13 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.19.0', title: 'Yeni kelime kartları', items: [
+    'Kartlar yeni düzende: ön yüzde biçimler, kullanım, sık kalıplar, örnekler ve not; arka yüzde Türkçe anlamlar, çeviriler, eş ve zıt anlamlılar. Her şey açık, ayrıca dokunman gerekmez.',
+    'Ayarlar › Kart görünümü: istediğin bölümleri aç veya kapat, yazı boyutunu seç.',
+    'Eski kartların arka planda yavaş yavaş yeni düzene göre yenilenir; tekrar geçmişin ve listelerin korunur.',
+    'Okurken kart yaptırınca geçen süre görünür; bitince haber verilir.',
+    'Testte günü gelmemiş bir kartı doğru bilmek tekrar tarihini artık ileri atmaz. Kısa test önce günü gelen kartları sorar.',
+    'Cümle çevirisi hızlı modelle yapılıyor; güçlü modelin günlük hakkı kartlarına kalıyor.'] },
   { version: '2.18.0', title: 'Kartlarla başla', items: [
     'İlk açılışta bir kart deneyebilir, İngilizce ve Almanca hazır hikâyeleri hemen okuyabilirsin.',
     'Baktığın ve testte cevapladığın kartlar günlük hedefine birer kez sayılır.',

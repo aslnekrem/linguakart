@@ -65,11 +65,12 @@ export default async function () {
   const list = (await t.db('lists', 'en'))[0];
   t.check('liste oluşturuldu', list?.name === 'İş');
   await t.go('#/kelime/' + lft.id, 800);
-  await t.click('#detail-lists');
+  t.check('kart ekranı sade: Quiz/liste yazısı ve ayrı düğmeler yok (2.19)', !(await t.exists('.meta-box')) && !(await t.exists('#detail-lists')) && !/Henüz Quiz|Hiçbir listede|Bu kartı çalış/.test(await t.text('.detail') || ''));
+  await t.click('#detail-menu'); await t.eval(`[...document.querySelectorAll('.sheet .menu-item')].find(b => /Listelere/.test(b.textContent)).click()`); await t.sleep(400);
   await t.eval(`document.querySelector('.sheet .check input').click()`);
   await t.click('.sheet .row-end .btn.ghost'); // Vazgeç
   t.check('Vazgeç: listeye eklenmedi', (await t.db('lists', 'en'))[0].cardIds.length === 0);
-  await t.click('#detail-lists');
+  await t.click('#detail-menu'); await t.eval(`[...document.querySelectorAll('.sheet .menu-item')].find(b => /Listelere/.test(b.textContent)).click()`); await t.sleep(400);
   await t.eval(`document.querySelector('.sheet .check input').click()`);
   await t.click('.sheet .row-end .btn.primary'); await t.sleep(400);
   t.check('Kaydet: listeye eklendi', (await t.db('lists', 'en'))[0].cardIds.includes(lft.id));
@@ -80,11 +81,11 @@ export default async function () {
   // study: full screen, flip, next, back
   await t.go('#/kartlar'); await t.click('#home-study'); await t.sleep(700);
   t.check('kart çalışmada alt menü gizli', !(await t.navVisible()));
-  t.check('ön yüzde Türkçe gizli', !(await t.eval(`[...document.querySelectorAll('.card-view .m-text .tr')].some(e=>e.offsetParent)`)));
+  t.check('ön yüzde Türkçe gizli, örnekler açık', !(await t.eval(`[...document.querySelectorAll('.card-view .m-tr, .card-view .cv-back')].some(e=>e.offsetParent)`)) && await t.eval(`[...document.querySelectorAll('.card-view .cv-front .ex .t')].some(e=>e.offsetParent)`));
+  t.check('kartta katlanmış bölüm yok (2.19: “Diğer anlamlar” düğmesi kalktı)', !(await t.exists('.card-view details')));
   await t.click('#study-flip');
-  t.check('çevirince Türkçe görünür', await t.eval(`[...document.querySelectorAll('.card-view .m-text .tr')].some(e=>e.offsetParent)`));
-  t.check('çevirince yalnız Türkçe (orijinal açıklama ve örnek gizli)', await t.eval(`![...document.querySelectorAll('.card-view .m-text .t, .card-view .ex-text .t')].some(e=>e.offsetParent)`));
-  t.check('çekimler kapalı başlar', (await t.eval(`document.querySelector('.cv-grammar')?.open`)) === false);
+  t.check('çevirince Türkçe anlamlar görünür', await t.eval(`[...document.querySelectorAll('.card-view .m-tr')].some(e=>e.offsetParent)`));
+  t.check('çevirince yalnız Türkçe yüz (ön yüz gizli)', await t.eval(`![...document.querySelectorAll('.card-view .cv-front .t')].some(e=>e.offsetParent)`));
   await t.shot('03_calis');
   await t.click('#study-next');
   t.check('sonraki kart: 2 / 5', /2 \/ 5/.test(await t.text('#study-progress') || ''));

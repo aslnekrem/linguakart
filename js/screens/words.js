@@ -3,7 +3,7 @@ import { h, icon, toast, sheet, menu, confirmBox, todayKey, trLower, selection, 
 import { state, deleteCard, deleteCards, setLearned, updateCard, listsOf, setCardLists, createList, saveList } from '../state.js';
 import { header, back, go } from '../main.js';
 import { LANGS, LEVELS, EXAMPLE_LEVELS, displayWord, fromExternal } from '../model.js';
-import { cardWithToggle } from '../cardview.js';
+import { cardWithToggle, LABELS } from '../cardview.js';
 
 const FILTERS = [['all', 'Tümü'], ['due', 'Tekrar zamanı'], ['new', 'Yeni'], ['learned', 'Öğrenilen'], ['recent', 'Son eklenenler']];
 let lastFilter = 'all', lastSearch = '';
@@ -135,8 +135,10 @@ export function cardListsSheet(card) {
   }, { title: `“${displayWord(card)}” listeleri` });
 }
 
-export function cardMenu(card, { onDeleted } = {}) {
+/** The ⋯ menu of a card (2.19: "Bu kartı çalış" and the lists live here, the card screen stays clean). */
+export function cardMenu(card, { onDeleted, inStudy = false } = {}) {
   menu([
+    inStudy ? null : { label: 'Bu kartı çalış', icon: 'book', onclick: () => go('#/calis?src=card:' + card.id) },
     { label: 'Düzenle', icon: 'edit', onclick: () => go('#/duzenle/' + card.id) },
     { label: 'Listelere ekle / çıkar', icon: 'list', onclick: () => cardListsSheet(card) },
     { label: card.learned ? 'Öğrenildi işaretini kaldır' : 'Öğrenildi olarak işaretle', icon: 'check', onclick: async () => { await setLearned(card.id, !card.learned); toast(card.learned ? 'İşaret kaldırıldı.' : 'Öğrenildi olarak işaretlendi.'); } },
@@ -151,23 +153,16 @@ export function renderDetail(ctx) {
   const card = state.byId.get(ctx.params.id);
   if (!card) return h('section.screen', header('Kart bulunamadı', { backTo: '#/kelimeler' }), h('div.empty', h('p', 'Bu kart silinmiş ya da diğer dile ait.')));
   ctx.onChange(what => { if (what === 'cards' || what === 'lists') ctx.rerender(); });
-  const r = state.reviews.get(card.id), lists = listsOf(card.id);
+  // 2.19: only the card (the word is already big on it); study, lists, edit and delete are in the ⋯ menu
   return h('section.screen.detail',
-    header(displayWord(card), { backTo: '#/kelimeler', right: h('button.icon-btn#detail-menu', { type: 'button', 'aria-label': 'Kart işlemleri', onclick: () => cardMenu(card) }, icon('more')) }),
-    cardWithToggle(card),
-    h('div.meta-box',
-      h('p', r ? `Quiz: ${r.count} kez · ${r.correct} doğru · ${r.wrong} yanlış · sonraki tekrar ${fmtDay(r.due)}` : 'Henüz Quiz’de sorulmadı.'),
-      h('p', lists.length ? 'Listeler: ' + lists.map(l => l.name).join(', ') : 'Hiçbir listede değil.')),
-    h('div.row',
-      h('a.btn.primary', { href: '#/calis?src=card:' + card.id }, 'Bu kartı çalış'),
-      h('button.btn.ghost#detail-lists', { type: 'button', onclick: () => cardListsSheet(card) }, icon('list'), 'Listeler')));
+    header('', { backTo: '#/kelimeler', right: h('button.icon-btn#detail-menu', { type: 'button', 'aria-label': `“${displayWord(card)}” kartının işlemleri`, onclick: () => cardMenu(card) }, icon('more')) }),
+    cardWithToggle(card));
 }
-const fmtDay = d => { const [y, m, day] = d.split('-'); return `${day}.${m}.${y}`; };
 
 // ---------- Edit ----------
 const GRAMMAR_FIELDS = {
   en: [['past', 'Past simple'], ['pastParticiple', 'Past participle'], ['thirdPerson', '3. tekil'], ['gerund', '-ing'], ['plural', 'Çoğul'], ['comparative', 'Karşılaştırma'], ['superlative', 'En üstünlük']],
-  de: [['plural', 'Çoğul'], ['infinitive', 'Infinitiv'], ['praeteritum', 'Präteritum'], ['perfekt', 'Perfekt'], ['auxiliary', 'Yardımcı fiil'], ['comparative', 'Karşılaştırma'], ['superlative', 'En üstünlük']],
+  de: [['plural', 'Çoğul'], ['praesens', 'Präsens (er/sie/es)'], ['praeteritum', 'Präteritum'], ['perfekt', 'Perfekt'], ['infinitive', 'Infinitiv'], ['auxiliary', 'Yardımcı fiil'], ['comparative', 'Karşılaştırma'], ['superlative', 'En üstünlük']],
 };
 export function renderEdit(ctx) {
   const card = state.byId.get(ctx.params.id);
@@ -193,6 +188,13 @@ export function renderEdit(ctx) {
     h('input.input.narrow', { value: e.level || '', dataset: { k: 'level' }, 'aria-label': 'Seviye' }),
     h('textarea.input', { rows: 2, placeholder: LANGS[L].name + ' cümle', dataset: { k: 't' } }, e.t),
     h('textarea.input', { rows: 2, placeholder: 'Türkçe çeviri', dataset: { k: 'tr' } }, e.tr))));
+  // 2.19 sections of the paper cards
+  const T = LABELS[L] || LABELS.en;
+  const usage = h('input.input#ed-usage', { value: card.usage || '', maxlength: 200 });
+  const colloc = h('textarea.input#ed-colloc', { rows: 3, placeholder: 'Her satıra bir kalıp' }, (card.collocations || []).join('\n'));
+  const synonyms = h('input.input#ed-synonyms', { value: (card.synonyms || []).join(', '), placeholder: 'Virgülle ayır' });
+  const antonyms = h('input.input#ed-antonyms', { value: (card.antonyms || []).join(', '), placeholder: 'Virgülle ayır' });
+  const note = h('textarea.input#ed-note', { rows: 2, maxlength: 400 }, card.note || '');
   const gInputs = GRAMMAR_FIELDS[L].map(([k, label]) => [k, h('input.input', { value: typeof card.grammar?.[k] === 'string' ? card.grammar[k] : '', 'aria-label': label })]);
   const bool = (k, label) => [k, h('select.input', h('option', { value: '' }, '—'), h('option', { value: 'true', selected: card.grammar?.[k] === true }, 'Evet'), h('option', { value: 'false', selected: card.grammar?.[k] === false }, 'Hayır'))];
   const gBools = L === 'de' ? [bool('separable'), bool('reflexive')] : [];
@@ -204,7 +206,9 @@ export function renderEdit(ctx) {
     if (article) { if (article.value) grammar.article = article.value; else delete grammar.article; }
     const raw = { id: card.id, word: word.value, pos: pos.value, level: level.value, frequency: freq.value ? Number(freq.value) : null, ipa: ipa.value, grammar, learned: card.learned,
       meanings: rows(meanings).filter(m => m.t || m.tr).map(m => ({ [L]: m.t, tr: m.tr, frequency: m.frequency ? Number(m.frequency) : undefined })),
-      examples: rows(examples).filter(e => e.t).map(e => ({ level: e.level, [L]: e.t, tr: e.tr })) };
+      examples: rows(examples).filter(e => e.t).map(e => ({ level: e.level, [L]: e.t, tr: e.tr })),
+      usage: usage.value, collocations: colloc.value, synonyms: synonyms.value, antonyms: antonyms.value, note: note.value,
+      sourceSentence: card.sourceSentence }; // the sentence from a story stays (it was lost on edit before 2.19)
     const r = fromExternal(raw, L);
     if (!r.card) { toast(r.errors.join(' '), 'error'); return; }
     try { await updateCard({ ...r.card, id: card.id, createdAt: card.createdAt, gen: card.gen, edited: true }); toast('Kart kaydedildi.'); back('#/kelime/' + card.id); }
@@ -216,8 +220,12 @@ export function renderEdit(ctx) {
     h('div.grid2', field('Kelime', word), article ? field('Artikel', article) : field('Telaffuz (IPA)', ipa)),
     h('div.grid3', field('Tür', pos), field('Seviye', level), field('Sıklık (1–5)', freq)),
     article ? field('Telaffuz (IPA)', ipa) : null,
-    h('h3', 'Anlamlar'), meanings, h('button.btn.small.ghost', { type: 'button', onclick: () => meanings.children.length < 3 ? addMeaning() : toast('En fazla 3 anlam.', 'info') }, icon('plus'), 'Anlam ekle'),
+    h('h3', 'Anlamlar'), meanings, h('button.btn.small.ghost', { type: 'button', onclick: () => meanings.children.length < 5 ? addMeaning() : toast('En fazla 5 anlam.', 'info') }, icon('plus'), 'Anlam ekle'),
     h('h3', 'Örnek cümleler'), examples,
+    field(`Kullanım (${T.usage})`, usage),
+    field(`Sık kalıplar (${T.colloc})`, colloc),
+    h('div.grid2', field(`Eş anlamlılar (${T.synonyms})`, synonyms), field(`Zıt anlamlılar (${T.antonyms})`, antonyms)),
+    field(`Not (${T.note})`, note),
     h('details.ed-grammar', h('summary', 'Çekimler ve dilbilgisi'), h('div.grid2', [...gInputs, ...gBools].map(([k, inp]) => field((GRAMMAR_FIELDS[L].find(x => x[0] === k) || [k, { separable: 'Ayrılabilir', reflexive: 'Dönüşlü' }[k]])[1], inp)))),
     h('div.row-end.sticky-actions', h('button.btn.ghost', { type: 'button', onclick: () => back('#/kelime/' + card.id) }, 'Vazgeç'), h('button.btn.primary#ed-save', { type: 'button', onclick: save }, 'Kaydet')));
 }

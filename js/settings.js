@@ -7,6 +7,16 @@ const DEFAULTS = {
   freq: true,         // "how common" dots
   exLevels: EX_LEVELS, // which example sentences are shown
   trMode: 'replace',  // "Çevir": 'replace' = only Turkish, 'below' = Turkish under the original
+  // 2.19: card sections (the user's paper cards), each can be switched off in Ayarlar › Kart görünümü
+  cardSize: 'm',      // card text size: 's' | 'm' | 'l'
+  forms: true,        // front: Formen (bricht ab · brach ab · hat abgebrochen)
+  usage: true,        // front: Verwendung (etwas abbrechen + Akk.)
+  colloc: true,       // front: Typische Verbindungen
+  defs: false,        // front: short explanations in the learned language (not on the paper cards)
+  note: true,         // both sides: Hinweis
+  translations: true, // back: Çeviriler (Turkish of the examples)
+  synonyms: true,     // back: Synonyme
+  antonyms: true,     // back: Gegenteile
   goal: 10,           // cards per day on Bugün
   autoSpeak: false,   // read the word aloud when a card opens in study
   badge: false,       // number of cards to review on the app icon (js/badge.js)

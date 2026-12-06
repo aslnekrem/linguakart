@@ -35,18 +35,18 @@ export default async function () {
   const after = await t.db('cards', 'en'), by = w => after.find(c => c.word === w);
   const prompts = await t.eval('window.__prompts');
   t.check('yalnız güçlü model (Flash) soruldu, kelime aynen korundu', prompts.length === 1 && prompts[0].startsWith('gemini-3.8-flash |') && /listedeki yazımı aynen koru/.test(prompts[0]) && /1\. harbour\n2\. lantern/.test(prompts[0]), prompts.map(p => p.slice(0, 40)).join(' / '));
-  t.check('yenilenen kartlar: 3 anlam, yeni örnekler, kural sürümü 2', ['harbour', 'lantern'].every(w => by(w).meanings.length === 3 && by(w).gen === 2 && /New A1 sentence/.test(by(w).examples[0].t)));
+  t.check('yenilenen kartlar: 3 anlam, yeni örnekler, kural sürümü 3', ['harbour', 'lantern'].every(w => by(w).meanings.length === 3 && by(w).gen === 3 && /New A1 sentence/.test(by(w).examples[0].t)));
   t.check('aynı kart: id ve oluşturma zamanı aynı, “öğrenildi” korundu', ['harbour', 'lantern'].every(w => by(w).id === id(w) && by(w).createdAt === before.find(c => c.word === w).createdAt) && by('lantern').learned === true);
   t.check('elle düzenlenen karta dokunulmadı', by('meadow').meanings[0].t === 'my own meaning' && by('meadow').edited === true && !by('meadow').gen);
   t.check('günlük sayaç: 1 istek', (await t.eval(`JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.endsWith('lk2.renewDay')))).n`)) === 1);
   await t.go('#/kartlar', 300); await t.go('#/ai', 600);
   t.check('hepsi yenilenince satır kaybolur', !(await t.exists('#ai-renew')));
   // Flash's daily limit is used up: a new card comes from Flash-Lite and is marked to be renewed by Flash later
-  await t.eval(`localStorage.setItem('lk2.aiDayOut', JSON.stringify({ day: new Date().toDateString(), models: ['gemini-3.8-flash'] })); 1`);
+  await t.eval(`import('./js/ai.js').then(a => { localStorage.setItem('lk2.aiDayOut', JSON.stringify({ day: a.quotaDay(), models: ['gemini-3.8-flash'] })); return 1; })`);
   await t.eval(`import('./js/quickadd.js').then(q => q.autoAddWords(['kettle'])).then(() => 1)`);
   const kettle = (await t.db('cards', 'en')).find(c => c.word === 'kettle');
   const last = (await t.eval('window.__prompts')).at(-1) || '';
   t.check('Flash’ın günlük hakkı bitince: kart Flash-Lite’tan gelir, sonra yenilenmek üzere işaretlenir',
-    !!kettle && kettle.gen === 1 && last.startsWith('gemini-3.5-flash-lite |') && (await t.eval(`import('./js/quickadd.js').then(q => q.cardsToRenew().some(c => c.word === 'kettle'))`)), `${kettle?.gen} ${last.slice(0, 30)}`);
+    !!kettle && kettle.gen === 2 && last.startsWith('gemini-3.5-flash-lite |') && (await t.eval(`import('./js/quickadd.js').then(q => q.cardsToRenew().some(c => c.word === 'kettle'))`)), `${kettle?.gen} ${last.slice(0, 30)}`);
   return t.done();
 }
