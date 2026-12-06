@@ -87,13 +87,13 @@ export function renderList(ctx) {
   search.addEventListener('input', () => { lastSearch = search.value; draw(); });
   ctx.onChange(what => { if (what !== 'lang') draw(); });
   draw();
-  screen.append(
+  screen.append(...[ // filter: append(null) writes "null" (seen with a single card)
     header('Kelimeler', { right: selectBtn }),
     segmented('words'),
     h('div.sticky-tools', search, filterBar, countEl),
     listEl,
     state.cards.length > 1 ? h('p.hint.center.sel-tip', 'İpucu: bir kelimeye basılı tutarak da seçebilirsin (toplu silme, listeye ekleme).') : null,
-    bar);
+    bar].filter(Boolean));
   return screen;
 }
 
@@ -153,10 +153,13 @@ export function renderDetail(ctx) {
   const card = state.byId.get(ctx.params.id);
   if (!card) return h('section.screen', header('Kart bulunamadı', { backTo: '#/kelimeler' }), h('div.empty', h('p', 'Bu kart silinmiş ya da diğer dile ait.')));
   ctx.onChange(what => { if (what === 'cards' || what === 'lists') ctx.rerender(); });
-  // 2.19: only the card (the word is already big on it); study, lists, edit and delete are in the ⋯ menu
+  // 2.19: only the card (the word is already big on it); study, lists, edit and delete are in the ⋯ menu.
+  // 2.22: ‹ and ⋯ inside the card's top row, no header row above it (the user's wish: more room)
   return h('section.screen.detail',
-    header('', { backTo: '#/kelimeler', right: h('button.icon-btn#detail-menu', { type: 'button', 'aria-label': `“${displayWord(card)}” kartının işlemleri`, onclick: () => cardMenu(card) }, icon('more')) }),
-    cardWithToggle(card));
+    cardWithToggle(card, {
+      lead: h('button.icon-btn#detail-back', { type: 'button', 'aria-label': 'Geri', onclick: () => back('#/kelimeler') }, icon('back')),
+      trail: h('button.icon-btn#detail-menu', { type: 'button', 'aria-label': `“${displayWord(card)}” kartının işlemleri`, onclick: () => cardMenu(card) }, icon('more')),
+    }));
 }
 
 // ---------- Edit ----------
@@ -209,7 +212,7 @@ export function renderEdit(ctx) {
       meanings: rows(meanings).filter(m => m.t || m.tr).map(m => ({ [L]: m.t, tr: m.tr, frequency: m.frequency ? Number(m.frequency) : undefined })),
       examples: rows(examples).filter(e => e.t).map(e => ({ level: e.level, [L]: e.t, tr: e.tr })),
       usage: usage.value, collocations: colloc.value, synonyms: synonyms.value, antonyms: antonyms.value, note: note.value, family: family.value,
-      sourceSentence: card.sourceSentence }; // the sentence from a story stays (it was lost on edit before 2.19)
+      sourceSentence: card.sourceSentence, seen: card.seen }; // the sentence from a story stays (it was lost on edit before 2.19)
     const r = fromExternal(raw, L);
     if (!r.card) { toast(r.errors.join(' '), 'error'); return; }
     try { await updateCard({ ...r.card, id: card.id, createdAt: card.createdAt, gen: card.gen, edited: true }); toast('Kart kaydedildi.'); back('#/kelime/' + card.id); }

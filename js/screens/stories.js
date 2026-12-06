@@ -77,7 +77,7 @@ function previewAndSave(parsed, chosenWords = [], chosenIds = []) {
       h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
       h('button.btn.primary#story-save', { type: 'button', onclick: async e => {
         const btn = e.currentTarget; btn.disabled = true; // currentTarget is null after an await
-        try { const id = await saveBook(parsed, { wordIds: chosenIds, source: chosenIds.length || chosenWords.length ? 'mine' : 'import' }); close(); toast('Hikâye kitaplığına eklendi.'); go('#/oku/' + id); }
+        try { const id = await saveBook(parsed, { wordIds: chosenIds, source: chosenIds.length || chosenWords.length ? 'mine' : 'import' }); close(); toast('Hikâye kitaplığına eklendi.'); go('#/oku/' + id, { replace: true }); }
         catch (err) { btn.disabled = false; toast('Kaydedilemedi: ' + err.message, 'error'); }
       } }, 'Kitaplığa kaydet ve oku'))), { title: 'Yeni hikâye', wide: true });
 }
@@ -102,7 +102,7 @@ async function saveDirect(parsed, chosenWords, chosenIds, notes = []) {
   const id = await saveBook(parsed, { wordIds: chosenIds, source: chosenIds.length ? 'mine' : 'ai' });
   const all = [...notes, ...(missing.length ? [`Geçmeyen kelimeler: ${missing.join(', ')}.`] : [])];
   toast(all.length ? `Hikâye hazır. ${all.join(' ')}` : 'Hikâye hazır, iyi okumalar.', all.length ? 'info' : 'ok', all.length ? 7000 : 4500);
-  go('#/oku/' + id);
+  go('#/oku/' + id, { replace: true }); // × then goes back where the form was opened from, not to the form (2.22)
 }
 
 /** Deletes books with their reading position, marks and pictures. */

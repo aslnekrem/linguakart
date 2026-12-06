@@ -2,14 +2,14 @@
 // Without a connection the same button opens the free key guide; the typed words wait in the box (draft).
 // 2.20: up to 500 words at once (a whole list from a game or a series), saved round by round, and "Listeye de ekle":
 // the new cards and the words that already had a card go straight into the chosen list.
-import { h, icon, toast, sheet } from '../ui.js';
+import { h, icon, toast, sheet, fill } from '../ui.js';
 import { state, importCards, createList, saveList, removePending, pendingContext } from '../state.js';
 import { header, switchLang, go } from '../main.js';
 import { LANGS, parseCardPack, displayWord, cardKey } from '../model.js';
 import { parseWordInput, looksLikeSentence, MAX_ENTRIES } from '../input.js';
 import { cardPrompt } from '../prompts.js';
 import * as ai from '../ai.js';
-import { autoAddWords, remainingWords, resultSheet, aiErrorToast, queueForTomorrow } from '../quickadd.js';
+import { autoAddWords, remainingWords, resultSheet, aiErrorToast, queueForTomorrow, prepareWaiting, waitingForQuota } from '../quickadd.js';
 import { openKeyGuide } from './keyguide.js';
 import { cardView } from '../cardview.js';
 import { pkey, focus } from '../profiles.js';
@@ -27,8 +27,7 @@ const writeList = id => { try { id ? localStorage.setItem(listKey(), id) : local
 // tests: the instruction the AI would get for the words in the box, those words, and how the box is emptied after saving
 let lastPrompt = '', boxWords = [], clearBox = () => {}, boxList = '';
 /** The model at work, in plain words (2.21: shown while cards are prepared). */
-export const prettyModel = m => /flash-lite/.test(m) ? 'Gemini Flash-Lite' : /flash/.test(m) ? 'Gemini Flash' : /haiku/.test(m) ? 'Claude Haiku'
-  : /sonnet/.test(m) ? 'Claude Sonnet' : /opus/.test(m) ? 'Claude Opus' : m || '';
+export const prettyModel = m => ai.modelLabel(m);
 
 /** "Yeni liste": a small sheet with the name (iPhone home-screen apps handle prompt() poorly). */
 export function newListSheet(onCreated) {
@@ -184,7 +183,7 @@ export function render(ctx) {
     const cardOf = w => state.byKey.get(cardKey({ word: w, lang: state.lang })) || byDisplay.get(w.toLowerCase())
       || (state.lang === 'de' ? state.byKey.get(cardKey({ word: 'sich ' + w, lang: 'de' })) : null);
     const found = entries.map(w => [w, cardOf(w)]);
-    chips.replaceChildren(...found.slice(0, SHOW_CHIPS).map(([w, card]) => h('span.wchip', { class: card ? 'exists' : looksLikeSentence(w) ? 'warn' : '' },
+    fill(chips, ...found.slice(0, SHOW_CHIPS).map(([w, card]) => h('span.wchip', { class: card ? 'exists' : looksLikeSentence(w) ? 'warn' : '' },
       card ? h('a', { href: '#/kelime/' + card.id, title: 'Bu kelimenin kartı var' }, w, h('small', ' · var')) : h('span', w),
       h('button', { type: 'button', 'aria-label': w + ' kelimesini çıkar', onclick: () => { dropFromBox([w]); update(); } }, '×'))),
       entries.length > SHOW_CHIPS ? h('span.wchip.more#add-chips-more', `+${entries.length - SHOW_CHIPS} kelime`) : null);
@@ -201,8 +200,8 @@ export function render(ctx) {
 
   clearBox = remaining => { retryWords = remaining; dropFromBox(boxWords.filter(w => !remaining.includes(w))); update(); };
   update(); drawRecent();
-  const pendingLink = state.pending.length && !ctx.query.hazirla
-    ? h('a.link.small#add-pending', { href: '#/ekle?hazirla=1' }, `Hikâyelerden bekleyen ${state.pending.length} kelimeyi ekle`) : null;
+  // 2.22: words waiting for a card (from books, or for the daily limit) are shown here, where words are added (was on Bugün)
+  const pendingLink = state.pending.length && !ctx.query.hazirla ? waitingBanner(() => { addLines(state.pending.map(p => p.word)); update(); ctx.rerender(); }, () => ctx.rerender()) : null;
   const head = header('Kelime ekle', { backTo: '#/kartlar', sub: `${L.name} koleksiyonuna` });
 
   return h(auto ? 'section.screen.add.add-auto' : 'section.screen.add',
@@ -213,6 +212,25 @@ export function render(ctx) {
       h('p.hint.center#add-hint', auto ? `Anlamları, biçimleri, kalıpları, örnek cümleleri ve çevirileri ${prov.short} hazırlar. Uzun bir listeyi de yapıştırabilirsin.`
         : 'Kartları yapay zekâ hazırlar. Bir kez bağlaman yeter: ücretsiz, 2 dakika. Yazdığın kelimeler burada bekler.')),
     recent);
+}
+
+/** "N kelime kart bekliyor": without a connection the words go into the box; connected, one button prepares them
+ *  (each into the list it was meant for). */
+function waitingBanner(toBox, done) {
+  const n = state.pending.length, words = state.pending.slice(0, 4).map(p => p.word).join(', ') + (n > 4 ? '…' : '');
+  if (!ai.hasKey()) return h('button.banner#add-waiting', { type: 'button', onclick: toBox }, h('div', h('strong', `${n} kelime kart bekliyor`), h('p', words)), icon('plus'));
+  const quota = waitingForQuota().length, label = quota ? 'Şimdi dene' : 'Kartlarını yap';
+  const btn = h('button.btn.primary.small#add-waiting-make', { type: 'button', onclick: async () => {
+    btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Hazırlanıyor…';
+    try { resultSheet(await prepareWaiting(state.pending.slice(0, 80))); done(); }
+    catch (e) {
+      btn.disabled = false; btn.classList.remove('busy'); btn.textContent = label;
+      if (e.code === 'quota-day') { await queueForTomorrow(state.pending.map(p => p.word)); toast('Gemini’nin bugünkü ücretsiz sınırı doldu; kelimeler bekliyor, yarın uygulamayı açınca kendiliğinden hazırlanır.', 'info', 7000); }
+      else aiErrorToast(e);
+    }
+  } }, label);
+  return h('div.banner#add-waiting', h('div', h('strong', `${n} kelime kart bekliyor`),
+    h('p', quota ? `Gemini’nin günlük ücretsiz sınırı dolmuştu; ertesi gün uygulamayı açınca kendiliğinden hazırlanır. (${words})` : words)), btn);
 }
 
 /** The prepared cards before saving ("Eklemeden önce göster"). asked = the words that were sent. */

@@ -79,7 +79,7 @@ export default async function () {
   const fixed = await t.waitFor(`/^Eklendi:/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
   t.check('bozuk cevap gelince bir kez yeniden istenir, kelime eklenir', !!fixed && (await t.eval('window.__g.length')) === 2 && (await t.db('cards', 'en')).some(c => c.word === 'stakeholder'), String(await t.eval('window.__g.length')));
   // ---------- illustrated story: real pictures from the free image service (mocked) ----------
-  await t.go('#/hikaye-yeni', 700); await t.eval(mock); await t.eval(`window.__img = []; window.__imgMode = 'ok'`);
+  await t.go('#/hikayeler', 600); await t.click('#stories-new'); await t.sleep(700); await t.eval(mock); await t.eval(`window.__img = []; window.__imgMode = 'ok'`); // from the library (2.22: × returns there)
   t.check('bağlıyken sohbetle yazma bölümü yok (sade)', !(await t.exists('#story-prompt')) && !(await t.exists('#story-gpt-alt')));
   t.check('uzunluk altında kelime ve süre bilgisi', /bölüm · yaklaşık \d+(–\d+)? sayfa · \d+ dakikalık okuma/.test(await t.text('#story-length-hint') || ''), await t.text('#story-length-hint'));
   t.check('“Resimler” seçeneği', await t.exists('#story-pictures'));

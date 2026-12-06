@@ -50,7 +50,8 @@ export async function importCards(items, { listId = null, updateExisting = false
       ops.push({ store: 'cards', put: card }); saved.push(card);
     } else if (it.status === 'existing' && updateExisting) {
       const old = it.existing;
-      const card = { ...it.card, id: old.id, lang: state.lang, createdAt: old.createdAt, learned: old.learned, updatedAt: now };
+      const seen = [...new Set([...(old.seen || []), ...(it.card.seen || [])])]; // forms met in books stay known (2.22)
+      const card = { ...it.card, id: old.id, lang: state.lang, createdAt: old.createdAt, learned: old.learned, updatedAt: now, seen: seen.length ? seen : undefined };
       ops.push({ store: 'cards', put: card }); saved.push(card);
     }
   }

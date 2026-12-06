@@ -91,7 +91,7 @@ export default async function () {
   await t.click('#reader-close'); await t.sleep(700);
 
   // a later part fails: the chapters written so far are kept
-  await t.go('#/hikaye-yeni', 800); await t.eval(mock); await t.eval('window.__failPart = 13');
+  await t.go('#/hikayeler', 600); await t.click('#stories-new'); await t.sleep(800); await t.eval(mock); await t.eval('window.__failPart = 13'); // from the library (2.22)
   await t.click('#story-auto');
   const opened2 = await t.waitFor(`location.hash.startsWith('#/oku/') ? 1 : null`, 30000); await t.sleep(400);
   const cut = await t.text('#toasts');

@@ -36,7 +36,8 @@ export default async function () {
   t.check('kaynak cümle hazırlanan kartla saklanır', !!renewed && renewed.sourceSentence === pending?.sentence);
   if (renewed) {
     await t.go('#/kelime/' + renewed.id);
-    t.check('ilk örnek hikâyede okunan cümledir', (await t.text('.cv-examples .ex.from-story .t')) === pending.sentence && (await t.eval(`document.querySelector('.cv-examples .ex').classList.contains('from-story')`)) === true);
+    // 2.22: examples from A1 up; the story sentence keeps its place by level and its tag
+    t.check('hikâyede okunan cümle örneklerde, “Hikâyeden” etiketiyle', (await t.text('.cv-examples .ex.from-story .t')) === pending.sentence && /Hikâyeden/.test(await t.text('.cv-examples .ex.from-story') || ''));
   }
   await t.setLang('en');
   await t.go('#/ekle');

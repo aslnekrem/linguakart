@@ -82,6 +82,10 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
   const synonyms = strList(raw.synonyms, 6, 60);
   const antonyms = strList(raw.antonyms, 6, 60);
   const family = strList(raw.family, 6, 80);
+  // 2.22: the forms the person met ("gebrühtem" for the card "brühen"), so the reader finds the card again
+  const display = lang === 'de' && grammar.article ? grammar.article + ' ' + word : word;
+  const seen = strList([...(Array.isArray(raw.seen) ? raw.seen : []), raw.asked], 10, 90)
+    .filter(x => ![word, display].some(w => w.toLowerCase() === x.toLowerCase()));
   const note = str(raw.note, 400);
   const level = LEVELS.includes(String(raw.level || '').toUpperCase()) ? String(raw.level).toUpperCase() : '';
   if (!level) warnings.push('Seviye (A1–C2) eksik.');
@@ -94,6 +98,7 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
     usage: usage || undefined, collocations: collocations.length ? collocations : undefined,
     synonyms: synonyms.length ? synonyms : undefined, antonyms: antonyms.length ? antonyms : undefined, note: note || undefined,
     family: family.length ? family : undefined, // 2.20: Wortfamilie (der Abbruch, abgebrochen)
+    seen: seen.length ? seen : undefined,
     learned: raw.learned === true,
     createdAt: validTime(raw.createdAt) || now, updatedAt: validTime(raw.updatedAt) || now,
     gen: clampInt(raw.gen, 1, 99) || undefined, // version of the card rules it was prepared with (2.17)
@@ -120,7 +125,7 @@ export function toExternal(card) {
     grammar: Object.keys(card.grammar || {}).length ? card.grammar : undefined,
     usage: card.usage || undefined, collocations: card.collocations?.length ? card.collocations : undefined,
     synonyms: card.synonyms?.length ? card.synonyms : undefined, antonyms: card.antonyms?.length ? card.antonyms : undefined,
-    note: card.note || undefined, family: card.family?.length ? card.family : undefined, learned: card.learned || undefined,
+    note: card.note || undefined, family: card.family?.length ? card.family : undefined, seen: card.seen?.length ? card.seen : undefined, learned: card.learned || undefined,
     sourceSentence: card.sourceSentence || undefined, gen: card.gen || undefined, edited: card.edited || undefined };
   return JSON.parse(JSON.stringify(out));
 }

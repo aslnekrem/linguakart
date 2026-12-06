@@ -45,7 +45,7 @@ export default async function () {
   const meta = await t.text('.detail .cv-meta') || '';
   t.check('üst satır: Verb · B1 · trennbar · Häufigkeit', /^Verb · B1 · trennbar · Häufigkeit/.test(meta), meta);
   t.check('Almanca başlıklar', (await t.text('.detail [data-sec="examples"] h3')) === 'Beispiele' && (await t.text('.detail [data-sec="colloc"]')) === 'Typische Verbindungen: einen Test abbrechen · ein Gespräch abbrechen' && (await t.text('.detail .cv-front [data-sec="note"]')) === 'Hinweis: abbrechen = başlamış olanı durdurmak.');
-  t.check('kelime ekranda bir kez, Quiz/liste yazısı yok', (await t.text('.detail h1')) === '' && !/Quiz|listede/.test(await t.text('.detail') || ''));
+  t.check('kelime ekranda bir kez, başlık satırı yok, ‹ ve ⋯ kartın içinde (2.22)', !(await t.exists('.detail .screen-head')) && await t.exists('.detail .card-view .cv-bar #detail-back') && await t.exists('.detail .card-view .cv-bar #detail-menu') && !/Quiz|listede/.test(await t.text('.detail') || ''));
   t.check('kart ekranı yatay taşmıyor', !(await t.overflowX()));
   await t.shot('kart_on');
 

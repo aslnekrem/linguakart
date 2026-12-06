@@ -13,7 +13,7 @@ import { openGuide } from './guide.js';
 import { sampleBook } from '../migrate.js';
 import { avatar, profileSheet } from './people.js';
 import { hasKey as aiConnected } from '../ai.js';
-import { prepareWaiting, resultSheet, aiErrorToast, waitingForQuota, maybeRetryPending, queueForTomorrow } from '../quickadd.js';
+import { aiErrorToast, maybeRetryPending } from '../quickadd.js';
 
 /** Cards per day (Ayarlar › Günlük hedef). */
 export const dailyGoal = () => settings().goal || 10;
@@ -59,7 +59,6 @@ export async function render(ctx) {
       ready ? action('#/oku/' + ready, 'book', 'Hikâye oku', 'Okumaya başla', 'home-story') : action('#/hikaye-yeni', 'spark', 'Hikâye oluştur', 'Yeni hikâye', 'home-story'),
       action('#/hikayeler', 'list', 'Kitaplık', 'Hazır kitaplar', 'home-library'),
       h('button.action#home-help', { type: 'button', onclick: openGuide }, icon('star'), h('span', 'Nasıl çalışır?', h('small', 'Adım adım rehber')))));
-    if (state.pending.length) screen.append(pendingBanner());
     return screen;
   }
 
@@ -92,7 +91,6 @@ export async function render(ctx) {
       h('span.book-cover', h('span', lastBook.title.slice(0, 1))),
       h('div', h('small', 'Okumaya devam et'), h('strong', lastBook.title), h('small', `%${p} okundu`)), icon('chevron')));
   }
-  if (state.pending.length) screen.append(pendingBanner());
   if (state.lists.length) {
     screen.append(h('div.section-head', h('h2', 'Listelerim'), h('a.link', { href: '#/listeler' }, 'Tümü')),
       h('div.list-chips', state.lists.slice(0, 12).map(l => h('a.list-chip', { href: '#/liste/' + l.id }, h('span', l.name), h('small', String(l.cardIds.length))))));
@@ -120,21 +118,3 @@ async function dailyCard(books, reading) {
 }
 
 const action = (href, ico, title, sub, id) => h('a.action', { href, id }, icon(ico), h('span', title, h('small', sub)));
-
-function pendingBanner() {
-  const n = state.pending.length, words = state.pending.slice(0, 4).map(p => p.word).join(', ') + (n > 4 ? '…' : '');
-  if (!aiConnected()) return h('a.banner', { href: '#/ekle?hazirla=1', id: 'home-pending' },
-    h('div', h('strong', `${n} kelime kart bekliyor`), h('p', words)), icon('chevron'));
-  const quota = waitingForQuota().length, label = quota ? 'Şimdi dene' : 'Kartlarını yap';
-  const btn = h('button.btn.primary.small#home-pending-make', { type: 'button', onclick: async () => {
-    btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Hazırlanıyor…';
-    try { resultSheet(await prepareWaiting(state.pending.slice(0, 80))); } // each word into the list it was meant for (2.20)
-    catch (e) {
-      btn.disabled = false; btn.classList.remove('busy'); btn.textContent = label;
-      if (e.code === 'quota-day') { await queueForTomorrow(state.pending.map(p => p.word)); toast('Gemini’nin bugünkü ücretsiz sınırı doldu; kelimeler bekliyor, yarın uygulamayı açınca kendiliğinden hazırlanır.', 'info', 7000); }
-      else aiErrorToast(e);
-    }
-  } }, label);
-  return h('div.banner#home-pending', h('div', h('strong', `${n} kelime kart bekliyor`),
-    h('p', quota ? `Gemini’nin günlük ücretsiz sınırı dolmuştu; ertesi gün uygulamayı açınca kendiliğinden hazırlanır. (${words})` : words)), btn);
-}

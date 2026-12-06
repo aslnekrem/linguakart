@@ -3,7 +3,6 @@ import { h, icon, toast, copyText } from '../ui.js';
 import { state, counts } from '../state.js';
 import { header, VERSION } from '../main.js';
 import { LANGS } from '../model.js';
-import { maybeOfferMigration } from '../migrate.js';
 import { openGuide } from './guide.js';
 import * as db from '../db.js';
 import { provider as aiProvider } from '../ai.js';
@@ -30,9 +29,6 @@ export async function render(ctx) {
   const c = counts(), me = P.current();
   const [lastBackup, activity] = await Promise.all([db.getMeta('lastBackup'), db.getMeta('activity:' + state.lang, {})]);
   const days = lastBackup ? Math.floor((Date.now() - lastBackup) / 864e5) : null;
-  let storage = '';
-  try { const e = await navigator.storage?.estimate?.(); if (e?.usage) storage = `${(e.usage / 1048576).toFixed(1)} MB kullanılıyor`; } catch (_) {}
-  const persisted = await navigator.storage?.persisted?.().catch(() => false);
   const ai = aiProvider();
   return h('section.screen.profile',
     header('Profil'),
@@ -53,19 +49,7 @@ export async function render(ctx) {
       row({ href: '#/istatistik', id: 'profile-stats' }, 'quiz', 'İstatistikler', `${c.learned} öğrenildi · ${c.due} tekrar zamanı`),
       row({ href: '#/yedek', id: 'profile-backup' }, 'file', 'Yedekleme', days === null ? 'Henüz yedek alınmadı' : days === 0 ? 'Son yedek bugün' : `Son yedek ${days} gün önce`),
       row({ id: 'profile-guide', onclick: () => openGuide() }, 'star', 'Nasıl kullanılır?', 'Adım adım rehber'),
-      row({ id: 'profile-share', onclick: () => shareApp() }, 'external', 'Uygulamayı paylaş', 'Linki WhatsApp veya mesajla gönder'),
-      P.isDefault() ? row({ id: 'profile-migrate', onclick: () => maybeOfferMigration({ force: true }) }, 'repeat', 'Eski uygulamadan aktar', 'LinguaKart 1.x verilerini kopyala (eski veriler silinmez)') : null),
+      row({ id: 'profile-share', onclick: () => shareApp() }, 'external', 'Uygulamayı paylaş', 'Linki WhatsApp veya mesajla gönder')),
     days === null || days > 14 ? h('p.warn', 'Veriler yalnızca bu cihazda duruyor. Ara sıra yedek almayı unutma.') : null,
-    h('div.panel.about',
-      h('p', h('strong', 'LinguaKart ' + VERSION)),
-      h('p.muted', [storage, persisted ? 'kalıcı depolama açık' : 'tarayıcı yer açmak için verileri silebilir; ana ekrana eklemek bunu önler'].filter(Boolean).join(' · ')),
-      h('button.btn.small.ghost#profile-update', { type: 'button', onclick: async () => {
-        try {
-          const reg = await navigator.serviceWorker?.getRegistration();
-          if (!reg) { toast('Güncelleme denetimi bu bağlantıda kullanılamıyor.', 'info'); return; }
-          await reg.update();
-          if (reg.waiting) { reg.waiting.postMessage('activate'); toast('Yeni sürüm yükleniyor…', 'info'); setTimeout(() => location.reload(), 800); }
-          else toast('En güncel sürümü kullanıyorsun.');
-        } catch (e) { toast('Denetlenemedi: ' + e.message, 'error'); }
-      } }, 'Güncellemeleri kontrol et')));
+    h('p.muted.center#profile-version', 'LinguaKart ' + VERSION));
 }

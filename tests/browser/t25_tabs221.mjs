@@ -34,7 +34,7 @@ export default async function () {
   t.check('Profil açıldı', (await t.eval('location.hash')) === '#/profil');
   await t.click('.tab[data-tab="kelimeler"]'); await t.sleep(500);
   t.check('Kelimeler’e dönünce aynı kelime kartı açılır (Instagram gibi)', (await t.eval('location.hash')) === '#/kelime/' + card.id && await t.exists('.detail .card-view'));
-  await t.click('.screen-head .back'); await t.sleep(400);
+  await t.click('#detail-back'); await t.sleep(400);
   t.check('‹ geri bu sekmenin önceki ekranına döner', (await t.eval('location.hash')) === '#/kelimeler');
   await t.click(`a[href="#/kelime/${card.id}"]`); await t.sleep(400);
   await t.click('.tab[data-tab="kelimeler"]'); await t.sleep(400);

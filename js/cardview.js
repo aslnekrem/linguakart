@@ -47,16 +47,19 @@ export function formsOf(card) {
 /** "Verwendung": the card's own pattern, or the cases a German preposition takes. */
 export const usageOf = card => card.usage || (card.grammar?.cases ? '+ ' + [].concat(card.grammar.cases).join(' / ') : '');
 
-/** Examples the user wants to see (Ayarlar › Örnek cümleler; unusual levels always). The sentence from a story comes
- *  first; none at all when every level is switched off. */
+const LEVEL_ORDER = ['A1', 'A2', 'A2+', 'B1', 'B2', 'C1', 'C2'];
+const levelRank = e => { const i = LEVEL_ORDER.indexOf(e.level); return i < 0 ? 99 : i; };
+/** Examples the user wants to see (Ayarlar › Örnek cümleler; unusual levels always), always from A1 up (2.22: the
+ *  sentence from a story used to come first, so a B2 sentence stood on top). The story sentence keeps its place by level
+ *  and its "Hikâyeden" tag; none at all when every level is switched off. */
 export function visibleExamples(card) {
   const want = settings().exLevels;
   if (!want.length) return [];
-  const list = card.examples.filter(e => !EX_LEVELS.includes(e.level) || want.includes(e.level));
   const src = String(card.sourceSentence || '').trim();
-  if (!src) return list;
-  const own = card.examples.find(e => e.t.trim() === src) || { t: src, tr: '', level: '' };
-  return [{ ...own, story: true }, ...list.filter(e => e.t.trim() !== src)];
+  const list = card.examples.filter(e => e.t.trim() === src || !EX_LEVELS.includes(e.level) || want.includes(e.level))
+    .map(e => (src && e.t.trim() === src ? { ...e, story: true } : e));
+  if (src && !list.some(e => e.story)) list.push({ t: src, tr: '', level: '', story: true });
+  return list.map((e, i) => [e, i]).sort((a, b) => levelRank(a[0]) - levelRank(b[0]) || a[1] - b[1]).map(([e]) => e);
 }
 
 /** opts: {flipped, actions: Node|null (top right, e.g. the "Çevir" switch), both: both sides at once (import preview)} */
@@ -117,14 +120,15 @@ export function setFlipped(el, on) {
   el.classList.toggle('show-tr', on && !below);
 }
 
-/** A card with its own small "Çevir" switch (word detail, reader, settings preview). */
-export function cardWithToggle(card) {
+/** A card with its own small "Çevir" switch (word detail, reader, settings preview). lead / trail: more buttons in the
+ *  same top row inside the card (2.22: the word screen's ‹ and ⋯, so the screen needs no header row). */
+export function cardWithToggle(card, { lead = null, trail = null } = {}) {
   let on = false;
   const label = h('span', 'Çevir');
   const btn = h('button.btn.small.ghost.cv-toggle#cv-toggle', { type: 'button', 'aria-pressed': 'false', onclick: () => {
     on = !on; setFlipped(view, on); btn.setAttribute('aria-pressed', String(on)); label.textContent = on ? 'Orijinal' : 'Çevir';
   } }, icon('flip'), label);
-  const view = cardView(card, { actions: btn });
+  const view = cardView(card, { actions: h('div.cv-bar', lead, h('span.cv-bar-gap'), btn, trail) });
   return view;
 }
 

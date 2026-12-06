@@ -30,7 +30,7 @@ import { initUpdates } from './updates.js';
 import { renewOldCards } from './quickadd.js';
 import { platform } from './screens/install.js';
 
-export const VERSION = '2.21.1';
+export const VERSION = '2.22.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -64,7 +64,7 @@ const stack = [];               // in-app navigation history (hashes) of the ope
 // and to the top of it when it is already there.
 const TAB_ROOT = { kartlar: '#/kartlar', kelimeler: '#/kelimeler', ekle: '#/ekle', hikayeler: '#/hikayeler', profil: '#/profil' };
 const tabStacks = {};           // tab -> its saved stack while another tab is open
-let restartTab = false, tabTapped = null; // tabTapped: the tab whose button was pressed (its last screen may belong to no tab, e.g. a word card)
+let restartTab = false, tabTapped = null, litTab = null; // tabTapped: the tab whose button was pressed (its last screen may belong to no tab, e.g. a word card)
 const scrollMemory = new Map(); // hash -> scrollY, so lists reopen where you left them
 
 function parse(hash) {
@@ -85,10 +85,11 @@ function parse(hash) {
 // screens (and out of the reader in the middle of a page turn). There the app keeps ONE history entry and goes back
 // with its own list of screens (the ‹ buttons). Android keeps the history: its Back button should go back a screen.
 const ownHistory = platform() === 'ios';
+let replacing = false; // go(…, {replace}): the new screen takes the place of the current one in the list for ‹ (2.22)
 export function go(hash, { replace = false } = {}) {
   if (!hash.startsWith('#')) hash = '#/' + hash;
   if (ownHistory && !replace && decodeURIComponent(location.hash) === decodeURIComponent(hash)) return; // like a hash link to the same screen
-  if (replace || ownHistory) { history.replaceState(null, '', hash); route(); } else location.hash = hash;
+  if (replace || ownHistory) { replacing = replace; history.replaceState(null, '', hash); route(); } else location.hash = hash;
 }
 /** Back to where the user came from, or to `fallback` when the app was opened on this screen. */
 export function back(fallback = '#/kartlar') {
@@ -121,10 +122,12 @@ if (ownHistory) document.addEventListener('click', e => {
   e.preventDefault(); go(a.getAttribute('href'));
 });
 
-function setTab(opts) {
+/** activeTab owns the screen stack; the lit tab is the screen's own tab when it has one (2.22: Ekle opened from Bugün
+ *  lights Ekle, but ‹ still goes back to Bugün). */
+function setTab(opts, lit = null) {
   if (opts.tab) activeTab = opts.tab;
   for (const a of document.querySelectorAll('.tab')) {
-    const on = a.dataset.tab === activeTab;
+    const on = a.dataset.tab === (lit || activeTab);
     a.classList.toggle('active', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   }
   document.body.classList.toggle('fullscreen', !!opts.fullscreen);
@@ -134,8 +137,15 @@ async function route() {
   const target = parse(location.hash) || parse('#/kartlar');
   if (!parse(location.hash)) history.replaceState(null, '', '#/kartlar');
   // another tab: put this tab's screens aside and take that tab's own (tab:null screens stay in the open tab)
-  const targetTab = target.opts.tab || tabTapped || activeTab; tabTapped = null;
+  // 2.22 (the user's report: a book opened from Bugün went back to Hikâyeler): links inside the app stay in the open
+  // tab, so ‹ and × return where the person came from; only the tab bar changes tabs. The very first screen takes its own tab.
+  const fresh = !!tabTapped || restartTab || !stack.length;
+  const targetTab = tabTapped || (stack.length ? activeTab : target.opts.tab || activeTab); tabTapped = null;
+  // the lit tab: the screen's own, otherwise the one lit before it (a word card opened from Kelimeler keeps Kelimeler lit)
+  const lit = target.opts.tab || (fresh ? targetTab : litTab || targetTab); litTab = lit;
+  const wasReplace = replacing; replacing = false;
   if (restartTab) { restartTab = false; stack.length = 0; }
+  else if (wasReplace && stack.length) stack.pop(); // e.g. a story just written: its reader replaces the "Yeni hikâye" form
   else if (targetTab !== activeTab) { tabStacks[activeTab] = stack.splice(0); stack.push(...(tabStacks[targetTab] || [])); }
   // history bookkeeping: going back to the previous entry pops, anything else pushes
   if (stack.length > 1 && stack[stack.length - 2] === target.hash) stack.pop();
@@ -146,7 +156,7 @@ async function route() {
   cleanups.forEach(fn => { try { fn(); } catch (_) {} }); cleanups = [];
   stopSpeech(); closeAllSheets(); clearToasts();
   current = target;
-  setTab({ ...target.opts, tab: targetTab });
+  setTab({ ...target.opts, tab: targetTab }, lit);
   const seq = ++renderSeq;
   const ctx = {
     params: target.params, query: target.query, hash: target.hash,

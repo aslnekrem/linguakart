@@ -39,7 +39,7 @@ export async function exportBackup() {
 }
 
 function validBackup(data) {
-  if (!data || data.format !== 'linguakart-backup-2' || typeof data.languages !== 'object') throw new Error('Bu bir LinguaKart 2 yedeği değil. (Eski uygulamanın verileri Profil › “Eski uygulamadan aktar” ile alınır.)');
+  if (!data || data.format !== 'linguakart-backup-2' || typeof data.languages !== 'object') throw new Error('Bu bir LinguaKart 2 yedeği değil.');
   for (const [lang, d] of Object.entries(data.languages)) {
     if (!LANGS[lang] || typeof d !== 'object') throw new Error('Yedekte tanınmayan dil: ' + lang);
     for (const s of [...STORES, 'images']) if (d[s] !== undefined && !Array.isArray(d[s])) throw new Error('Yedek bozuk: ' + s);

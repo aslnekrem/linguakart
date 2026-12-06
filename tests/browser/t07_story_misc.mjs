@@ -18,7 +18,7 @@ export default async function () {
   await t.tapEl('#study-close'); await t.sleep(600);
 
   // story from my words
-  await t.go('#/hikaye-yeni', 900);
+  await t.go('#/hikayeler', 700); await t.click('#stories-new'); await t.sleep(900); // as a person opens it (2.22: × returns there)
   const prompt = await t.storyPrompt();
   t.check('hikâye talimatında kelimelerim var', ['journey', 'brave', 'lighthouse', 'whisper'].every(w => prompt.includes(w)), prompt.slice(0, 160));
   await t.click('#story-mode button:nth-child(3)');
@@ -51,13 +51,15 @@ export default async function () {
   await t.tapEl('#reader-close'); await t.sleep(800);
   t.check('kitaplıkta "kaldığın yerden devam"', /The Brave Journey/.test(await t.text('#stories-continue') || ''));
   await t.go('#/kartlar', 700);
-  t.check('ana sayfada "kelime kart bekliyor"', /1 kelime kart bekliyor/.test(await t.text('#home-pending') || ''));
-  await t.click('#home-pending'); await t.sleep(700);
+  t.check('Bugün’de bekleyen bandı yok (2.22: Ekle’de)', !(await t.exists('#home-pending')));
+  await t.go('#/ekle', 700);
+  t.check('Ekle’de "kelime kart bekliyor"', /1 kelime kart bekliyor/.test(await t.text('#add-waiting') || ''));
+  await t.click('#add-waiting'); await t.sleep(700);
   t.check('Kelime ekle bekleyen kelimeyle dolu', /wind/.test(await t.eval(`document.querySelector('#add-words').value`)));
   t.check('talimat bekleyen kelimeyi içeriyor', /1\. wind/.test(await t.addPrompt() || ''));
   await t.paste('#add-json', enPack(['wind'])); await t.waitFor(`document.querySelector('#pv-save')`, 3000); await t.click('#pv-save'); await t.sleep(700);
-  await t.go('#/kartlar', 600);
-  t.check('kart hazırlanınca bekleyen listeden düştü', !(await t.exists('#home-pending')));
+  await t.go('#/kartlar', 300); await t.go('#/ekle', 600);
+  t.check('kart hazırlanınca bekleyen listeden düştü', !(await t.exists('#add-waiting')));
 
   // statistics
   await t.go('#/istatistik', 900);

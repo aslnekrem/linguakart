@@ -69,8 +69,9 @@ export default async function () {
   const oldBook = await t.eval(`(async()=>{const db=await new Promise(r=>{const q=indexedDB.open('LinguaKartStoriesLibrary1_DE');q.onsuccess=()=>r(q.result);}); const b=await new Promise(r=>{const q=db.transaction('books').objectStore('books').get('old-de-book');q.onsuccess=()=>r(q.result);}); db.close(); return !!b;})()`);
   t.check('eski kitap veritabanı yerinde', oldBook);
   t.check('olmayan eski İngilizce kitap veritabanı oluşturulmadı', !(await t.eval(`indexedDB.databases().then(l=>l.some(d=>d.name==='LinguaKartStoriesLibrary1'))`)));
-  // run again from Profile: nothing duplicated
-  await t.go('#/profil'); await t.click('#profile-migrate'); await t.sleep(800);
+  // run again (2.21.2: no Profil button any more, the same offer by hand): nothing duplicated
+  await t.go('#/profil'); t.check('Profil’de “Eski uygulamadan aktar” yok', !(await t.exists('#profile-migrate')));
+  await t.eval(`import('./js/migrate.js').then(m => { m.maybeOfferMigration({ force: true }); return 1; })`); await t.sleep(800);
   await t.eval(`[...document.querySelectorAll('.sheet button')].find(b=>/kopyala/.test(b.textContent))?.click()`);
   await t.sleep(3500);
   t.check('tekrar aktarma çift kayıt üretmedi', (await t.db('cards', 'en')).length === 3 && (await t.db('cards', 'de')).length === 1 && (await t.db('lists', 'en')).length === 1 && (await t.db('books', 'de')).length === 1);

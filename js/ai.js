@@ -17,6 +17,9 @@ export const PROVIDERS = {
 // words per request. 2.21: 5 (was 8) — the 2.19 cards are about twice as long, so 8 cards took 1–2 minutes and could hit
 // the time limit; smaller requests, sent 2–3 at a time (prepareCards), finish much sooner.
 export const CHUNK = 5;
+/** The model at work, in plain words (shown while cards are prepared). */
+export const modelLabel = m => /flash-lite/.test(m) ? 'Gemini Flash-Lite' : /flash/.test(m) ? 'Gemini Flash' : /haiku/.test(m) ? 'Claude Haiku'
+  : /sonnet/.test(m) ? 'Claude Sonnet' : /opus/.test(m) ? 'Claude Opus' : m || '';
 /** Claude models the person can choose for cards (2.21, Profil › Yapay zekâ bağlantısı). US$ per 1M tokens (Nov 2026). */
 export const CLAUDE_TIERS = {
   haiku: { model: 'claude-haiku-5-5', label: 'Haiku 5.5', note: 'en ucuz', in: 0.10, out: 0.50 },

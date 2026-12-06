@@ -30,8 +30,9 @@ export default async function () {
   await t.go('#/kartlar', 900);
   const calls = await t.eval('window.__calls');
   await t.go('#/kelimeler', 300); await t.go('#/kartlar', 900);
-  t.check('Bugün: “günlük sınır dolmuştu, ertesi gün kendiliğinden” + “Şimdi dene”', /günlük ücretsiz sınırı dolmuştu/.test(await t.text('#home-pending') || '') && (await t.text('#home-pending-make')) === 'Şimdi dene');
   t.check('aynı gün kendiliğinden yeniden denenmez', (await t.eval('window.__calls')) === calls, String(calls));
+  await t.go('#/ekle', 700);
+  t.check('Ekle: “günlük sınır dolmuştu, ertesi gün kendiliğinden” + “Şimdi dene”', /günlük ücretsiz sınırı dolmuştu/.test(await t.text('#add-waiting') || '') && (await t.text('#add-waiting-make')) === 'Şimdi dene');
   await t.shot('bekleyen_kelimeler');
 
   // the next day: prepared quietly when the app opens
@@ -42,6 +43,7 @@ export default async function () {
   await t.sleep(500);
   const words = (await t.db('cards', 'en')).map(c => c.word).sort().join(',');
   t.check('ertesi gün kendiliğinden hazırlanıp eklenir', !!done && words === 'kettle,teapot' && (await t.eval(`import('./js/state.js').then(m => m.state.pending.length)`)) === 0, words);
-  t.check('bekleme bandı kalkar', !(await t.exists('#home-pending')));
+  await t.go('#/ekle', 600);
+  t.check('bekleme bandı kalkar', !(await t.exists('#add-waiting')));
   return t.done();
 }

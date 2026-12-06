@@ -1,6 +1,15 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.22.0', title: 'Okurken daha kolay', items: [
+    'Okurken işaretlediğin kelimelerin kartlarını tek düğmeyle yaptırırsın (okuyucu menüsü › Kartlarını yap). Okurken yaptığın kartlar kendiliğinden kitabın listesine girer.',
+    'Okuyucuda bir kelimenin kartı varsa çekimli hâli de tanınır (örneğin “gebrühtem”); sayfaya geri dönünce artık “Kartını yap” demez.',
+    'Geri ve kapat düğmeleri her zaman geldiğin ekrana döner (örneğin Bugün’den açtığın kitap Bugün’e).',
+    'Örnek cümleler hep A1’den başlar; kelime kartında geri ve ⋯ düğmeleri kartın içinde.',
+    'Bekleyen kelimeler Bugün yerine Ekle ekranında görünür. Yeni uygulama simgesi.',
+    'Ekranda yanlışlıkla görünen “null” yazısı düzeltildi.'] },
+  { version: '2.21.2', title: 'Daha sade Profil', items: [
+    'Profil ekranındaki az kullanılan seçenekler kalktı (eski uygulamadan aktarma, güncelleme denetimi, depolama bilgisi).'] },
   { version: '2.21.1', title: 'Android düzeltmesi', items: [
     'Android’de ‹ geri düğmesi artık her zaman aynı sekmenin önceki ekranına döner.'] },
   { version: '2.21.0', title: 'Daha hızlı, daha iyi kartlar', items: [

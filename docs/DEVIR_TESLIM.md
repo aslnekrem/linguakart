@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.21.1, 06.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.22.0, 07.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.21.1** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.22.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -64,9 +64,14 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 | Kartta "Diğer anlamlar ve örnekler" katlanır bölümü (2.18) | 2.19'da kaldırıldı: her şey açık, ayarlarla seçilir |
 | Kart ekranında Quiz/liste bilgi kutusu, ayrı "Bu kartı çalış" / "Listeler" düğmeleri | 2.19'da kaldırıldı; ikisi ⋯ menüsünde |
 | Safari'de 7 gün açılmayınca veri silinmesine karşı yedek hatırlatması | İstenmedi: kullanıcı herkese ana ekrana eklemeyi önerecek |
+| Profil'de "Eski uygulamadan aktar", "Güncellemeleri kontrol et", depolama bilgisi satırı | 2.21.2'de kaldırıldı (kullanıcı onayladı); açılıştaki kendiliğinden eski veri teklifi duruyor |
 | Testleri seyrek çalıştırmak | Gerek yok: testler yapay zekâ hakkı harcamaz (sahte cevaplar), yapay zekâ asistanının token'ı yalnız sonucu okurken gider. Kural aynı: geliştirirken ilgili testler, yayından önce tam set (06.12.2026) |
 
 **Bekliyor (kullanıcı isteyince):** rol yapma sohbeti, dinle ve tekrar et (önce iPhone'da ses tanıma denenmeli), FSRS.
+06.12.2026'da kullanıcıya açıklandı, karar bekliyor: günlük hatırlatma bildirimi (ücretsiz küçük sunucu, örn. Cloudflare Workers;
+sunucu kart sayısını bilmez → genel mesaj), gerçek Gemini ile kalite ölçümü (anahtar depo dışı dosyada), Ayarlar'da ses seçimi
+(cihazın kendi sesleri, iPhone'da indirilebilir "Gelişmiş/Premium" sesler), kart çalışırken "Hatırladım/Hatırlamadım",
+Bugün'de tek "Bugünkü çalışma" düğmesi. (Simge 2.22'de seçildi: C · L kartı.)
 
 ---
 
@@ -96,7 +101,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Dosya | Görev |
 |---|---|
 | `index.html` | kabuk, alt menü (`.tabbar`), viewport (büyütme kapalı), ilk boyamadan önce tema/dil |
-| `js/main.js` | `ROUTES` (`fullscreen` alt menüyü gizler), `go/back/backTo` (iPhone'da tek geçmiş kaydı, §8), açılış sırası, `VERSION`, kart yenilemeyi başlatır. **2.21 Instagram gibi sekmeler:** her sekmenin kendi ekran yığını (`tabStacks`); sekmeye dönünce son ekranı açılır (`tabTapped` sekmesiz ekranı, örn. kelime kartını, o sekmeye bağlar), açık sekmeye dokununca ilk ekranına (`restartTab`), oradaysa en üste; dil değişince yığınlar silinir |
+| `js/main.js` | `ROUTES` (`fullscreen` alt menüyü gizler), `go/back/backTo` (iPhone'da tek geçmiş kaydı, §8), açılış sırası, `VERSION`, kart yenilemeyi başlatır. **2.21 Instagram gibi sekmeler:** her sekmenin kendi ekran yığını (`tabStacks`); sekmeye dönünce son ekranı açılır (`tabTapped` sekmesiz ekranı, örn. kelime kartını, o sekmeye bağlar), açık sekmeye dokununca ilk ekranına (`restartTab`), oradaysa en üste; dil değişince yığınlar silinir. **2.22:** uygulama içi bağlantılar sekme DEĞİŞTİRMEZ (açık sekmenin yığınına eklenir; ‹ ve × hep geldiğin yere döner — kullanıcı: "Bugün'den açtığım kitap Hikâyeler'e dönüyor"); yalnız alt menü sekme değiştirir. Yanan sekme ekranın kendi sekmesi, yoksa önceki ekranın yanan sekmesi (`litTab`); okuyucunun × düğmesi `back()` |
 | `js/ui.js` | `h()`, `fill()` (null yazmaz), `sheet`, `toast`, simgeler, `canReadClipboard()` (iPhone'da false), `gesturestart` engeli |
 | `js/cardview.js` | tek kart çizimi (§7.7): `cardView` (ön `.cv-front` / arka `.cv-back`, bölümler `data-sec`), `setFlipped` (`show-tr` = yalnız arka, `flipped` = ikisi), `cardWithToggle`, `formsOf`, `LABELS`, ayar önizlemesi için `SAMPLE_CARDS` |
 | `js/state.js`, `js/db.js` | durum ve IndexedDB (profil başına `linguakart2`, `linguakart2-<id>`); `importCards` (`updateExisting` id/geçmiş/listeleri korur), `updateCard` |
@@ -224,6 +229,14 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   Öğrenildi, Sil. Düzenleme ekranında yeni alanlar da var; elle düzenlemede hikâye cümlesi artık korunur (önceden siliniyordu).
 - Yapay zekâ talimatı bu alanları ister (eş/zıt anlamlı yoksa boş liste, not gereksizse ""). 2.20'den beri her anlamda 1–2 Türkçe
   karşılık (§7.1). Eski kartlar arka planda bu düzene yenilenir (§7.1).
+- **2.22 okuyucu:** kartlar okurken görülen biçimi hatırlar (`card.seen`, `asked`'ten; yenilemede korunur) ve okuyucu kartı
+  çekimli biçimlerinden de bulur (`cardForms`: seen + grammar praesens/praeteritum/perfekt/plural/past…; DE ortaç → mastar
+  tahmini). Kullanıcının "gebrühtem" kartı sayfaya dönünce "Kartını yap" diyordu. **Kitabın listesi:** okurken yapılan her kart
+  ve işaretli kelimeler o kitabın listesine girer (`list.bookId`, ilk kartta kitap adıyla oluşur). **İşaretli kelimeler:** okuyucu
+  menüsü › "Kartlarını yap (N)" tek düğmeyle (ilerleme sayfası, sonuç; bağlı değilse beklemeye, listesiyle).
+  Örnekler hep seviye sırasıyla (A1→B2); hikâye cümlesi kendi seviyesinde, "Hikâyeden" etiketiyle (önce en üstteydi).
+  Kelime kartı ekranında ‹ ve ⋯ kartın üst satırında (`cardWithToggle(card, {lead, trail})`), başlık satırı yok.
+  "N kelime kart bekliyor" bandı Bugün'den Ekle ekranına taşındı (`#add-waiting`).
 - **Okuyucuda "Kartını yap":** panelde geçen saniye ve "yapay zekâ yoğun, X sn sonra" görünür; panel kapanıp açılsa da
   ilerleme sürer (`making`), okumaya devam edilebilir; bitince 6 sn'lik "Kart eklendi" ve kelime metinde "benim kelimem" olur.
 
@@ -250,7 +263,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 ### Test
 - Üst klasörde: `python -m http.server 18898 --bind 127.0.0.1` (arka planda).
 - Mantık: `node --test tests/*.test.mjs` (23, ~1 saniye).
-- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **25 dosya, ~555 kontrol, ~14–15 dk**. Çıktıyı dosyaya yaz
+- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **26 dosya, ~575 kontrol, ~15 dk**. Çıktıyı dosyaya yaz
   (`> dosya 2>&1`); `grep` ile borulama çıktıyı sona kadar tutar.
 - Test tarayıcısı kendini **iPhone** olarak tanıtır; `LK_DEVICE=android node tests/browser/run.mjs` aynı testleri **Android Chrome**
   olarak çalıştırır (2.21.1). Android'de t20'nin "geçmiş kaydı eklenmez" kontrolleri tersine döner (orada kayıt eklenir).
@@ -312,6 +325,8 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.22 | Okuyucuda toplu kart + kitabın listesi + çekimli biçim tanıma ("gebrühtem"), bağlantılar sekme değiştirmez (geri hep geldiğin yere), örnekler A1'den, ‹/⋯ kartın içinde, bekleyen bandı Ekle'de, "null" düzeltmesi, yeni simge (C · L kartı) |
+| 2.21.2 | Daha sade Profil (eski uygulamadan aktarma, güncelleme denetimi ve depolama satırı kalktı) |
 | 2.21.1 | Android: ‹ geri açık sekmenin yığınından; testlerde Android modu (`LK_DEVICE=android`) |
 | 2.21 | Instagram gibi sekmeler, 5 kelimelik paralel istekler + uzun süre sınırı + ilerlemede model/saniye, Claude effort "medium" ve model seçimi, ücretli yenileme isteğe bağlı, kart kuralları 5 (deyim anlamları, doğal cümle/çeviri), örneklerde seviye etiketi |
 | 2.20 | 500 kelimeye kadar ekleme (tur tur kayıt), "Listeye de ekle", bekleyen kelimeler listesini hatırlar; hikâyede akıllı / elle kelime seçimi; dönüşlü fiil "sich" ile, örneklerde farklı biçimler, kelime ailesi, 1–2 Türkçe karşılık |

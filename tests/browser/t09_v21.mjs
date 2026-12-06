@@ -123,7 +123,7 @@ export default async function () {
   t.check('dinleyerek: ses düğmesi + seçenekler', await t.exists('#quiz-listen') && (await t.eval(`document.querySelectorAll('#quiz-options .option').length`)) >= 3);
   await t.click('#quiz-close'); await t.sleep(300); await t.click('.sheet .btn.danger, .sheet .btn.primary'); await t.sleep(300);
   // ---------- story create ----------
-  await t.go('#/hikaye-yeni', 700);
+  await t.go('#/hikayeler', 600); await t.click('#stories-new'); await t.sleep(700); // from the library, as a person does (2.22: × returns there)
   t.check('hikâye: üç kaynak', (await t.eval(`[...document.querySelectorAll('#story-mode button')].map(b=>b.textContent).join('|')`)) === 'Kelimelerimden|Karışık|Rastgele');
   await t.click('#story-mode button:nth-child(2)');
   const mixed = await t.eval(`document.querySelectorAll('#story-words .wchip:not(.add)').length`);

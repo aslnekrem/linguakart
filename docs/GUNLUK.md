@@ -12,6 +12,12 @@ Biçim:
 
 ---
 
+## 2026-12-07 · Claude · 2.22.0 (2.21.2 yayınlanmadan buna katıldı)
+- **Kullanıcının bulduğu hatalar:** Bugün'den açılan kitap × ile Hikâyeler'e dönüyordu → uygulama içi bağlantılar artık sekme değiştirmiyor, ‹/× hep geldiğin yere (`js/main.js`; hikâye kaydedilince okuyucu formun yerine geçer: `go(…, {replace})` yığından da çıkarır). Ekle'de ve tek kartlı Kelimeler'de "null" yazısı (2.20'de benim hatam: `replaceChildren(…, null)` / `append(null)`) düzeltildi. "gebrühtem" kartı sayfaya dönünce "Kartını yap" diyordu → kart görülen biçimi hatırlar (`seen`) ve okuyucu çekimli biçimleri tanır (`cardForms`). Kart çalışmada örnekler B2 ile başlıyordu (hikâye cümlesi en üstteydi) → hep A1'den.
+- **İstekler:** işaretli kelimeler okuyucu menüsünden tek düğmeyle karta; okurken yapılan kartlar kitabın listesine (`list.bookId`); bekleyen bandı Bugün'den Ekle'ye; kelime kartında ‹ ve ⋯ kartın içinde; Profil sadeleşti (2.21.2); yeni simge C · L kartı (`icons/`, Android için `icon-maskable-512.png`).
+- **Testler:** mantık 23/23. Tarayıcı iPhone: 26 dosyada 572 geçti, t11 (formu adresle açıyordu) güncellenip yeniden 28/28 → 574 geçti. Android modu: 26 dosyada 574/574 geçti. Yeni `t26_reader222` (17). Gerçek iPhone/Android ve gerçek Gemini ile denenmedi.
+- **Not:** iPhone ana ekran simgesi yalnız uygulama yeniden eklenince değişir; ana ekrandan silmek verileri de silebilir → önce yedek (kullanıcıya söylendi).
+
 ## 2026-12-06 · Claude · 2.21.1
 - **Android** (kullanıcı: "Android'de de her şey çalışmalı"): testlere Android modu eklendi (`LK_DEVICE=android`, `tests/browser/cdp.mjs`); t20 iki moda uyarlandı (Android'de geçmiş kaydı eklenir, telefonun geri tuşu sınanır). Android turunda tek gerçek sorun bulundu ve düzeltildi: ‹ geri Android'de `history.back()` kullanıyordu, 2.21 sekmeleriyle başka sekmenin ekranına düşebiliyordu → artık her iki telefonda açık sekmenin yığını (`js/main.js` `back`, `backTo`).
 - **Cevaplanan:** uygulamada ödeme yok, gerekmiyor (ücretsiz Gemini); ücretli bir sağlayıcıya kredi yalnız onun sitesinde yüklenir. Uygulama bildirim göndermez; günlük hatırlatma küçük bir push sunucusu ister (karar kullanıcıda). Simge için 3 yeni seçenek hazırlandı (kart yığını / iki dil balonu / L kartı), kullanıcının seçimi bekleniyor. Önceki kayıttaki "kullanıcı Claude kredisi yükledi" yanlıştı (örnek olarak sormuştu), düzeltildi.

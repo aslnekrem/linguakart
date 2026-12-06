@@ -2,8 +2,8 @@
 // Pages are exact multiples of the viewport width, so text is never cut and the
 // book-wide page counter is simply scrollWidth / width. Position = chapter + paragraph.
 import { h, icon, sheet, toast, toastShowing, fill } from '../ui.js';
-import { state, addPending, findCardByWord } from '../state.js';
-import { backTo, go } from '../main.js';
+import { state, addPending, findCardByWord, createList, saveList } from '../state.js';
+import { backTo, back, go } from '../main.js';
 import { LANGS, displayWord } from '../model.js';
 import { speak, stop as stopSpeech, supported as ttsSupported } from '../speech.js';
 import { cardWithToggle } from '../cardview.js';
@@ -11,8 +11,8 @@ import * as db from '../db.js';
 import { logActivity } from './stats.js';
 import { ensureBuiltin, bookCardIds } from './stories.js';
 import { sampleBook } from '../migrate.js';
-import { hasKey as aiConnected, generate as aiGenerate } from '../ai.js';
-import { autoAddWords, aiErrorToast, queueForTomorrow, QUOTA_QUEUED } from '../quickadd.js';
+import { hasKey as aiConnected, generate as aiGenerate, CHUNK, modelLabel } from '../ai.js';
+import { autoAddWords, aiErrorToast, queueForTomorrow, QUOTA_QUEUED, resultSheet } from '../quickadd.js';
 import { ensureQuestions, questionsSheet, questionCount } from '../questions.js';
 
 const EN_IRREGULAR = { went: 'go', gone: 'go', was: 'be', were: 'be', been: 'be', is: 'be', are: 'be', am: 'be', had: 'have', has: 'have', did: 'do', does: 'do', done: 'do',
@@ -38,9 +38,20 @@ function candidates(token, lang) {
     // A guess is only shown when it exists in the glossary or in my cards (see lookup).
     for (const e of DE_ENDINGS) if (t.length > e.length + 2 && t.endsWith(e)) { const s = t.slice(0, -e.length); out.push(s, s + 'en', s + 'n'); }
     out.push(t + 'en', t + 'n');
+    for (const s of [...out]) if (/^ge.{3,}t$/.test(s)) out.push(s.slice(2, -1) + 'en'); // participle -> infinitive (2.22)
     out.push(t.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u'));
   }
   return [...new Set(out.filter(Boolean))];
+}
+
+// 2.22: a card is found from the forms the person met in a book ("gebrühtem" for "brühen") and from its own
+// conjugated forms (brach ab, abgebrochen, Züge, went …); before, going back a page showed "Kartını yap" again.
+const NOT_FORMS = /^(hat|ist|sich|haben|sein|die|der|das|am|the|has|have|had|been|be)$/i;
+export function cardForms(c) {
+  const g = c.grammar || {}, out = new Set(c.seen || []);
+  for (const k of ['praesens', 'praeteritum', 'perfekt', 'past', 'pastParticiple', 'thirdPerson', 'gerund', 'plural', 'comparative', 'superlative'])
+    for (const tok of String(typeof g[k] === 'string' ? g[k] : '').split(/[\s,/]+/)) if (tok.length > 2 && !NOT_FORMS.test(tok)) out.add(tok);
+  return [...out].map(f => f.toLocaleLowerCase()).filter(f => f && f !== c.word.toLocaleLowerCase());
 }
 
 /** lemma -> {display, tr, type, card} from the book glossary and my cards. */
@@ -60,6 +71,7 @@ function buildLexicon(book) {
   }
   for (const c of state.cards) {
     add(c.word, { display: displayWord(c), tr: c.meanings.find(m => m.tr)?.tr || '', card: c });
+    for (const f of cardForms(c)) add(f, { display: displayWord(c), tr: c.meanings.find(m => m.tr)?.tr || '', card: c, alias: c.word.toLocaleLowerCase() });
     if (c.lang === 'de' && /^sich\s+\S+$/i.test(c.word)) add(c.word.replace(/^sich\s+/i, ''), { display: c.word, tr: c.meanings.find(m => m.tr)?.tr || '', card: c, alias: c.word.toLocaleLowerCase() });
   }
   // word -> phrases containing it, each with a ready regex (first word may be inflected:
@@ -123,7 +135,7 @@ function paintJob(key) {
   const btn = document.getElementById('panel-make');
   if (btn) { btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Kart hazırlanıyor…'; }
 }
-function makeCard(word, context) {
+function makeCard(word, context, listId = null) {
   const key = word.toLocaleLowerCase();
   if (making.has(key)) return;
   const job = { started: Date.now(), waitUntil: 0 };
@@ -134,12 +146,12 @@ function makeCard(word, context) {
     let card = null;
     try {
       // the sentence goes along: the card must contain the meaning the word has HERE
-      const r = await autoAddWords([word], { context, onProgress: (i, n, phase, secs) => { if (phase === 'wait') { job.waitUntil = Date.now() + secs * 1000; paintJob(key); } } });
+      const r = await autoAddWords([word], { context, listId, onProgress: (i, n, phase, secs) => { if (phase === 'wait') { job.waitUntil = Date.now() + secs * 1000; paintJob(key); } } });
       card = r.saved[0] || null;
       if (card) toast(`Kart eklendi: ${displayWord(card)}`, 'ok', 6000);
       else toast(r.existing.length ? 'Bu kelimenin kartı zaten var.' : 'Kart hazırlanamadı. Yeniden dene.', 'info', 5000);
     } catch (err) {
-      if (err.code === 'quota-day') { await queueForTomorrow([word], context); toast(QUOTA_QUEUED, 'info', 7000); } else aiErrorToast(err);
+      if (err.code === 'quota-day') { await queueForTomorrow([word], context, listId); toast(QUOTA_QUEUED, 'info', 7000); } else aiErrorToast(err);
     } finally {
       clearInterval(timer); making.delete(key);
       document.dispatchEvent(new CustomEvent('lk-card-made', { detail: { key, card } }));
@@ -358,9 +370,9 @@ export async function render(ctx) {
     const { key, card } = e.detail || {};
     if (card) {
       lexicon = buildLexicon(book);
-      const lemma = card.word.toLocaleLowerCase();
+      const forms = new Set([card.word.toLocaleLowerCase(), ...cardForms(card)]);
       for (const s of flow.querySelectorAll('.w:not(.mine)')) {
-        if (!candidates(s.textContent, L).includes(lemma)) continue;
+        if (!candidates(s.textContent, L).some(x => forms.has(x))) continue;
         if (lookup(lexicon, s.textContent, s.closest('.rd-p').textContent, L, spanOffset(s))?.card) { s.classList.add('mine'); s.classList.remove('gl'); }
       }
     }
@@ -435,11 +447,11 @@ export async function render(ctx) {
       hit?.type ? h('p.muted', hit.type) : null,
       h('div.row', markBtn,
         card ? h('button.btn.small.primary#panel-card', { type: 'button', onclick: () => sheet(cardWithToggle(card), { title: displayWord(card), wide: true }) }, 'Kartı gör')
-          : aiConnected() ? h('button.btn.small.primary#panel-make', { type: 'button', onclick: () => makeCard(word, context) }, '+ Kartını yap')
+          : aiConnected() ? h('button.btn.small.primary#panel-make', { type: 'button', onclick: async () => makeCard(word, context, (await bookList()).id) }, '+ Kartını yap')
           : h('button.btn.small.primary#panel-prepare', { type: 'button', disabled: inPending, onclick: async e => {
             const btn = e.currentTarget; // currentTarget is null after an await
             btn.disabled = true;
-            const n = await addPending([word], 'story', context);
+            const n = await addPending([word], 'story', context, (await bookList()).id);
             btn.textContent = '✓ Hazırlama listesinde';
             toast(n ? 'Kart hazırlama listesine eklendi. Kelime ekle ekranında hazırlayabilirsin.' : 'Bu kelime zaten listede.');
           } }, inPending ? '✓ Hazırlama listesinde' : '+ Kart hazırlama listesine ekle')),
@@ -490,7 +502,8 @@ export async function render(ctx) {
       h('div.segmented', SIZES.map(s => h('button', { type: 'button', class: s === size ? 'on' : '', onclick: async () => { size = s; flow.className = 'rd-flow size-' + s; await db.setMeta('readerSize', s); close2(); relayout(); } }, { s: 'Küçük', m: 'Orta', l: 'Büyük' }[s]))),
       h('h3', `İşaretlediğim kelimeler (${marks.size})`),
       marks.size ? h('div', h('ul.marked-list', [...marks].map(k => h('li', h('strong', lexicon.lex.get(k)?.display || k), ' — ', lexicon.lex.get(k)?.tr || '?'))),
-        h('button.btn.small.ghost', { type: 'button', onclick: async () => { const n = await addPending([...marks].filter(k => !lexicon.lex.get(k)?.card), 'story', Object.fromEntries(markSentences)); toast(n ? `${n} kelime kart hazırlama listesine eklendi.` : 'Hepsinin kartı var ya da zaten listede.'); } }, 'Kartı olmayanları hazırlama listesine ekle'))
+        h('button.btn.primary.full#reader-make-marked', { type: 'button', onclick: () => { close2(); makeMarked(); } }, aiConnected() ? `Kartlarını yap (${marks.size})` : `Hazırlama listesine ekle (${marks.size})`),
+        h('p.hint', `Kartlar “${book.title}” listesine de eklenir.`))
         : h('p.muted', 'Bir kelimeye basılı tutup “İşaretle” dersen burada görünür.'),
       h('button.btn.ghost.full', { type: 'button', onclick: () => { close2(); setPage(0, false); } }, 'Baştan başla'),
       h('p.muted', `${book.title} · ${total} sayfa`)), { title: 'Okuyucu' });
@@ -515,7 +528,50 @@ export async function render(ctx) {
   for (const img of flow.querySelectorAll('img')) if (!img.complete) img.addEventListener('load', onResize, { once: true });
   let closing = false;
   // the position is written before leaving, so the library shows the right progress
-  async function close() { if (closing) return; closing = true; clearTimeout(saveTimer); await savePosition(); backTo('#/hikayeler'); }
+  // 2.22: back where the person came from (Bugün, the library …), not always the library
+  async function close() { if (closing) return; closing = true; clearTimeout(saveTimer); await savePosition(); back('#/hikayeler'); }
+
+  // 2.22: the book's own list — every card made while reading this book goes into it (the user's wish)
+  async function bookList() {
+    const found = state.lists.find(l => l.bookId === id);
+    if (found) return found;
+    let name = book.title.slice(0, 54);
+    if (state.lists.some(l => l.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) name = name.slice(0, 50) + ' (kitap)';
+    const list = { ...(await createList(name)), bookId: id };
+    await saveList(list);
+    return list;
+  }
+  /** Marked words: cards with one button (those that have a card go into the book's list as they are). */
+  async function makeMarked() {
+    const list = await bookList();
+    const keys = [...marks];
+    const owned = keys.map(k => lexicon.lex.get(k)?.card).filter(Boolean).map(c => c.id);
+    if (owned.length) { const l = state.lists.find(x => x.id === list.id); await saveList({ ...l, cardIds: [...new Set([...l.cardIds, ...owned])] }); }
+    const todo = keys.filter(k => !lexicon.lex.get(k)?.card), words = todo.map(k => lexicon.lex.get(k)?.display || k);
+    const context = Object.fromEntries(todo.map((k, i) => [words[i], markSentences.get(k)]).filter(([, s]) => s));
+    if (!words.length) { toast(`İşaretlediğin kelimelerin hepsinin kartı var; “${list.name}” listesine eklendi.`, 'ok', 5000); return; }
+    if (!aiConnected()) {
+      const n = await addPending(words, 'story', context, list.id);
+      toast(n ? `${n} kelime hazırlama listesine eklendi; yapay zekâyı bağlayınca kartları yapılır.` : 'Bu kelimeler zaten hazırlama listesinde.', 'info', 6000);
+      return;
+    }
+    const ctrl = new AbortController(), status = h('p#reader-make-status'), started = Date.now(), p = { done: 0, model: '' };
+    const paint = () => { status.textContent = `${modelLabel(p.model) || 'Yapay zekâ'} hazırlıyor… ${p.done}/${words.length} · ${Math.round((Date.now() - started) / 1000)} sn`; };
+    paint();
+    const timer = setInterval(paint, 1000);
+    const s = sheet(close3 => h('div.col', status, h('p.hint', `Kartlar “${list.name}” listesine eklenir. Bu pencereyi kapatıp okumaya devam edebilirsin; bitince haber veririm.`),
+      h('button.btn.ghost.full#reader-make-stop', { type: 'button', onclick: () => { ctrl.abort('cancel'); close3(); } }, 'Durdur')), { title: 'Kartlar hazırlanıyor' });
+    try {
+      const r = await autoAddWords(words, { context, listId: list.id, signal: ctrl.signal, onProgress: (i, n, phase, x) => {
+        if (phase === 'ask') p.model = x; else if (phase !== 'wait') p.done = Math.min(words.length, i * CHUNK); paint();
+      } });
+      s.close(); resultSheet({ ...r, listName: list.name });
+      for (const card of r.saved) document.dispatchEvent(new CustomEvent('lk-card-made', { detail: { key: '', card } }));
+    } catch (err) {
+      s.close();
+      if (err.code === 'quota-day') { await queueForTomorrow(words, context, list.id); toast(QUOTA_QUEUED, 'info', 7000); } else aiErrorToast(err);
+    } finally { clearInterval(timer); }
+  }
   ctx.onLeave(() => {
     if (!closing) savePosition();
     clearTimeout(saveTimer); clearTimeout(resizeTimer); clearTimeout(settleTimer);
