@@ -2,7 +2,7 @@
 // Claude or OpenAI pay-as-you-go). Without a key nothing here sends anything anywhere.
 // The key stays on this device (localStorage, never in backups or PC backups).
 // Plain fetch on purpose: the app has no build step and must work without third-party scripts.
-import { LANGS, extractJson, keepOwnVerb } from './model.js';
+import { LANGS, extractJson, keepOwnVerb, tidyCard } from './model.js';
 import { cardPrompt, storyPrompt, scenePrompt, storyPlanPrompt, storyPartPrompt, storySize, CARD_RULES_VERSION } from './prompts.js';
 import { focus } from './profiles.js';
 import { busy } from './updates.js';
@@ -313,7 +313,7 @@ async function prepareCardsNow(lang, words, { onProgress, signal, context = null
       const asked = chunks[i].find(w => [c.asked, c.word, [c.grammar?.article, c.word].filter(Boolean).join(' ')]
         .some(value => typeof value === 'string' && value.toLowerCase() === w.toLowerCase()));
       const sourceSentence = asked && context && Object.hasOwn(context, asked) ? context[asked] : undefined;
-      perChunk[i].push(keepOwnVerb({ ...c, gen, sourceSentence }, lang)); // 2.22.1: only the card's own verb
+      perChunk[i].push(tidyCard(keepOwnVerb({ ...c, gen, sourceSentence }, lang), lang)); // 2.22.1–2: only the card's own word
     }
   };
   // 2.21: several requests at once — free Gemini 2 (its per-minute limit), paid services 3

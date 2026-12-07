@@ -38,8 +38,10 @@ const CARD_RULES = {
  *      1–2 Turkish equivalents per meaning.
  *  5 = 2.21: idioms with every Turkish rendering as its own meaning, natural sentences (no forced work context),
  *      natural Turkish translations, short explanations.
- *  6 = 2.22.1: a prefixed verb is another word (the user's "brühen" card mixed in "aufbrühen"); see also model.keepOwnVerb. */
-export const CARD_RULES_VERSION = 6;
+ *  6 = 2.22.1: a prefixed verb is another word (the user's "brühen" card mixed in "aufbrühen"); see also model.keepOwnVerb.
+ *  7 = 2.22.2: no meanings invented to reach a count, forms only where natural, usage/collocations contain the word,
+ *      a self-check before answering; see also model.tidyCard. */
+export const CARD_RULES_VERSION = 7;
 
 const FOCUS_NOTE = {
   work: ' Bu kişi kelimeleri iş için öğreniyor: kelime iş hayatına doğal uyuyorsa en az 3 cümle iş hayatından olsun (toplantı, e-posta, proje, müşteri, iş arkadaşıyla konuşma); uymuyorsa zorlama, günlük hayattan yaz.',
@@ -68,16 +70,17 @@ Kurallar:
 ${wordRule}
 - pos: ${R.pos}
 - level: A1–C2 arası kelime seviyesi. frequency: günlük dilde kullanım sıklığı, 1 (nadir) – 5 (çok sık).
-- meanings: kelimenin gerçekten farklı anlamları, en yaygından başlayarak. Kelimenin birden çok yaygın anlamı varsa EN AZ 3 anlam yaz (en fazla 5); yalnız gerçekten tek anlamlı kelimelerde 1–2 anlam yeterli. Anlam uydurma ama bilinen yaygın anlamları da atlama. ${R.meanings} Her anlamda çok kısa (2–8 kelime) ${L.name} açıklama ("${lang}"), doğal Türkçe karşılık ("tr") ve 1–5 "frequency". Her anlamın "tr" alanında o anlamın en yaygın 1 ya da 2 Türkçe karşılığı olsun, virgülle (ör. "yarıda kesmek, sonlandırmak"). İkinci karşılığı yalnız gerçekten yaygınsa ve aynı anlamı veriyorsa ekle; sözlükte olmayan, uydurma ya da yanlış yazılmış karşılık yazma (farklı anlamlar zaten ayrı satırda).
+- meanings: kelimenin gerçekten farklı, yaygın anlamlarının HEPSİ (en fazla 5), en yaygından başlayarak. Çok anlamlı kelimelerde bu genellikle 3 veya daha fazladır; bilinen yaygın anlamları atlama, ama sayı doldurmak için anlam uydurma: kelimenin 2 anlamı varsa 2 yaz. ${R.meanings} Her anlamda çok kısa (2–8 kelime) ${L.name} açıklama ("${lang}"), doğal Türkçe karşılık ("tr") ve 1–5 "frequency". Her anlamın "tr" alanında o anlamın en yaygın 1 ya da 2 Türkçe karşılığı olsun, virgülle (ör. "yarıda kesmek, sonlandırmak"). İkinci karşılığı yalnız gerçekten yaygınsa ve aynı anlamı veriyorsa ekle; sözlükte olmayan, uydurma ya da yanlış yazılmış karşılık yazma (farklı anlamlar zaten ayrı satırda).
 - Kelimenin yanında bir cümle verilmişse: kelimenin O cümledeki anlamı kartta mutlaka bulunsun (ilk anlam olarak) ve ilk örnek mümkünse verilen cümlenin kendisi ve doğal Türkçe çevirisi olsun. Bu örneğe gerçek seviyesini yaz; diğer örneklerde kolaydan zora ilerle. Cümledeki kullanım yanlışsa ona uyan bir anlam uydurma; doğru anlamları ver.
-- examples: TAM 5 cümle, sırayla A1, A2, A2+, B1, B2. Cümleler doğal olsun: anadili ${L.name} olan biri bu durumda gerçekten böyle söyler; kelimeyi uymadığı bir bağlama zorla koyma. Her birinde "${lang}" cümle ve Türkçe çevirisi "tr": kelimesi kelimesine değil, bir Türkün söyleyeceği doğal Türkçe, ama anlamı tam veren. Cümleler anlamlara dağılsın: her anlam en az bir cümlede geçsin. Her cümlenin Türkçesi, kelimenin o cümledeki anlamını doğru yansıtsın. Kelimeyi cümlelerde farklı biçimlerde kullan: ${R.forms}.${FOCUS_NOTE[focus] || ''}
-- usage: kelimenin kısa kullanım kalıbı, ${L.name} (${R.usage}).
-- collocations: 2–4 sık kullanılan, doğal kalıp veya öbek (${L.name}).
+- examples: TAM 5 cümle, sırayla A1, A2, A2+, B1, B2. Cümleler doğal olsun: anadili ${L.name} olan biri bu durumda gerçekten böyle söyler; kelimeyi uymadığı bir bağlama zorla koyma. Her birinde "${lang}" cümle ve Türkçe çevirisi "tr": kelimesi kelimesine değil, bir Türkün söyleyeceği doğal Türkçe, ama anlamı tam veren. Cümleler anlamlara dağılsın: her anlam en az bir cümlede geçsin. Her cümlenin Türkçesi, kelimenin o cümledeki anlamını doğru yansıtsın. Kelimeyi, cümle doğal kaldığı sürece farklı biçimlerde kullan: ${R.forms}. Doğal olmayacaksa zorlama.${FOCUS_NOTE[focus] || ''}
+- usage: YALNIZ bu kelimenin kısa kullanım kalıbı, ${L.name}; kelimenin kendisini içersin (${R.usage}).
+- collocations: bu kelimeyi içeren 2–4 sık kullanılan, doğal kalıp veya öbek (${L.name}).
 - synonyms: en fazla 3 gerçekten yakın anlamlı ${L.name} kelime; antonyms: en fazla 3 zıt anlamlı ${L.name} kelime. Uygun olan yoksa boş liste [] yaz, uydurma.
 - family: aynı kökten 2–3 yaygın ${L.name} kelime, türüyle (ör. ${R.family}); yoksa [].
 - note: Türkçe tek cümlelik ipucu: sık karıştırılan bir kelimeyle farkı veya önemli bir kullanım uyarısı. Önemli bir şey yoksa "" yaz.
 - grammar (yalnız emin olduğun biçimler): ${R.grammar}
-${R.extra}- Alan adlarını değiştirme, Türkçeye çevirme. Tüm kelimeler tek "cards" listesinde olsun.`;
+${R.extra}- Alan adlarını değiştirme, Türkçeye çevirme. Tüm kelimeler tek "cards" listesinde olsun.
+- Göndermeden önce her kartı kontrol et ve yanlışı düzelt: her örnek cümlede kartın kelimesi geçiyor mu (başka bir kelime değil, ör. önekli başka bir fiil değil); usage ve collocations bu kelimeyi mi anlatıyor; her Türkçe çeviri cümleyi ve kelimenin o cümledeki anlamını doğru veriyor mu; Türkçe karşılıklar gerçek ve doğru yazılmış mı; eş ve zıt anlamlılar gerçekten öyle mi; çekimler (grammar) doğru mu.`;
 }
 
 /** Topic ideas per genre ("Konu" suggestions). Without a topic the AI picks one that fits the genre. */

@@ -12,6 +12,11 @@ Biçim:
 
 ---
 
+## 2026-12-07 · Claude · 2.22.2
+- **Kullanıcı:** "kelime kartı hataları canımı sıkıyor, varsa hepsini düzelt". Talimatta hataya yol açabilecek yerler düzeltildi (`js/prompts.js`, kural 7: "EN AZ 3 anlam" yerine "yaygın anlamların hepsi, uydurma yok"; biçim çeşitliliği yalnız doğalsa; usage/collocations kelimeyi içerir; sonda öz-denetim). Kaydetmeden önce `model.tidyCard` (`js/ai.js` `prepareCards`): kelimeyi içermeyen örnek/usage/collocation, kelimenin kendisi olan eş/zıt/aile girdisi, tekrar eden anlam çıkar.
+- **Cevaplanan:** "Dinle ve tekrar et" hiç yapay zekâ kullanmaz (telefonun ses tanıması; iPhone ana ekran uygulamasında önce denenmeli). Rol yapma sohbeti yalnız Flash-Lite ile yapılacak, Flash'a hiç geçmeyecek (kullanıcı güçlü modelin hakkını kartlara saklamak istiyor). Hangisinin önce yapılacağı kullanıcıya soruldu.
+- **Testler:** mantık 25/25 geçti. Tarayıcı iPhone tam set: 26 dosyada 573/573 geçti. Android modu çalıştırılmadı (arayüz değişmedi). Gerçek Gemini ile denenmedi; kalan hatalar için gerçek kart görmek önerildi (anahtar dosyada ya da kullanıcının yedeği).
+
 ## 2026-12-07 · Claude · 2.22.1
 - **Kullanıcının bulduğu hata:** "brühen" kartına "aufbrühen" karışmıştı (Verwendung "etwas brühen / aufbrühen", A1 "Ich brühe morgens immer Tee auf."). Neden: talimatta önekli fiillerin ayrı kelime olduğu yazmıyordu; 2.20'deki "ayrılabilen/ayrılamayan kullanım" kuralı genelleştirilmiş olabilir. Talimat netleşti (`js/prompts.js`, kural 6) ve kaydetmeden önce denetim eklendi (`model.keepOwnVerb`, `js/ai.js` `prepareCards`). Eski kartlar arka planda yenilenir.
 - **Cevaplanan:** yeni simge için iPhone'da uygulamayı silip yeniden eklemek gerekir; önce yedek, sonra geri yükleme, anahtar yeniden (DEVIR_TESLIM §8).

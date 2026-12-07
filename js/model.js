@@ -144,6 +144,49 @@ export function keepOwnVerb(raw, lang) {
   return out;
 }
 
+// ---------- 2.22.2: more checks on every card from the AI, before it is saved ----------
+const lowerDe = s => String(s || '').toLocaleLowerCase('de-DE');
+const tokensOf = s => lowerDe(s).split(/[^a-zäöüßà-ÿ'’-]+/i).filter(Boolean);
+/** The forms and stems by which a sentence or phrase mentions the card's word (null for multi-word cards: not checked). */
+function mentionForms(raw, lang) {
+  const word = lowerDe(raw.word).replace(/^(sich|to|der|die|das)\s+/, '');
+  if (!word || /\s/.test(word)) return null;
+  const forms = new Set([word, ...(Array.isArray(raw.seen) ? raw.seen : []), raw.asked].filter(x => typeof x === 'string' && x).map(lowerDe));
+  for (const v of Object.values(raw.grammar || {})) if (typeof v === 'string') for (const t of tokensOf(v)) if (t.length > 2) forms.add(t);
+  if (lang === 'en') { const b = word.replace(/e$/, ''), d = word + word.slice(-1); for (const f of [word + 's', word + 'es', word + 'ed', word + 'd', b + 'ing', d + 'ing', d + 'ed', word + 'er', word + 'est']) forms.add(f); } // go: going, goes
+  const stems = new Set();
+  const stem = w => { const s = lang === 'de' ? w.replace(/(e?n|e)$/, '') : w.replace(/(e|y)$/, ''); if (s.length >= 3) stems.add(s); };
+  stem(word);
+  if (lang === 'de') for (const p of DE_PREFIXES) if (word.startsWith(p) && word.length > p.length + 3) stem(word.slice(p.length)); // aufstehen: "stehe … auf"
+  return { forms, stems };
+}
+/** True when the text uses a form of the card's word (exported for tests). */
+export function mentionsWord(text, raw, lang) {
+  const m = mentionForms(raw, lang);
+  if (!m) return true;
+  return tokensOf(text).some(t => m.forms.has(t) || [...m.stems].some(s => t.startsWith(s) || (t.startsWith('ge') && t.slice(2).startsWith(s))));
+}
+/** Leaves out what does not belong to the card (raw card from the AI): examples without the word (at least 3 stay),
+ *  usage and collocations without it, synonyms / antonyms / family that are the word itself, a meaning given twice. */
+export function tidyCard(raw, lang) {
+  if (!raw || typeof raw !== 'object' || typeof raw.word !== 'string') return raw;
+  const out = { ...raw }, t = x => (x && typeof x === 'object' ? x[lang] ?? x.t : '');
+  const word = lowerDe(raw.word), same = x => typeof x === 'string' && [word, word.replace(/^(sich|to)\s+/, '')].includes(lowerDe(x).replace(/\s*\(.*\)$/, ''));
+  if (Array.isArray(raw.examples)) {
+    const kept = raw.examples.filter(e => mentionsWord(t(e), raw, lang));
+    if (kept.length >= 3 || kept.length === raw.examples.length) out.examples = kept;
+  }
+  if (typeof raw.usage === 'string' && raw.usage && !mentionsWord(raw.usage, raw, lang)) out.usage = '';
+  if (Array.isArray(raw.collocations)) out.collocations = raw.collocations.filter(c => typeof c === 'string' && mentionsWord(c, raw, lang));
+  for (const k of ['synonyms', 'antonyms', 'family']) if (Array.isArray(raw[k])) out[k] = raw[k].filter(x => !same(x));
+  if (Array.isArray(raw.meanings)) {
+    const seenTr = new Set();
+    out.meanings = raw.meanings.filter(m => { const k = lowerDe(m?.tr).trim(); if (!k) return true; if (seenTr.has(k)) return false; seenTr.add(k); return true; });
+  }
+  if (lang === 'de' && /^sich\s/i.test(raw.word) && raw.grammar && typeof raw.grammar === 'object') out.grammar = { ...raw.grammar, reflexive: true };
+  return out;
+}
+
 /** A short list of words or phrases: an array, or one string separated by commas, semicolons or "·". */
 function strList(v, n, max) {
   const items = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/\s*[\n;,·•|]\s*/) : [];

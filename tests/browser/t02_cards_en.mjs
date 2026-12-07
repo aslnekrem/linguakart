@@ -10,7 +10,7 @@ export default async function () {
   t.check('ifadeler bölünmüyor (4 giriş)', JSON.stringify(chips) === JSON.stringify(['look forward to', 'resilient', 'run out of', 'take off']), JSON.stringify(chips));
   const prompt = await t.addPrompt();
   t.check('talimatta her ifade ayrı satırda', /1\. look forward to\n2\. resilient\n3\. run out of\n4\. take off/.test(prompt || ''));
-  t.check('talimat çok uzun değil', (prompt || '').length < 5200, String((prompt || '').length));
+  t.check('talimat çok uzun değil', (prompt || '').length < 6000, String((prompt || '').length));
   // ChatGPT answered only 3 of 4, wrapped in chat text and a code fence
   await t.paste('#add-json', 'Here are your cards:\n```json\n' + enPack(['look forward to', 'resilient', 'run out of']) + '\n```');
   t.check('önizleme açıldı', !!(await t.waitFor(`document.querySelector('#pv-save')`, 3000)));

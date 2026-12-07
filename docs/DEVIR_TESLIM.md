@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.22.1, 07.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.22.2, 07.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.22.1** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.22.2** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -165,6 +165,12 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   yalnız aynı yazılan fiilin ayrılabilen/ayrılamayan okunuşları (übergehen) aynı kartta. Ayrıca kaydetmeden önce denetim:
   `model.keepOwnVerb` (Almanca öneksiz fiil kartında, cümle sonunda ayrılmış önek + fiilin biçimi geçen örnekleri ve önekli
   fiili anan usage/collocation parçalarını atar; family'ye dokunmaz; örnek hiç kalmayacaksa bırakır).
+- **2.22.2 (`CARD_RULES_VERSION` = 7):** kullanıcı kart hatalarının hepsinin bulunmasını istedi. Talimat: anlam sayısı doldurmak için
+  uydurma yok (2.16'nın "EN AZ 3" ifadesi kaldırıldı: "yaygın anlamlarının hepsi"), biçim çeşitliliği yalnız doğalsa, usage ve
+  collocations kelimeyi içerir, sonda öz-denetim listesi. Kaydetmeden önce `model.tidyCard`: kelimeyi (çekimli/önekli/ge-…-t
+  biçimi dahil, `mentionsWord`) içermeyen örnekler (en az 3 kalır), usage ve collocations atılır; kelimenin kendisi olan
+  eş/zıt/aile girdileri ve aynı Türkçe karşılıklı anlam tekrarı atılır; "sich …" kartında reflexive = true. Gerçek Gemini ile
+  ölçülmedi: kalan hataları bulmanın en iyi yolu gerçek kartları görmek (anahtar dosyada veya kullanıcının yedeği).
 - **Eski kartları yenileme (2.17):** kartlar hazırlandıkları kural sürümünü taşır (`gen`; `CARD_RULES_VERSION` = 3, 2.19'dan beri:
   kağıt kart bölümleri). Daha eski kartlar uygulama öndeyken arka planda, **yalnız ücretsiz Gemini anahtarıyla** (2.19: Claude/OpenAI
   bağlıysa hiç çalışmaz), **yalnız Flash ile** (`bestOnly`), kelime aynen korunarak (`keepWords`) yenilenir:
@@ -331,6 +337,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.22.2 | Kartlar kaydedilmeden önce denetlenir (`tidyCard`), kart kuralları 7: uydurma anlam yok, doğal biçimler, öz-denetim |
 | 2.22.1 | Önekli fiil ayrı kelime (talimat + kaydetmeden önce denetim), kart kuralları 6 |
 | 2.22 | Okuyucuda toplu kart + kitabın listesi + çekimli biçim tanıma ("gebrühtem"), bağlantılar sekme değiştirmez (geri hep geldiğin yere), örnekler A1'den, ‹/⋯ kartın içinde, bekleyen bandı Ekle'de, "null" düzeltmesi, yeni simge (C · L kartı) |
 | 2.21.2 | Daha sade Profil (eski uygulamadan aktarma, güncelleme denetimi ve depolama satırı kalktı) |

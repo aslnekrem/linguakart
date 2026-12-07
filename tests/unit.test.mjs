@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseWordInput } from '../js/input.js';
-import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal, keepOwnVerb, usesOtherVerb } from '../js/model.js';
+import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal, keepOwnVerb, usesOtherVerb, tidyCard, mentionsWord } from '../js/model.js';
 import { nextInterval, applyAnswer } from '../js/srs.js';
 import { cardPrompt, storyPrompt } from '../js/prompts.js';
 import { enUnitToPosition } from '../js/migrate.js';
@@ -114,7 +114,7 @@ test('2.19: free Gemini limits follow Google’s day (Pacific time)', () => {
 test('2.20: reflexive verbs with "sich", varied forms, word family, 1–2 Turkish equivalents', () => {
   const de = cardPrompt('de', ['verspäten']);
   assert.match(de, /"verspäten" istense de kart "sich verspäten" olur/); assert.match(de, /grammar\.reflexive = true/);
-  assert.match(de, /farklı biçimlerde kullan: fiilde çekimli şimdiki zaman, Perfekt/);
+  assert.match(de, /farklı biçimlerde kullan: fiilde çekimli şimdiki zaman, Perfekt/); assert.match(de, /Doğal olmayacaksa zorlama/);
   assert.match(de, /- family: aynı kökten/); assert.match(de, /1 ya da 2 Türkçe karşılığı/);
   assert.doesNotMatch(de, /TEK bir Türkçe karşılık/);
   assert.match(cardPrompt('de', ['verspäten'], { keepWords: true }), /listedeki yazımı aynen koru.*fiil dönüşlüyse başına "sich" ekle/);
@@ -139,6 +139,25 @@ test('2.22.1: a prefixed verb is another word (the user\'s "brühen" card mixed 
   assert.equal(keepOwnVerb({ word: 'Haus', pos: 'Nomen', examples: [{ de: 'Ich gehe nach Hause auf.' }] }, 'de').examples.length, 1, 'nouns are not checked');
 });
 
+test('2.22.2: every card is checked before it is saved', () => {
+  assert.match(cardPrompt('de', ['x']), /Göndermeden önce her kartı kontrol et/);
+  const raw = { word: 'brühen', pos: 'Verb', grammar: { praesens: 'brüht', praeteritum: 'brühte', perfekt: 'hat gebrüht' }, asked: 'gebrühtem',
+    usage: 'jemandem etwas schenken', collocations: ['frisch gebrühter Kaffee', 'Tee kochen'],
+    synonyms: ['brühen', 'aufgießen'], family: ['brühen (Verb)', 'die Brühe (Nomen)'],
+    meanings: [{ de: 'a', tr: 'haşlamak' }, { de: 'b', tr: 'Haşlamak' }, { de: 'c', tr: 'demlemek' }],
+    examples: [{ de: 'Er brüht Kaffee.' }, { de: 'Sie brühte den Tee.' }, { de: 'Der frisch gebrühtem Kaffee duftet.' }, { de: 'Ich trinke gern Tee.' }] };
+  const c = tidyCard(raw, 'de');
+  assert.deepEqual(c.examples.map(e => e.de), ['Er brüht Kaffee.', 'Sie brühte den Tee.', 'Der frisch gebrühtem Kaffee duftet.'], 'a sentence without the word goes');
+  assert.equal(c.usage, '', 'a usage about another word goes'); assert.deepEqual(c.collocations, ['frisch gebrühter Kaffee']);
+  assert.deepEqual(c.synonyms, ['aufgießen']); assert.deepEqual(c.family, ['die Brühe (Nomen)']); assert.deepEqual(c.meanings.map(m => m.tr), ['haşlamak', 'demlemek']);
+  const few = tidyCard({ word: 'gehen', examples: [{ de: 'Er ging.' }, { de: 'Wir laufen.' }, { de: 'Sie rennen.' }] }, 'de');
+  assert.equal(few.examples.length, 3, 'fewer than 3 would stay: nothing is dropped');
+  assert.equal(mentionsWord('Ich stehe früh auf.', { word: 'aufstehen' }, 'de'), true, 'a separable verb split in two still counts');
+  assert.equal(mentionsWord('He charged my phone.', { word: 'charge' }, 'en'), true);
+  assert.equal(mentionsWord('She is going home.', { word: 'go' }, 'en'), true); assert.equal(mentionsWord('We are running late.', { word: 'run' }, 'en'), true);
+  assert.equal(tidyCard({ word: 'sich verspäten', grammar: {} }, 'de').grammar.reflexive, true);
+});
+
 test('2.19: paper-card sections are read, cleaned and exported', () => {
   const raw = enCard('charge', { usage: ' charge sb for sth ', collocations: ['charge a fee', 'charge a fee', 'charge a phone'],
     synonyms: 'bill, accuse', antonyms: [], note: 'charge ile cost karışır.', grammar: { past: 'charged', pastParticiple: 'charged' } });
@@ -158,8 +177,8 @@ test('prompts list every word on its own line and ask for one code block', () =>
   assert.match(p, /1\. look forward to\n2\. resilient/); assert.match(p, /```json/); assert.match(p, /"language":"en"/);
   assert.doesNotMatch(p, /Artikel|der See/, 'no German rules in an English prompt');
   assert.match(cardPrompt('de', ['der See']), /ARTİKELSİZ/);
-  assert.ok(p.length < 5200, 'prompt stays reasonably short: ' + p.length); // 2.19+: more card sections
-  assert.match(p, /EN AZ 3 anlam/); assert.match(p, /her anlam en az bir cümlede/); // 2.16: several meanings, examples across them
+  assert.ok(p.length < 6000, 'prompt stays reasonably short: ' + p.length); // 2.19+: more card sections, 2.22.2 self-check
+  assert.match(p, /yaygın anlamlarının HEPSİ/); assert.match(p, /sayı doldurmak için anlam uydurma/); assert.match(p, /her anlam en az bir cümlede/); // 2.16/2.22.2: all common meanings, none invented
   const ctx = cardPrompt('de', ['überging'], { context: { 'überging': 'Er  überging die Frage.' } });
   assert.match(ctx, /1\. überging\n   \(bu cümlede geçti: "Er überging die Frage\."\)/); assert.match(ctx, /sözlük biçimi/);
   assert.match(storyPrompt('de', { level: 'A2', words: ['der Bahnhof'] }), /der Bahnhof/);
