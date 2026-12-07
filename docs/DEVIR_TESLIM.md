@@ -378,7 +378,8 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
    Yeni özellik (rol yapma sohbeti / "Dinle ve tekrar et") ancak kullanıcı isterse; hangisinin önce yapılacağı hâlâ kullanıcının kararı.
    Kullanıcının verisi önemli değil (henüz kimse kullanmıyor; 07.12'de uygulamayı silip yeniden yükledi, kart kaybı sorun değil).
    Önerilen sıra: (a) 1. maddedeki ölçülmeyen 15 kelimeyi ve 2.22.3 talimatıyla birkaç kelimeyi test anahtarıyla dene (Flash günde
-   ~20 istek, Pasifik gece yarısı = Türkiye 11:00 yenilenir); (b) yeni bir kişinin ilk kullanımını baştan sona düşün/dene (hoş geldin,
+   ~20 istek, Pasifik gece yarısı = Türkiye 11:00 yenilenir) — araç hazır: `node tools/kart-denetim.mjs de Schloss Gericht`
+   (uygulamanın kendi kart yolu + çeviri denetimi; anahtarı depo dışındaki dosyadan okur, yazdırmaz); (b) yeni bir kişinin ilk kullanımını baştan sona düşün/dene (hoş geldin,
    anahtar rehberi, ilk kelime ekleme, günlük sınır dolunca ne görür, bekleme listesi, okuyucu, test); (c) Android modu tam test
    (`LK_DEVICE=android`, 2.22.3'te çalıştırılmadı); (d) kullanıcı iPhone'da dener.
 1. **Kart kalitesi gerçek Gemini ile ilk kez ölçüldü (2.22.3, §7.1).** Kullanıcı denemeler için ayrı bir ücretsiz anahtar oluşturdu:
