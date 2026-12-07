@@ -30,7 +30,7 @@ import { initUpdates } from './updates.js';
 import { renewOldCards } from './quickadd.js';
 import { platform } from './screens/install.js';
 
-export const VERSION = '2.22.2';
+export const VERSION = '2.22.3';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [

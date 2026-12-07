@@ -33,7 +33,8 @@ export default async function () {
   await t.eval(`import('./js/quickadd.js').then(q => { q.renewOldCards({ gap: 50 }); return 1; })`);
   await t.waitFor(`import('./js/quickadd.js').then(q => q.cardsToRenew().length === 0 ? 1 : null)`, 8000);
   const after = await t.db('cards', 'en'), by = w => after.find(c => c.word === w);
-  const prompts = await t.eval('window.__prompts');
+  const cardsOnly = p => p.filter(x => !/Türkçe çevirileri denetle/.test(x)); // 2.22.3: the translation check comes on top
+  const prompts = cardsOnly(await t.eval('window.__prompts'));
   t.check('yalnız güçlü model (Flash) soruldu, kelime aynen korundu', prompts.length === 1 && prompts[0].startsWith('gemini-3.8-flash |') && /listedeki yazımı aynen koru/.test(prompts[0]) && /1\. harbour\n2\. lantern/.test(prompts[0]), prompts.map(p => p.slice(0, 40)).join(' / '));
   const V = await t.eval("import('./js/prompts.js').then(m => m.CARD_RULES_VERSION)");
   t.check('yenilenen kartlar: 3 anlam, yeni örnekler, güncel kural sürümü', ['harbour', 'lantern'].every(w => by(w).meanings.length === 3 && by(w).gen === V && /New A1 sentence/.test(by(w).examples[0].t)));
@@ -46,7 +47,7 @@ export default async function () {
   await t.eval(`import('./js/ai.js').then(a => { localStorage.setItem('lk2.aiDayOut', JSON.stringify({ day: a.quotaDay(), models: ['gemini-3.8-flash'] })); return 1; })`);
   await t.eval(`import('./js/quickadd.js').then(q => q.autoAddWords(['kettle'])).then(() => 1)`);
   const kettle = (await t.db('cards', 'en')).find(c => c.word === 'kettle');
-  const last = (await t.eval('window.__prompts')).at(-1) || '';
+  const last = cardsOnly(await t.eval('window.__prompts')).at(-1) || '';
   t.check('Flash’ın günlük hakkı bitince: kart Flash-Lite’tan gelir, sonra yenilenmek üzere işaretlenir',
     !!kettle && kettle.gen === V - 1 && last.startsWith('gemini-3.5-flash-lite |') && (await t.eval(`import('./js/quickadd.js').then(q => q.cardsToRenew().some(c => c.word === 'kettle'))`)), `${kettle?.gen} ${last.slice(0, 30)}`);
   return t.done();

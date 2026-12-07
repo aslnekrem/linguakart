@@ -45,6 +45,13 @@ test('Gemini answers: text, thoughts skipped, cut-off and blocked answers reject
   assert.throws(() => answerText({ promptFeedback: { blockReason: 'SAFETY' } }), e => e.code === 'empty');
   assert.equal(classify(400, { error: { message: 'API key not valid. Please pass a valid API key.' } }).code, 'key');
   assert.equal(classify(429, {}).code, 'quota');
+  // 2.22.3: Gemini's real 429 says "billing details" (free keys too): a limit, not "no credit"
+  const g429 = id => ({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.',
+    details: [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: id }] }] } });
+  assert.equal(classify(429, g429('GenerateRequestsPerMinutePerProjectPerModel-FreeTier'), 'gemini').code, 'quota');
+  assert.equal(classify(429, g429('GenerateRequestsPerDayPerProjectPerModel-FreeTier'), 'gemini').code, 'quota-day');
+  assert.equal(classify(429, { error: { type: 'insufficient_quota', message: 'You exceeded your current quota, please check your plan and billing details.' } }, 'openai').code, 'billing');
+  assert.equal(classify(400, { error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, 'claude').code, 'billing');
   assert.equal(classify(404, {}).code, 'model');
   assert.equal(classify(503, {}).code, 'server');
 });

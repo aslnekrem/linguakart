@@ -157,15 +157,41 @@ function mentionForms(raw, lang) {
   const stems = new Set();
   const stem = w => { const s = lang === 'de' ? w.replace(/(e?n|e)$/, '') : w.replace(/(e|y)$/, ''); if (s.length >= 3) stems.add(s); };
   stem(word);
-  if (lang === 'de') for (const p of DE_PREFIXES) if (word.startsWith(p) && word.length > p.length + 3) stem(word.slice(p.length)); // aufstehen: "stehe … auf"
+  if (lang === 'de') for (const p of DE_PREFIXES) if (word.startsWith(p) && word.length > p.length + 3) {
+    const rest = word.slice(p.length);
+    stem(rest); // aufstehen: "stehe … auf"
+    stem(p + 'ge' + rest); // 2.22.3: "aufgefallen" without its Perfekt in grammar
+  }
   return { forms, stems };
 }
+// 2.22.3: the 2.22.2 check dropped good sentences in a real test: a known form with an ending ("umfuhr" → "umfuhren",
+// "Züge" → "in vollen Zügen") and the zu-infinitive inside a separable verb ("kennenzulernen", "aufzufallen") count too.
+const ENDING = /^(e|n|en|em|er|es|s|st|t|et|est|ern|ens)$/;
+const withoutZu = t => { const out = []; for (let i = t.indexOf('zu', 2); i > 0; i = t.indexOf('zu', i + 1)) out.push(t.slice(0, i) + t.slice(i + 2)); return out; };
 /** True when the text uses a form of the card's word (exported for tests). */
 export function mentionsWord(text, raw, lang) {
   const m = mentionForms(raw, lang);
   if (!m) return true;
-  return tokensOf(text).some(t => m.forms.has(t) || [...m.stems].some(s => t.startsWith(s) || (t.startsWith('ge') && t.slice(2).startsWith(s))));
+  const hit = t => m.forms.has(t) || [...m.forms].some(f => f.length >= 3 && t.startsWith(f) && ENDING.test(t.slice(f.length)))
+    || [...m.stems].some(s => t.startsWith(s) || (t.startsWith('ge') && t.slice(2).startsWith(s)));
+  return tokensOf(text).some(t => hit(t) || (lang === 'de' && withoutZu(t).some(hit)));
 }
+// 2.22.3: a prefixed verb's word family holds its own derivatives, not another prefixed verb's ("auffallen": auffällig,
+// not "der Einfall"; "bekommen": bekömmlich, not "das Einkommen" — seen in a real test of the card prompt)
+const DE_INSEP = ['be', 'ge', 'er', 'ver', 'zer', 'ent', 'emp', 'miss'];
+const foldDe = s => s.replace(/[äöü]/g, m => ({ ä: 'a', ö: 'o', ü: 'u' })[m]);
+function deVerbParts(raw) {
+  const w = lowerDe(typeof raw?.word === 'string' ? raw.word.trim().replace(/^sich\s+/i, '') : '');
+  const verb = /verb/i.test(raw?.pos || '') || ['praesens', 'praeteritum', 'perfekt'].some(k => raw?.grammar?.[k]);
+  if (!verb || !/^[a-zäöüß]+n$/.test(w)) return null;
+  const p = [...DE_PREFIXES, ...DE_INSEP].filter(x => w.startsWith(x) && w.length - x.length >= 4).sort((a, b) => b.length - a.length)[0];
+  const root = p ? foldDe(w.slice(p.length).replace(/e?n$/, '')) : '';
+  return root.length >= 3 ? { prefix: p, root } : null;
+}
+const otherPrefixed = (x, parts) => {
+  const b = foldDe(lowerDe(x).replace(/\s*\(.*\)$/, '').replace(/^(der|die|das)\s+/, '').trim());
+  return [...DE_PREFIXES, ...DE_INSEP].some(q => q !== parts.prefix && b.startsWith(q) && b.slice(q.length).startsWith(parts.root));
+};
 /** Leaves out what does not belong to the card (raw card from the AI): examples without the word (at least 3 stay),
  *  usage and collocations without it, synonyms / antonyms / family that are the word itself, a meaning given twice. */
 export function tidyCard(raw, lang) {
@@ -179,11 +205,38 @@ export function tidyCard(raw, lang) {
   if (typeof raw.usage === 'string' && raw.usage && !mentionsWord(raw.usage, raw, lang)) out.usage = '';
   if (Array.isArray(raw.collocations)) out.collocations = raw.collocations.filter(c => typeof c === 'string' && mentionsWord(c, raw, lang));
   for (const k of ['synonyms', 'antonyms', 'family']) if (Array.isArray(raw[k])) out[k] = raw[k].filter(x => !same(x));
+  const parts = lang === 'de' ? deVerbParts(raw) : null;
+  if (parts && Array.isArray(out.family)) out.family = out.family.filter(x => typeof x !== 'string' || !otherPrefixed(x, parts));
+  // 2.22.3: one noun spelled alike with two articles ("der / die See"): the card keeps the first (most common) one; the
+  // other one's meaning names its article. Before, "der / die" was not an article and the card showed none.
+  if (lang === 'de' && raw.grammar && typeof raw.grammar === 'object' && typeof raw.grammar.article === 'string') {
+    const arts = lowerDe(raw.grammar.article).match(/\b(der|die|das)\b/g) || [];
+    if (arts.length > 1 && /[/,]|\boder\b/.test(raw.grammar.article)) {
+      const g = { ...raw.grammar, article: arts[0] };
+      if (typeof g.plural === 'string' && /\//.test(g.plural)) g.plural = g.plural.split('/')[0].trim();
+      out.grammar = g;
+    }
+  }
   if (Array.isArray(raw.meanings)) {
     const seenTr = new Set();
     out.meanings = raw.meanings.filter(m => { const k = lowerDe(m?.tr).trim(); if (!k) return true; if (seenTr.has(k)) return false; seenTr.add(k); return true; });
   }
   if (lang === 'de' && /^sich\s/i.test(raw.word) && raw.grammar && typeof raw.grammar === 'object') out.grammar = { ...raw.grammar, reflexive: true };
+  return out;
+}
+
+/** 2.22.3: puts the corrected Turkish from the translation check (prompts.reviewPrompt) into raw cards. fixes: [{id:"e0.2"
+ *  (example 2 of card 0) or "m1.0" (meaning 0 of card 1), tr}]. Anything else is ignored; the cards are not changed in place. */
+export function applyTurkishFixes(cards, fixes) {
+  const copy = x => (Array.isArray(x) ? x.map(y => (isObj(y) ? { ...y } : y)) : x);
+  const out = cards.map(c => (isObj(c) ? { ...c, meanings: copy(c.meanings), examples: copy(c.examples) } : c));
+  for (const f of Array.isArray(fixes) ? fixes : []) {
+    const m = /^([me])(\d+)\.(\d+)$/.exec(String(f?.id || '').trim());
+    const tr = typeof f?.tr === 'string' ? f.tr.trim() : '';
+    if (!m || !tr || tr.length > 400) continue;
+    const item = out[+m[2]]?.[m[1] === 'm' ? 'meanings' : 'examples']?.[+m[3]];
+    if (isObj(item)) item.tr = tr;
+  }
   return out;
 }
 

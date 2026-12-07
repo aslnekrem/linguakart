@@ -2,8 +2,8 @@
 // Claude or OpenAI pay-as-you-go). Without a key nothing here sends anything anywhere.
 // The key stays on this device (localStorage, never in backups or PC backups).
 // Plain fetch on purpose: the app has no build step and must work without third-party scripts.
-import { LANGS, extractJson, keepOwnVerb, tidyCard } from './model.js';
-import { cardPrompt, storyPrompt, scenePrompt, storyPlanPrompt, storyPartPrompt, storySize, CARD_RULES_VERSION } from './prompts.js';
+import { LANGS, extractJson, keepOwnVerb, tidyCard, applyTurkishFixes } from './model.js';
+import { cardPrompt, reviewPrompt, storyPrompt, scenePrompt, storyPlanPrompt, storyPartPrompt, storySize, CARD_RULES_VERSION } from './prompts.js';
 import { focus } from './profiles.js';
 import { busy } from './updates.js';
 
@@ -99,9 +99,9 @@ const API = {
     list: key => ['https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } }],
     models: data => pickGemini((data.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name)),
     fallback: ['gemini-flash-latest', 'gemini-flash-lite-latest'],
-    request: (model, prompt, key, json) => [`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    request: (model, prompt, key, json, _effort, think) => [`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], ...(json ? { generationConfig: { responseMimeType: 'application/json' } } : {}) }) }],
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], ...(json || think ? { generationConfig: { ...(json ? { responseMimeType: 'application/json' } : {}), ...(think ? { thinkingConfig: { thinkingLevel: think } } : {}) } } : {}) }) }],
     answer: data => {
       const cand = data?.candidates?.[0];
       if (!cand) throw new AiError(data?.promptFeedback?.blockReason ? 'İstek içerik filtresine takıldı. Kelimeleri değiştirip yeniden dene.' : 'Boş cevap geldi. Yeniden dene.', 'empty');
@@ -144,7 +144,9 @@ const truncated = () => new AiError('Cevap yarım kaldı. Daha az kelimeyle veya
 export function classify(http, body, providerId = 'gemini') {
   const err = body?.error || {}, msg = String(err.message || ''), type = String(err.type || err.status || err.code || '');
   const name = PROVIDERS[providerId]?.short || 'Yapay zekâ';
-  if (http === 402 || /credit balance|billing|insufficient_quota/i.test(msg + ' ' + type))
+  // 2.22.3: not "billing" for Gemini: every Gemini 429 (per minute or per day, free keys too) says "check your plan and
+  // billing details". Since 2.11 that was read as "no credit": wrong message, no waiting and no Flash-Lite fallback.
+  if (http === 402 || /credit balance|insufficient_quota/i.test(msg + ' ' + type) || (providerId !== 'gemini' && /billing/i.test(msg + ' ' + type)))
     return new AiError(`${name} hesabında kullanılabilir kredi yok. Hesabına kredi yükle ya da ücretsiz Gemini anahtarı kullan.`, 'billing');
   if (http === 401 || (http === 400 && /api[ _-]?key/i.test(msg + type))) return new AiError('Anahtar geçersiz. Profil › Yapay zekâ bağlantısı’ndan kontrol et.', 'key');
   if (http === 403) return new AiError('Anahtar bu hizmete izinli değil. Yeni bir anahtar oluşturup dene.', 'key');
@@ -248,8 +250,10 @@ async function generateNow(prompt, { signal, json = true, onWait, prefer = 'best
   for (let mi = 0; mi < order.length; mi++) {
     const model = order[mi];
     for (let attempt = 0; ; attempt++) {
-      // 2.21: 3 / 4 minutes (was 1.5 / 2.5): a long answer that is still being written is not thrown away
-      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), gemini ? 180_000 : 240_000);
+      // 2.21: 3 / 4 minutes (was 1.5 / 2.5): a long answer that is still being written is not thrown away.
+      // 2.22.3: Gemini 6 minutes: in a real test (busy hours) Flash took 110–290 s for 5 cards; at 3 minutes the cards
+      // were thrown away and made again by a weaker model.
+      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), gemini ? 360_000 : 240_000);
       const onAbort = () => ctrl.abort('cancel'); signal?.addEventListener('abort', onAbort);
       try {
         onAsk?.(model);
@@ -315,6 +319,7 @@ async function prepareCardsNow(lang, words, { onProgress, signal, context = null
       const sourceSentence = asked && context && Object.hasOwn(context, asked) ? context[asked] : undefined;
       perChunk[i].push(tidyCard(keepOwnVerb({ ...c, gen, sourceSentence }, lang), lang)); // 2.22.1–2: only the card's own word
     }
+    perChunk[i] = await reviewTurkish(lang, perChunk[i], signal);
   };
   // 2.21: several requests at once — free Gemini 2 (its per-minute limit), paid services 3
   const worker = async () => {
@@ -337,6 +342,28 @@ export const writeStory = (lang, options, { signal } = {}) => generate(storyProm
 // The free Gemini tier answers "busy" (503) or "too many requests per minute" (429) during long stories. These are
 // waited out (15 s, 30 s, 60 s) instead of ending the story.
 const PATIENCE = [15, 30, 60];
+/** 2.22.3: a second look at the Turkish of new cards (free Gemini only; paid keys would pay twice). Flash-Lite, thinking
+ *  first: it has the large daily limit, so Flash's ~20 requests stay for cards. Never in the way: busy, out of quota or an
+ *  answer that cannot be read leaves the cards as they are. Exported for tests. */
+export async function reviewTurkish(lang, cards, signal) {
+  const c = config();
+  if (c?.provider !== 'gemini' || !cards.length) return cards;
+  const out = outToday();
+  const lite = pickGemini([...(c.models || []), ...API.gemini.fallback]).find(m => /lite/.test(m) && !out.includes(m));
+  if (!lite) return cards;
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort('timeout'), 90_000);
+  const onAbort = () => ctrl.abort('cancel'); signal?.addEventListener('abort', onAbort);
+  try {
+    const res = API.gemini.answer(await send('gemini', API.gemini.request(lite, reviewPrompt(lang, cards), c.key, true, null, 'high'), ctrl.signal));
+    recordUsage('gemini', res.in, res.out, lite);
+    return applyTurkishFixes(cards, extractJson(res.text)?.fixes);
+  } catch (e) {
+    if (e.code === 'cancel') throw e;
+    if (e.code === 'quota-day') markOut(lite);
+    return cards;
+  } finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); }
+}
+
 const pause = (ms, signal) => new Promise((resolve, reject) => {
   if (signal?.aborted) { reject(new AiError('İptal edildi.', 'cancel')); return; }
   const t = setTimeout(resolve, ms);

@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.22.2** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.22.3** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -179,7 +179,25 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   iki kez başaramazsa kart olduğu gibi kalır. Profil › Yapay zekâ bağlantısı'nda "… kart kaldı" yazar.
   Flash'ın günlük hakkı bitip Flash-Lite'ın hazırladığı yeni kartlar da bir alt sürümle işaretlenir; onlar da böyle yenilenir.
   `CARD_RULES_VERSION`'ı yalnız kart içeriği gerçekten değişince artır (her artış tüm kartları yeniden hazırlatır).
-- **Gerçek Gemini ile kalite ölçülmedi** (anahtar yok). İlk fırsatta kullanıcının anahtarıyla karşılaştır (§13).
+- **2.22.3 (`CARD_RULES_VERSION` = 8) — ilk gerçek ölçüm (07.12.2026, kullanıcının ayrı ücretsiz anahtarıyla, gemini-3.8-flash,
+  uygulamanın kendi talimatı):** 30 kelime (25 Almanca, 5 İngilizce). İngilizce kartlar iyiydi. Bulunanlar: (1) 2.22.2'nin
+  `tidyCard`'ı doğru örnekleri siliyordu ("aufzufallen", "kennenzulernen", "umfuhren", "in vollen Zügen") → `mentionsWord` artık
+  zu-mastarı ve bilinen biçim + ek tanır. (2) Türkçe çeviri hataları (≈ her 15–20 cümlede bir: "eigentlich" → "aslen", "doch noch
+  gefunden" → "unutmuşum, yine de buldum", "erinnert mich an" → "andırıyor", "heute noch" → "henüz") → **her parçadan sonra ikinci
+  bir istek çevirileri denetler** (`ai.reviewTurkish`, `prompts.reviewPrompt`, `model.applyTurkishFixes`): yalnız ücretsiz Gemini,
+  **Flash-Lite, `thinkingLevel: "high"`** (Flash'ın 20/gün hakkından yemez), 90 sn sınır; hata, kota, meşgul → kartlar olduğu gibi
+  kalır. Testte 7 hatanın 5'ini buldu, doğru çeviriyi bozmadı; düşünmeden (Flash-Lite yalın) yalnız 1'ini buluyordu. (3) Önekli
+  fiilin ailesine başka önekli fiilin kelimesi ("auffallen" → "der Einfall", "bekommen" → "das Einkommen") → talimat + `tidyCard`
+  (önekli fiilde başka önek + aynı kök olan aile girdisi atılır; öneksiz fiil önekli akrabalarını tutar: brühen → aufbrühen).
+  (4) Aynı yazılan iki artikelli isim ("der / die See") artikelsiz kalıyordu → talimat: tek artikel, öbür anlamın artikeli parantezle;
+  `tidyCard` ilk artikeli ve ilk çoğulu alır. (5) Talimat: çeviri cümlede olmayan bilgi eklemez, bir şey atlamaz.
+  **Hız:** yoğun saatte Flash 5 kart için 108–290 sn (≈1,9 bin giriş, ≈3,4 bin çıkış + ≈3–4 bin düşünme belirteci), sık sık 503
+  "high demand". Gemini süre sınırı 3 → **6 dk** (3 dk'da kartlar atılıp Flash-Lite ile yeniden yapılıyordu: kötü kartların bir nedeni).
+  Ölçülmeyen: Schloss, Gericht, Strauß, anhaben, gebrühtem ve 10 İngilizce kelime (Flash meşgul / dakika sınırı).
+  **2.11'den beri süren hata:** Gemini'nin her 429 cevabı (dakikalık ve günlük sınır, ücretsiz anahtarda da) "check your plan and
+  billing details" der; `classify` bunu "kredi yok" (`billing`) sayıyordu → yanlış mesaj ("Gemini hesabında kullanılabilir kredi
+  yok…"), bekleme ve Flash-Lite'a geçiş yok, kart hazırlama yarıda kalıyordu. Artık Gemini'de "billing" kelimesi kredi sayılmaz
+  (Claude "credit balance", OpenAI "insufficient_quota" yine `billing`). Testlerdeki sahte 429 cevapları gerçek metne çevrildi.
 
 ### 7.2 Kelime ekleme
 - Kelimeleri yaz → "Ekle". Bağlıysa kartlar hazırlanır ve doğrudan eklenir ("Eklemeden önce göster" açıksa önizleme).
@@ -297,7 +315,9 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 4. Gizli bilgi taraması (`../AGENTS.md`, iki komut) — ikisinin de çıktısı boş olmalı. Kişisel kelimeler depo dışındaki
    `../GIZLI_TARAMA.txt` dosyasında (2.19); içeriğini hiçbir yere yazma.
 5. Commit (kimlik depoda ayarlı, GitHub noreply). Claude mesaj sonuna `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` ekler.
-6. `git push` → `gh run watch` → canlı `version.json` ve `sw.js` yeni sürümü göstermeli.
+6. `git push` → `gh run watch` → canlı `version.json` ve `sw.js` yeni sürümü göstermeli. "pages build and deployment" işi
+   sırada takılırsa veya "startup_failure" verirse (07.12.2026'da 45 dk bekledi): `gh api -X POST repos/aslnekrem/linguakart/pages/builds`
+   yeni bir yayın başlatır (aynı kod, commit gerekmez).
 7. `docs/GUNLUK.md` kaydı.
 
 ---
@@ -308,6 +328,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
   (A2 Çok uzun ≈ 87 sayfa / ~2 dk). "Tek Türkçe karşılık" istemek uydurma kelimeleri bitirdi (16/16, Flash-Lite).
 - Kullanıcının bulduğu Flash-Lite sorunları: kartlarda hep tek anlam, örnekler tek anlamda; hikâyede "überging" yanlış yerde. 2.16–2.17 bunun için.
 - Claude Haiku 5.5 fiyatı: 0,10 $ / 0,50 $ (milyon giriş / çıkış belirteci). Uygulamadaki kullanım sayacı bunu kullanır.
+- Gemini Flash (3.8) yoğun saatte 5 kart: 108–290 sn; Flash-Lite (3.5) çeviri denetimi, düşünerek: 10–35 sn (§7.1, 2.22.3).
 - Pollinations anahtarsız: "sana" modeli, köşede logo, ~30 sn/resim. GitHub Pages ~10 dk tarayıcı önbelleği → sw `{cache:'reload'}`.
 
 ---
@@ -321,6 +342,8 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 - `go()` iPhone'da aynı ekrana gidişi yok sayar; testlerde `t.go()` `location.hash` kullanır (sorun değil).
 - Yeni bir uzun süren iş eklersen `busy()` içine al (yoksa güncelleme ortasında sayfa yenilenebilir).
 - `.md` dosyaları, `tests/`, `tools/`, `docs/` sw listesine girmez.
+- Sahte yapay zekâ cevaplarını gerçek cevabın metniyle yaz: Gemini 429 "billing details" der; sade bir "quota" metni bu hatayı 2.11'den
+  2.22.3'e kadar gizledi.
 
 ---
 
@@ -337,6 +360,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.22.3 | Gerçek Gemini ölçümü: çeviriler Flash-Lite ile ikinci kez denetlenir, tek artikel, aile kontrolü, yanlış silinen örnekler düzeldi, Gemini süre sınırı 6 dk, kart kuralları 8 |
 | 2.22.2 | Kartlar kaydedilmeden önce denetlenir (`tidyCard`), kart kuralları 7: uydurma anlam yok, doğal biçimler, öz-denetim |
 | 2.22.1 | Önekli fiil ayrı kelime (talimat + kaydetmeden önce denetim), kart kuralları 6 |
 | 2.22 | Okuyucuda toplu kart + kitabın listesi + çekimli biçim tanıma ("gebrühtem"), bağlantılar sekme değiştirmez (geri hep geldiğin yere), örnekler A1'den, ‹/⋯ kartın içinde, bekleyen bandı Ekle'de, "null" düzeltmesi, yeni simge (C · L kartı) |
@@ -350,9 +374,11 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 
 ## 13. Açık işler
 
-1. **Kart kalitesini gerçek Gemini ile ölç** (kullanıcının anahtarı gerekir; anahtar sohbete yazdırılmaz — ör. kullanıcı depo dışında
-   `Desktop/LinguaKart/gemini_anahtar.txt` dosyasına kaydeder, betik okur, ekrana yazmaz). Aynı kelimelerde eski/yeni karşılaştır
-   (überging, übergehen, aufheben, Bank, ausmachen; EN: fair, settle). Sonuca göre talimatı ince ayarla.
+1. **Kart kalitesi gerçek Gemini ile ilk kez ölçüldü (2.22.3, §7.1).** Kullanıcı denemeler için ayrı bir ücretsiz anahtar oluşturdu:
+   depo dışında `Desktop/LinguaKart/GEMINI_ANAHTAR.txt` (içeriği hiçbir yere yazılmaz, betik okur, ekrana basmaz; kullanıcının
+   ücretsiz günlük hakkını harcar, çok istek atmadan önce sor). Sırada: 2.22.3 talimatıyla aynı kelimeleri yeniden üret ve karşılaştır,
+   ölçülmeyen kelimeler (Schloss, Gericht, Strauß, anhaben, gebrühtem; EN: fine, mean, figure out, bank, tear, put up with, lead,
+   address, went, spring). Çeviri denetiminin kaçırdıkları: "erinnert mich an" → "andırıyor", "auf jeden Fall" bir cümlede "her durumda".
 2. Kullanıcıdan iPhone geri bildirimi (2.14–2.17).
 3. Flash'ın günlük 20 isteği çok kelime ekleyenlere yetmeyebilir. Çözüm (2.17): Flash-Lite'ın hazırladığı kart bir alt sürümle
    işaretlenir (`gen` = `CARD_RULES_VERSION - 1`) ve sonraki günlerde arka planda Flash ile yenilenir. Gerçek kullanımda gözle.
@@ -362,7 +388,8 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
    kalitesi ölçülmedi; kullanıcının geri bildirimini bekle.
 7. 2.20'nin uzun liste akışı (500 kelime, günlük sınır, ertesi gün listeye) yalnız sahte cevaplarla denendi; gerçek Gemini ile
    uzun bir listenin süresi ve günlük sınırla davranışı ölçülmedi. Dönüşlü fiil kuralının gerçek kalitesi de ölçülmedi.
-9. **Yavaşlığın gerçek nedeni ölçülmedi** (kullanıcının telefonunda hangi sağlayıcı/model, kaç saniye). 2.21 ilerleme satırı model ve
+9. **Yavaşlık kısmen ölçüldü (2.22.3):** yoğun saatte Flash 5 kart için 2–5 dk ve sık 503. Kullanıcının telefonunda ölçülmedi.
+   Eski not: **yavaşlığın gerçek nedeni ölçülmedi** (kullanıcının telefonunda hangi sağlayıcı/model, kaç saniye). 2.21 ilerleme satırı model ve
    saniyeyi gösteriyor; kullanıcıdan o satırı iste. Gerçek ölçüm için anahtar sohbete yazılmaz: kullanıcı depo dışındaki bir
    dosyaya koyar, betik okur, ekrana yazmaz; Claude ile ölçüm kullanıcının kredisini harcar (sent düzeyinde) — önce onay al.
 8. Kişisel tarama kelimeleri eski kayıtlardan da çıkarıldı (06.12.2026, kullanıcının onayıyla, geçmiş yeniden yazıldı; GUNLUK). GitHub

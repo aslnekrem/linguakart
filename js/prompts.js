@@ -12,6 +12,7 @@ const CARD_RULES = {
     usage: 'ör. "charge sb for sth", "look forward to + -ing"',
     forms: 'fiilde -s, geçmiş zaman, -ing ve sıfat gibi kullanılan ortaç (ör. "a charged battery"); isimde tekil ve çoğul; sıfatta karşılaştırma',
     family: '"charger (noun)"',
+    familyRule: 'Phrasal verb için başka bir phrasal verb yazma. ',
     keep: '',
     extra: '',
   },
@@ -23,9 +24,10 @@ const CARD_RULES = {
     inflected: '"überging" → "übergehen", "gab auf" → "aufgeben", "Häuser" → "Haus", "verspätet sich" → "sich verspäten"',
     forms: 'fiilde çekimli şimdiki zaman, Perfekt veya Präteritum, modal fiille mastar ve sıfat gibi kullanılan ortaç (ör. "der abgebrochene Test"); isimde tekil, çoğul ve farklı hâller; sıfatta karşılaştırma',
     family: '"der Abbruch (Nomen)"',
+    familyRule: 'Önekli fiilde yalnız AYNI önekli türevler (auffallen → auffällig; başka önekli fiilden gelen "der Einfall" değil). ',
     keep: ' Tek istisna: fiil dönüşlüyse başına "sich" ekle (ör. "verspäten" → "sich verspäten").',
     meanings: 'Önekli fiil AYRI bir kelimedir: brühen ≠ aufbrühen, stehen ≠ aufstehen, kaufen ≠ einkaufen. Kart hangi fiilse anlamlar, usage, collocations ve örnek cümlelerin HEPSİ yalnız o fiil olsun; cümle sonunda ayrılan önekli cümle (ör. "Ich brühe Tee auf.") başka fiildir, kullanma. Önekli akrabalar yalnız family\'de anılabilir. Yalnız AYNI yazılan fiilin ayrılabilen ve ayrılamayan okunuşları (übergehen: "geht über" = geçmek, dönüşmek; "übergeht" = atlamak, görmezden gelmek) aynı kartta ayrı anlam olur. Edatla değişen anlamları da ayrı yaz (ör. sich freuen auf / über). Deyim ve kalıplarda Türkçede başka karşılık gerektiren her kullanım ayrı anlamdır (ör. auf jeden Fall: "kesinlikle, mutlaka" ve "her durumda, ne olursa olsun").',
-    extra: '- İsimlerde "word" ARTİKELSİZ yazılır; artikel grammar.article içinde. "der See" ve "die See" farklı kartlardır.\n'
+    extra: '- İsimlerde "word" ARTİKELSİZ yazılır; artikel grammar.article içinde, TEK artikel (der, die veya das). Aynı yazılıp artikeli farklı isimlerde (der See / die See, die Leiter / der Leiter) kart en yaygın olanın artikeliyle ve çoğuluyla yazılır; öbürünün anlamı ayrı anlam olur ve açıklamasında artikeli parantezle belirtilir (ör. "das Meer (die See)").\n'
       + '- Dönüşlü fiiller: fiil hep ya da çoğunlukla dönüşlü kullanılıyorsa (sich verspäten, sich beeilen, sich erinnern an) "sich" word alanına da yazılır: "verspäten" istense de kart "sich verspäten" olur ve grammar.reflexive = true. Fiil hem dönüşlü hem dönüşsüz yaygınsa (ändern / sich ändern) word dönüşsüz kalır; dönüşlü anlam ayrı bir anlam olur, açıklaması "sich ändern: …" diye başlar ve en az bir örnekte geçer.\n'
       + '- Umlaut ve ß karakterlerini aynen koru.\n',
   },
@@ -40,8 +42,10 @@ const CARD_RULES = {
  *      natural Turkish translations, short explanations.
  *  6 = 2.22.1: a prefixed verb is another word (the user's "brühen" card mixed in "aufbrühen"); see also model.keepOwnVerb.
  *  7 = 2.22.2: no meanings invented to reach a count, forms only where natural, usage/collocations contain the word,
- *      a self-check before answering; see also model.tidyCard. */
-export const CARD_RULES_VERSION = 7;
+ *      a self-check before answering; see also model.tidyCard.
+ *  8 = 2.22.3: a real test with the user's free key: Turkish translations checked by a second request (ai.reviewTurkish),
+ *      one article per noun, word family without other prefixed verbs, translations add or drop nothing. */
+export const CARD_RULES_VERSION = 8;
 
 const FOCUS_NOTE = {
   work: ' Bu kişi kelimeleri iş için öğreniyor: kelime iş hayatına doğal uyuyorsa en az 3 cümle iş hayatından olsun (toplantı, e-posta, proje, müşteri, iş arkadaşıyla konuşma); uymuyorsa zorlama, günlük hayattan yaz.',
@@ -72,15 +76,38 @@ ${wordRule}
 - level: A1–C2 arası kelime seviyesi. frequency: günlük dilde kullanım sıklığı, 1 (nadir) – 5 (çok sık).
 - meanings: kelimenin gerçekten farklı, yaygın anlamlarının HEPSİ (en fazla 5), en yaygından başlayarak. Çok anlamlı kelimelerde bu genellikle 3 veya daha fazladır; bilinen yaygın anlamları atlama, ama sayı doldurmak için anlam uydurma: kelimenin 2 anlamı varsa 2 yaz. ${R.meanings} Her anlamda çok kısa (2–8 kelime) ${L.name} açıklama ("${lang}"), doğal Türkçe karşılık ("tr") ve 1–5 "frequency". Her anlamın "tr" alanında o anlamın en yaygın 1 ya da 2 Türkçe karşılığı olsun, virgülle (ör. "yarıda kesmek, sonlandırmak"). İkinci karşılığı yalnız gerçekten yaygınsa ve aynı anlamı veriyorsa ekle; sözlükte olmayan, uydurma ya da yanlış yazılmış karşılık yazma (farklı anlamlar zaten ayrı satırda).
 - Kelimenin yanında bir cümle verilmişse: kelimenin O cümledeki anlamı kartta mutlaka bulunsun (ilk anlam olarak) ve ilk örnek mümkünse verilen cümlenin kendisi ve doğal Türkçe çevirisi olsun. Bu örneğe gerçek seviyesini yaz; diğer örneklerde kolaydan zora ilerle. Cümledeki kullanım yanlışsa ona uyan bir anlam uydurma; doğru anlamları ver.
-- examples: TAM 5 cümle, sırayla A1, A2, A2+, B1, B2. Cümleler doğal olsun: anadili ${L.name} olan biri bu durumda gerçekten böyle söyler; kelimeyi uymadığı bir bağlama zorla koyma. Her birinde "${lang}" cümle ve Türkçe çevirisi "tr": kelimesi kelimesine değil, bir Türkün söyleyeceği doğal Türkçe, ama anlamı tam veren. Cümleler anlamlara dağılsın: her anlam en az bir cümlede geçsin. Her cümlenin Türkçesi, kelimenin o cümledeki anlamını doğru yansıtsın. Kelimeyi, cümle doğal kaldığı sürece farklı biçimlerde kullan: ${R.forms}. Doğal olmayacaksa zorlama.${FOCUS_NOTE[focus] || ''}
+- examples: TAM 5 cümle, sırayla A1, A2, A2+, B1, B2. Cümleler doğal olsun: anadili ${L.name} olan biri bu durumda gerçekten böyle söyler; kelimeyi uymadığı bir bağlama zorla koyma. Her birinde "${lang}" cümle ve Türkçe çevirisi "tr": kelimesi kelimesine değil, bir Türkün söyleyeceği doğal Türkçe, ama anlamı tam veren: cümlede olmayan bir bilgi ekleme, cümledeki bir bilgiyi atlama. Cümleler anlamlara dağılsın: her anlam en az bir cümlede geçsin. Her cümlenin Türkçesi, kelimenin o cümledeki anlamını doğru yansıtsın. Kelimeyi, cümle doğal kaldığı sürece farklı biçimlerde kullan: ${R.forms}. Doğal olmayacaksa zorlama.${FOCUS_NOTE[focus] || ''}
 - usage: YALNIZ bu kelimenin kısa kullanım kalıbı, ${L.name}; kelimenin kendisini içersin (${R.usage}).
 - collocations: bu kelimeyi içeren 2–4 sık kullanılan, doğal kalıp veya öbek (${L.name}).
 - synonyms: en fazla 3 gerçekten yakın anlamlı ${L.name} kelime; antonyms: en fazla 3 zıt anlamlı ${L.name} kelime. Uygun olan yoksa boş liste [] yaz, uydurma.
-- family: aynı kökten 2–3 yaygın ${L.name} kelime, türüyle (ör. ${R.family}); yoksa [].
+- family: aynı kökten 2–3 yaygın ${L.name} kelime, türüyle (ör. ${R.family}). ${R.familyRule}Deyim ve kalıplarda, emin değilsen veya yoksa [].
 - note: Türkçe tek cümlelik ipucu: sık karıştırılan bir kelimeyle farkı veya önemli bir kullanım uyarısı. Önemli bir şey yoksa "" yaz.
 - grammar (yalnız emin olduğun biçimler): ${R.grammar}
 ${R.extra}- Alan adlarını değiştirme, Türkçeye çevirme. Tüm kelimeler tek "cards" listesinde olsun.
 - Göndermeden önce her kartı kontrol et ve yanlışı düzelt: her örnek cümlede kartın kelimesi geçiyor mu (başka bir kelime değil, ör. önekli başka bir fiil değil); usage ve collocations bu kelimeyi mi anlatıyor; her Türkçe çeviri cümleyi ve kelimenin o cümledeki anlamını doğru veriyor mu; Türkçe karşılıklar gerçek ve doğru yazılmış mı; eş ve zıt anlamlılar gerçekten öyle mi; çekimler (grammar) doğru mu.`;
+}
+
+/** 2.22.3: a second look at the Turkish of new cards (free Gemini: Flash-Lite, thinking first). In a test with real
+ *  cards it found most wrong translations ("aslen" for "eigentlich", an added "unutmuşum") and changed no right one.
+ *  cards: raw cards (meanings / examples with [lang] and tr). Answer: {"fixes":[{"id":"e0.2","tr":"…"}]}. */
+export function reviewPrompt(lang, cards) {
+  const lines = [];
+  cards.forEach((c, i) => {
+    lines.push(`Kart ${i}: ${c.word}`);
+    (c.meanings || []).forEach((m, k) => lines.push(`  m${i}.${k}: ${m?.[lang] ?? ''} → "${m?.tr ?? ''}"`));
+    (c.examples || []).forEach((e, k) => lines.push(`  e${i}.${k}: ${e?.[lang] ?? ''} → "${e?.tr ?? ''}"`));
+  });
+  return `Bir ${LANGS[lang].name} öğrenme uygulamasının kartlarındaki Türkçe çevirileri denetle. Türkçeyi anadili gibi bilen titiz bir çevirmensin.
+
+${lines.join('\n')}
+
+m satırları: kelimenin bir anlamının açıklaması ve Türkçe karşılığı. e satırları: örnek cümle ve Türkçe çevirisi.
+Her Türkçe metni kontrol et ve YALNIZ gerçekten yanlış olanları düzelt:
+- anlamı yanlış veriyor, cümlede olmayan bir bilgi eklemiş ya da önemli bir bilgiyi atlamış;
+- Türkçede yanlış anlama gelen bir kelime kullanmış (ör. "aslında" yerine "aslen") ya da Türkçesi bozuk;
+- kartın kelimesini o cümlede yanlış anlamla çevirmiş.
+Doğru olan çeviriye dokunma; yalnız üslup tercihi için değiştirme. Düzeltmen de doğal, kısa Türkçe olsun.
+Yanıtın yalnız şu JSON olsun: {"fixes":[{"id":"e0.2","tr":"düzeltilmiş Türkçe","why":"kısa neden"}]} Hata yoksa {"fixes":[]}.`;
 }
 
 /** Topic ideas per genre ("Konu" suggestions). Without a topic the AI picks one that fits the genre. */

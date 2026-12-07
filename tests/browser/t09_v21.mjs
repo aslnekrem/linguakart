@@ -7,14 +7,18 @@ const mockAi = mode => `(()=>{ window.__ai = []; const real = window.__realFetch
   window.fetch = async (url, opts) => {
     const u = String(url);
     if (!u.includes('generativelanguage.googleapis.com')) return real(url, opts);
-    window.__ai.push(u.replace(/^.*models\\//, ''));
+    const check = /Türkçe çevirileri denetle/.test(String(opts?.body || '')); // 2.22.3: the translation check
+    window.__ai.push(u.replace(/^.*models\\//, '') + (check ? ' [check ' + (JSON.parse(opts.body).generationConfig?.thinkingConfig?.thinkingLevel || '') + ']' : ''));
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
-    if ('${mode}' === 'quota') return json({ error: { code: 429, message: 'quota' } }, 429);
-    if ('${mode}' === 'quota-day') return json({ error: { code: 429, message: 'Quota exceeded', details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, 429);
+    // 2.22.3: Gemini's real wording (it says "billing details" also to free keys)
+    const msg429 = 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.';
+    if ('${mode}' === 'quota') return json({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: msg429, details: [{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier' }] }] } }, 429);
+    if ('${mode}' === 'quota-day') return json({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: msg429, details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, 429);
     if (u.includes('gemini-3.8-flash')) return json({ error: { code: 404, message: 'not found' } }, 404);
     const prompt = JSON.parse(opts.body).contents[0].parts[0].text; (window.__prompts ||= []).push(prompt);
     let out;
-    if (/hikâye yaz/.test(prompt)) {
+    if (check) out = { fixes: [{ id: 'e0.0', tr: 'Düzeltilmiş çeviri.', why: 'deneme' }] };
+    else if (/hikâye yaz/.test(prompt)) {
       const words = (/HEPSİNİ[^\\n]*\\n([^\\n]+)/.exec(prompt) || [, ''])[1].split(', ').filter(Boolean);
       out = { schema: 'linguakart.story.v1', language: 'en', title: 'The Mock Story', level: 'A2', description: 'Deneme',
         glossary: { harbour: ['liman', 'noun'] }, chapters: [1, 2, 3].map(i => ({ chapter: 'Part ' + i, blocks: ['We walked to the harbour. ' + words.join(' and ') + '.', 'It was a quiet day number ' + i + '.'] })) };
@@ -63,9 +67,12 @@ export default async function () {
   await t.click('#add-auto');
   const res = await t.waitFor(`document.querySelector('#add-result') ? document.querySelector('.sheet h2, .sheet-title')?.textContent || 'ok' : null`, 8000);
   t.check('kartlar doğrudan eklendi (özet gösterildi)', !!res && (await t.db('cards', 'en')).length === 10, String(res));
-  const calls = await t.eval('window.__ai');
+  const all = await t.eval('window.__ai'), calls = all.filter(c => !/\[check/.test(c));
   // 2.21: 5 words a request, two requests at once; both may meet the missing model first
   t.check('5’erli parçalar (aynı anda) + model yedeği', calls.filter(c => c.startsWith('gemini-3.5-flash-lite')).length === 2 && calls.length <= 4 && calls[0].startsWith('gemini-3.8-flash') && calls.slice(-1)[0].startsWith('gemini-3.5-flash-lite'), JSON.stringify(calls));
+  // 2.22.3: each batch's Turkish is checked once more by Flash-Lite (thinking first); its fixes are saved
+  const checks = all.filter(c => /\[check/.test(c)), fixedTr = (await t.db('cards', 'en')).filter(c => c.examples?.some(e => e.tr === 'Düzeltilmiş çeviri.')).length;
+  t.check('çeviri denetimi: her parça bir kez, Flash-Lite, önce düşünerek; düzeltme kaydedildi', checks.length === 2 && checks.every(c => /^gemini-3\.5-flash-lite.*\[check high\]$/.test(c)) && fixedTr === 2, `${JSON.stringify(checks)} ${fixedTr}`);
   t.check('çalışan model öne alındı', (await t.eval(`JSON.parse(localStorage.getItem('lk2.ai')).models[0]`)) === 'gemini-3.5-flash-lite');
   t.check('kutu boşaldı, son eklenenler görünüyor', (await t.eval(`document.querySelector('#add-words').value`)) === '' && /Son eklenenler/.test(await t.text('#add-recent') || ''));
   await t.shot('ekle_bagli');

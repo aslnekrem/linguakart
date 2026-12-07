@@ -23,6 +23,7 @@ export default async function () {
     try {
       window.fetch = (url, opts) => {
         if (!String(url).includes('generateContent')) return real(url, opts);
+        if (/Türkçe çevirileri denetle/.test(String(opts.body || ''))) return Promise.resolve(Response.json({candidates:[{content:{parts:[{text:'{"fixes":[]}'}]},finishReason:'STOP'}]})); // 2.22.3
         window.__bankPrompt = JSON.parse(opts.body).contents[0].parts[0].text;
         return Promise.resolve(Response.json({candidates:[{content:{parts:[{text:${JSON.stringify(bank)} }]},finishReason:'STOP'}]}));
       };
@@ -51,7 +52,7 @@ export default async function () {
   await t.eval("localStorage.setItem('lk2.ai', JSON.stringify({ provider: 'gemini', key: 'AQ.TESTKEYexample', models: ['gemini-flash-latest'] }))");
   await t.go('#/ekle');
   const answers = [enPack(['park']), enPack(['path'])];
-  await t.eval(`(() => { const send = window.fetch, packs = ${JSON.stringify(answers)}; window.fetch = (url, opts) => String(url).includes('generateContent') ? Promise.resolve(Response.json({candidates:[{content:{parts:[{text:packs.shift()}]},finishReason:'STOP'}]})) : send(url, opts); })()`);
+  await t.eval(`(() => { const send = window.fetch, packs = ${JSON.stringify(answers)}; window.fetch = (url, opts) => String(url).includes('generateContent') ? Promise.resolve(Response.json({candidates:[{content:{parts:[{text: /Türkçe çevirileri denetle/.test(String(opts.body || '')) ? '{"fixes":[]}' : packs.shift()}]},finishReason:'STOP'}]})) : send(url, opts); })()`);
   await t.type('#add-words', 'park\npath'); await t.click('#add-auto');
   await t.waitFor("document.querySelector('#add-result-retry')");
   t.check('kısmi yanıtta yalnız eksik kelime kutuda', await t.eval("document.querySelector('#add-words').value === 'path'"));

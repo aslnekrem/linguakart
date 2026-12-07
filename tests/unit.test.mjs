@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseWordInput } from '../js/input.js';
-import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal, keepOwnVerb, usesOtherVerb, tidyCard, mentionsWord } from '../js/model.js';
+import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal, keepOwnVerb, usesOtherVerb, tidyCard, mentionsWord, applyTurkishFixes } from '../js/model.js';
 import { nextInterval, applyAnswer } from '../js/srs.js';
-import { cardPrompt, storyPrompt } from '../js/prompts.js';
+import { cardPrompt, storyPrompt, reviewPrompt } from '../js/prompts.js';
 import { enUnitToPosition } from '../js/migrate.js';
 import { quotaDay } from '../js/ai.js';
 
@@ -156,6 +156,34 @@ test('2.22.2: every card is checked before it is saved', () => {
   assert.equal(mentionsWord('He charged my phone.', { word: 'charge' }, 'en'), true);
   assert.equal(mentionsWord('She is going home.', { word: 'go' }, 'en'), true); assert.equal(mentionsWord('We are running late.', { word: 'run' }, 'en'), true);
   assert.equal(tidyCard({ word: 'sich verspäten', grammar: {} }, 'de').grammar.reflexive, true);
+});
+
+test('2.22.3: what a real test of the card prompt showed', () => {
+  // good sentences the 2.22.2 check dropped
+  assert.equal(mentionsWord('Schön, dich kennenzulernen!', { word: 'kennenlernen', pos: 'Verb' }, 'de'), true, 'zu-infinitive inside');
+  assert.equal(mentionsWord('Er versuchte, nicht aufzufallen.', { word: 'auffallen', pos: 'Verb' }, 'de'), true);
+  assert.equal(mentionsWord('Viele Autos umfuhren die Stadt.', { word: 'umfahren', pos: 'Verb', grammar: { praeteritum: 'umfuhr / fuhr um' } }, 'de'), true, 'a known form with an ending');
+  assert.equal(mentionsWord('Er genießt es in vollen Zügen.', { word: 'Zug', grammar: { article: 'der', plural: 'die Züge' } }, 'de'), true);
+  assert.equal(mentionsWord('Er hat ein Konto bei einer Direktbank.', { word: 'Bank', grammar: { article: 'die' } }, 'de'), false, 'still: another word');
+  // word family: not another prefixed verb's
+  const fam = (word, family) => tidyCard({ word, pos: 'Verb', family }, 'de').family;
+  assert.deepEqual(fam('auffallen', ['auffällig (Adjektiv)', 'der Einfall (Nomen)', 'unauffällig (Adjektiv)']), ['auffällig (Adjektiv)', 'unauffällig (Adjektiv)']);
+  assert.deepEqual(fam('bekommen', ['bekömmlich (Adjektiv)', 'das Einkommen (Nomen)']), ['bekömmlich (Adjektiv)']);
+  assert.deepEqual(fam('brühen', ['die Brühe (Nomen)', 'aufbrühen (Verb)']), ['die Brühe (Nomen)', 'aufbrühen (Verb)'], 'a verb without prefix keeps its prefixed relatives');
+  assert.deepEqual(fam('sich verspäten', ['die Verspätung (Nomen)', 'spät (Adjektiv)']), ['die Verspätung (Nomen)', 'spät (Adjektiv)']);
+  // one noun, two articles: the first one is the card's
+  const see = tidyCard({ word: 'See', pos: 'Nomen', grammar: { article: 'der / die', plural: 'die Seen' } }, 'de');
+  assert.equal(see.grammar.article, 'der'); assert.equal(fromExternal(see, 'de').draft.grammar.article, 'der', 'shown with its article');
+  assert.deepEqual(tidyCard({ word: 'Leiter', grammar: { article: 'die / der', plural: 'die Leitern / die Leiter' } }, 'de').grammar, { article: 'die', plural: 'die Leitern' });
+  assert.equal(tidyCard({ word: 'Mutter', grammar: { article: 'die', plural: 'die Mütter / die Muttern' } }, 'de').grammar.plural, 'die Mütter / die Muttern', 'one article: untouched');
+  // the translation check
+  const cards = [{ word: 'eigentlich', meanings: [{ de: 'in Wirklichkeit', tr: 'aslında' }], examples: [{ de: 'Was machst du eigentlich?', tr: 'Aslen ne yapıyorsun?' }] }];
+  const p = reviewPrompt('de', cards);
+  assert.match(p, /e0\.0: Was machst du eigentlich\? → "Aslen ne yapıyorsun\?"/); assert.match(p, /m0\.0: in Wirklichkeit → "aslında"/);
+  const fixed = applyTurkishFixes(cards, [{ id: 'e0.0', tr: 'Aslında ne yapıyorsun?' }, { id: 'e5.0', tr: 'x' }, { id: 'zz', tr: 'y' }, { id: 'm0.0', tr: '' }]);
+  assert.equal(fixed[0].examples[0].tr, 'Aslında ne yapıyorsun?'); assert.equal(fixed[0].meanings[0].tr, 'aslında', 'an empty fix changes nothing');
+  assert.equal(cards[0].examples[0].tr, 'Aslen ne yapıyorsun?', 'the cards given are not changed');
+  assert.match(cardPrompt('de', ['x']), /cümlede olmayan bir bilgi ekleme/); assert.match(cardPrompt('de', ['x']), /TEK artikel/); assert.match(cardPrompt('de', ['x']), /Einfall/);
 });
 
 test('2.19: paper-card sections are read, cleaned and exported', () => {

@@ -12,6 +12,7 @@ const mock = `(() => {
   window.fetch = async (url, opts = {}) => {
     const u = String(url); if (!u.includes('generateContent')) return real(url, opts);
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
+    if (/Türkçe çevirileri denetle/.test(String(opts.body || ''))) return json({ candidates: [{ content: { parts: [{ text: '{"fixes":[]}' }] }, finishReason: 'STOP' }] }); // 2.22.3: translation check
     window.__calls++;
     if (window.__calls > window.__quotaAfter) return json({ error: { code: 429, message: 'Quota exceeded', details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }, 429);
     const prompt = JSON.parse(opts.body).contents[0].parts[0].text;

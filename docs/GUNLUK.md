@@ -12,6 +12,20 @@ Biçim:
 
 ---
 
+## 2026-12-07 · Claude · 2.22.3
+- **Kullanıcı:** "kelime kartı hataları canımı sıkıyor". Kullanıcı denemeler için ayrı ücretsiz Gemini anahtarı oluşturdu (depo dışı
+  `GEMINI_ANAHTAR.txt`); uygulamanın kendi talimatıyla 30 gerçek kart üretildi ve tek tek okundu (DEVIR_TESLIM §7.1 "2.22.3").
+- **Düzeltilen:** 2.22.2'nin denetimi doğru örnekleri siliyordu (benim hatam: zu-mastarı, ekli biçimler) → `mentionsWord`.
+  Türkçe çeviri hataları → her parçadan sonra Flash-Lite (düşünerek) çevirileri denetler (`ai.reviewTurkish`). Önekli fiil ailesine
+  başka fiilin kelimesi → talimat + `tidyCard`. İki artikelli isim → tek artikel. Gemini süre sınırı 6 dk. Kart kuralları 8.
+- **Gerçek anahtarla bulunan eski hata (2.11'den beri):** Gemini'nin dakikalık/günlük sınır cevabı "billing details" içerdiği için
+  "kredi yok" sanılıyordu: yanlış mesaj, bekleme ve Flash-Lite'a geçiş yok (`ai.classify`). Kullanıcının "biz ücretsiz kullanmıyor
+  muyuz?" sorusu büyük olasılıkla bu mesajdandı.
+- **Yayın:** 2.22.2'nin Pages işi 45 dk sırada kaldı; `gh api -X POST …/pages/builds` ile yeniden başlatıldı (DEVIR_TESLIM §9).
+- **Kullanıcı:** yeni simge için uygulamayı silip yeniden yükledi (07.12). Kartlarının yerinde olup olmadığı soruldu.
+- **Testler:** mantık 26/26 geçti. Tarayıcı iPhone tam set (26 dosya): ilk turda 545 geçti, 12 başarısız — t11, t22, t24 istek sayan sahte cevaplar yeni çeviri denetimini de saydı (sahte cevaplar güncellendi), t25 bilinen test ortamı çökmesi (ilk ekran yüklenmedi); bu 4 dosya yeniden 83/83. Son kod değişikliğinden önce koşan t01–t04 yeniden 152/152. t09 artık gerçek 429 metniyle ve çeviri denetimiyle sınanıyor. Android modu çalıştırılmadı (arayüz değişmedi).
+  Gerçek Gemini: kart talimatı ve çeviri denetimi betikle denendi (telefonda denenmedi).
+
 ## 2026-12-07 · Claude · 2.22.2
 - **Kullanıcı:** "kelime kartı hataları canımı sıkıyor, varsa hepsini düzelt". Talimatta hataya yol açabilecek yerler düzeltildi (`js/prompts.js`, kural 7: "EN AZ 3 anlam" yerine "yaygın anlamların hepsi, uydurma yok"; biçim çeşitliliği yalnız doğalsa; usage/collocations kelimeyi içerir; sonda öz-denetim). Kaydetmeden önce `model.tidyCard` (`js/ai.js` `prepareCards`): kelimeyi içermeyen örnek/usage/collocation, kelimenin kendisi olan eş/zıt/aile girdisi, tekrar eden anlam çıkar.
 - **Cevaplanan:** "Dinle ve tekrar et" hiç yapay zekâ kullanmaz (telefonun ses tanıması; iPhone ana ekran uygulamasında önce denenmeli). Rol yapma sohbeti yalnız Flash-Lite ile yapılacak, Flash'a hiç geçmeyecek (kullanıcı güçlü modelin hakkını kartlara saklamak istiyor). Hangisinin önce yapılacağı kullanıcıya soruldu.

@@ -1,6 +1,11 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.22.3', title: 'Daha doğru çeviriler', items: [
+    'Yeni kartların Türkçe çevirileri hazırlandıktan sonra bir kez daha denetlenir ve yanlışlar düzeltilir. Bu denetim ücretsiz Gemini’nin günlük kart hakkından yemez.',
+    'Almanca isimler hep tek artikelle gelir (der See); aile kelimelerine başka fiillerin kelimeleri karışmaz; doğru örnek cümleler yanlışlıkla silinmez.',
+    'Ücretsiz Gemini’nin dakikalık veya günlük sınırı dolunca yanlışlıkla “kredi yok” yazıyor ve kartları yarıda bırakıyordu. Artık bekler ya da hızlı modelle devam eder.',
+    'Yapay zekâ yoğunken kartlar daha uzun beklenir; acele edip daha zayıf modele geçilmez. Eski kartların arka planda yenilenir.'] },
   { version: '2.22.2', title: 'Daha dikkatli kartlar', items: [
     'Yapay zekâ kartı göndermeden önce kendini denetler; uygulama da kaydetmeden önce kontrol eder: kelimeyi içermeyen örnekler, başka kelimeye ait kalıplar ve tekrar eden anlamlar çıkarılır.',
     'Anlam sayısını doldurmak için anlam uydurulmaz; cümleler zorlama biçimlerle kurulmaz. Eski kartların arka planda yenilenir.'] },

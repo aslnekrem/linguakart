@@ -16,6 +16,7 @@ const mock = `(()=>{ window.__g = []; const real = window.__realFetch || (window
     if (!u.includes('generativelanguage.googleapis.com')) return real(url, opts);
     const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
     if (u.includes('/models?')) return json({ models: [{ name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] }] });
+    if (/Türkçe çevirileri denetle/.test(String(opts.body || ''))) return json({ candidates: [{ content: { parts: [{ text: '{"fixes":[]}' }] }, finishReason: 'STOP' }] }); // 2.22.3: translation check
     const body = JSON.parse(opts.body), prompt = body.contents[0].parts[0].text; window.__g.push({ prompt, json: !!body.generationConfig });
     const say = t => json({ candidates: [{ content: { parts: [{ text: t }] }, finishReason: 'STOP' }] });
     if (/SVG code/.test(prompt)) {
