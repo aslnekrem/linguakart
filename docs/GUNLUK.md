@@ -22,7 +22,8 @@ Biçim:
   "kredi yok" sanılıyordu: yanlış mesaj, bekleme ve Flash-Lite'a geçiş yok (`ai.classify`). Kullanıcının "biz ücretsiz kullanmıyor
   muyuz?" sorusu büyük olasılıkla bu mesajdandı.
 - **Yayın:** 2.22.2'nin Pages işi 45 dk sırada kaldı; `gh api -X POST …/pages/builds` ile yeniden başlatıldı (DEVIR_TESLIM §9).
-- **Kullanıcı:** yeni simge için uygulamayı silip yeniden yükledi (07.12). Kartlarının yerinde olup olmadığı soruldu.
+- **Kullanıcı:** yeni simge için uygulamayı silip yeniden yükledi (07.12). Kart kaybı önemli değil: şu an kimse kullanmıyor, birkaç gün
+  içinde birkaç kişiye verilecek → öncelik ciddi hatalar (DEVIR_TESLIM §13 madde 0).
 - **Testler:** mantık 26/26 geçti. Tarayıcı iPhone tam set (26 dosya): ilk turda 545 geçti, 12 başarısız — t11, t22, t24 istek sayan sahte cevaplar yeni çeviri denetimini de saydı (sahte cevaplar güncellendi), t25 bilinen test ortamı çökmesi (ilk ekran yüklenmedi); bu 4 dosya yeniden 83/83. Son kod değişikliğinden önce koşan t01–t04 yeniden 152/152. t09 artık gerçek 429 metniyle ve çeviri denetimiyle sınanıyor. Android modu çalıştırılmadı (arayüz değişmedi).
   Gerçek Gemini: kart talimatı ve çeviri denetimi betikle denendi (telefonda denenmedi).
 

@@ -13,7 +13,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 | Uygulama | **LinguaKart 2.22.3** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
-| Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
+| Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
 | Yapay zekâ | Herkes kendi **ücretsiz Gemini** anahtarını alır (uygulama içi tam ekran rehber). Claude/OpenAI anahtarı da olur (ücretli) |
 | Geliştirenler | **Claude** (Claude Code) ve **Codex**, sırayla. Ortak hafıza: `AGENTS.md`, `docs/`, git geçmişi |
 | Yayın | Her `main` push'u 1–2 dakikada canlıya çıkar; telefonlar yeni sürümü sessizce alır, sonra "Yenilikler" görür |
@@ -374,6 +374,13 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 
 ## 13. Açık işler
 
+0. **ÖNCELİK (kullanıcı, 07.12.2026 akşamı):** uygulama birkaç gün içinde birkaç kişiye verilecek → **önce ciddi hatalar**.
+   Yeni özellik (rol yapma sohbeti / "Dinle ve tekrar et") ancak kullanıcı isterse; hangisinin önce yapılacağı hâlâ kullanıcının kararı.
+   Kullanıcının verisi önemli değil (henüz kimse kullanmıyor; 07.12'de uygulamayı silip yeniden yükledi, kart kaybı sorun değil).
+   Önerilen sıra: (a) 1. maddedeki ölçülmeyen 15 kelimeyi ve 2.22.3 talimatıyla birkaç kelimeyi test anahtarıyla dene (Flash günde
+   ~20 istek, Pasifik gece yarısı = Türkiye 11:00 yenilenir); (b) yeni bir kişinin ilk kullanımını baştan sona düşün/dene (hoş geldin,
+   anahtar rehberi, ilk kelime ekleme, günlük sınır dolunca ne görür, bekleme listesi, okuyucu, test); (c) Android modu tam test
+   (`LK_DEVICE=android`, 2.22.3'te çalıştırılmadı); (d) kullanıcı iPhone'da dener.
 1. **Kart kalitesi gerçek Gemini ile ilk kez ölçüldü (2.22.3, §7.1).** Kullanıcı denemeler için ayrı bir ücretsiz anahtar oluşturdu:
    depo dışında `Desktop/LinguaKart/GEMINI_ANAHTAR.txt` (içeriği hiçbir yere yazılmaz, betik okur, ekrana basmaz; kullanıcının
    ücretsiz günlük hakkını harcar, çok istek atmadan önce sor). Sırada: 2.22.3 talimatıyla aynı kelimeleri yeniden üret ve karşılaştır,
