@@ -1,6 +1,8 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.22.1', title: 'Daha doğru fiil kartları', items: [
+    'Önekli fiiller artık karışmaz: “brühen” kartında “aufbrühen” örneği olmaz (stehen / aufstehen, kaufen / einkaufen gibi). Eski kartların arka planda bu kurala göre yenilenir.'] },
   { version: '2.22.0', title: 'Okurken daha kolay', items: [
     'Okurken işaretlediğin kelimelerin kartlarını tek düğmeyle yaptırırsın (okuyucu menüsü › Kartlarını yap). Okurken yaptığın kartlar kendiliğinden kitabın listesine girer.',
     'Okuyucuda bir kelimenin kartı varsa çekimli hâli de tanınır (örneğin “gebrühtem”); sayfaya geri dönünce artık “Kartını yap” demez.',

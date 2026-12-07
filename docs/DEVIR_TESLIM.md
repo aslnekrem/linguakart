@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.22.0, 07.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.22.1, 07.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.22.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.22.1** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | Kullanıcı + yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -160,6 +160,11 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   mutlaka" / "her durumda, ne olursa olsun"); cümleler anadil konuşanın doğal cümlesi, kelime uymadığı bağlama zorlanmaz (iş
   odağı yalnız kelime iş hayatına uyuyorsa); çeviriler kelimesi kelimesine değil doğal Türkçe; anlam açıklamaları 2–8 kelime.
   Gerçek kalite ölçülmedi.
+- **2.22.1 (`CARD_RULES_VERSION` = 6):** kullanıcının "brühen" kartına "aufbrühen" karışmıştı (Verwendung "etwas brühen /
+  aufbrühen", A1 örneği "Ich brühe … Tee auf."). Talimat: önekli fiil ayrı kelimedir (brühen ≠ aufbrühen; EN: get ≠ get up),
+  yalnız aynı yazılan fiilin ayrılabilen/ayrılamayan okunuşları (übergehen) aynı kartta. Ayrıca kaydetmeden önce denetim:
+  `model.keepOwnVerb` (Almanca öneksiz fiil kartında, cümle sonunda ayrılmış önek + fiilin biçimi geçen örnekleri ve önekli
+  fiili anan usage/collocation parçalarını atar; family'ye dokunmaz; örnek hiç kalmayacaksa bırakır).
 - **Eski kartları yenileme (2.17):** kartlar hazırlandıkları kural sürümünü taşır (`gen`; `CARD_RULES_VERSION` = 3, 2.19'dan beri:
   kağıt kart bölümleri). Daha eski kartlar uygulama öndeyken arka planda, **yalnız ücretsiz Gemini anahtarıyla** (2.19: Claude/OpenAI
   bağlıysa hiç çalışmaz), **yalnız Flash ile** (`bestOnly`), kelime aynen korunarak (`keepWords`) yenilenir:
@@ -251,6 +256,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Güvenli alanlar | `--safe-top/--safe-bottom`; `apple-mobile-web-app-status-bar-style: default` |
 | Ana ekrana ekleme (iOS 26) | ⋯ › Paylaş › aşağı kaydır › Ana Ekrana Ekle › Ekle |
 | Simge sayısı | Yalnız ana ekrandaki uygulamada, bildirim izniyle, uygulama açıkken yazılabilir |
+| Uygulama simgesi değişince | Ekranlar kendiliğinden güncellenir; **ana ekran simgesi iPhone'da yalnız uygulama silinip yeniden eklenince** değişir. Ana ekrandaki uygulamanın verileri Safari'den ayrıdır; silmek kartları da silebilir → önce Profil › Yedekleme › yedek indir, yeniden ekleyince yedekten geri yükle; yapay zekâ anahtarı yedekte yoktur, yeniden yapıştırılır. Android Chrome simgeyi kendisi günceller (bir gün kadar sürebilir) |
 | **Android** (Chrome) | Kurulum: Chrome ⋮ › "Uygulamayı yükle / Ana ekrana ekle"; Chrome teklif ederse uygulamada "Uygulamayı yükle" düğmesi çıkar. Tarayıcı geçmişi korunur (telefonun geri tuşu ekranlar arasında geri gider); uygulamanın ‹ geri düğmesi her iki telefonda da açık sekmenin kendi yığınını kullanır (2.21.1; önce Android'de `history.back()` başka sekmeye düşebiliyordu). Testler: `LK_DEVICE=android` (§9) |
 | Bildirim | Uygulama bildirim **göndermez**. Simge sayısı izin ister ama bildirim atmaz. Günlük hatırlatma için web push gerekir: iPhone'da yalnız ana ekrandaki uygulamada (iOS 16.4+), Android'de Chrome'da çalışır; ama belli saatte göndermek küçük bir sunucu ister (ücretsiz seçenekler var, yine de sunucu = karar kullanıcının) |
 
@@ -325,6 +331,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.22.1 | Önekli fiil ayrı kelime (talimat + kaydetmeden önce denetim), kart kuralları 6 |
 | 2.22 | Okuyucuda toplu kart + kitabın listesi + çekimli biçim tanıma ("gebrühtem"), bağlantılar sekme değiştirmez (geri hep geldiğin yere), örnekler A1'den, ‹/⋯ kartın içinde, bekleyen bandı Ekle'de, "null" düzeltmesi, yeni simge (C · L kartı) |
 | 2.21.2 | Daha sade Profil (eski uygulamadan aktarma, güncelleme denetimi ve depolama satırı kalktı) |
 | 2.21.1 | Android: ‹ geri açık sekmenin yığınından; testlerde Android modu (`LK_DEVICE=android`) |

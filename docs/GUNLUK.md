@@ -12,6 +12,11 @@ Biçim:
 
 ---
 
+## 2026-12-07 · Claude · 2.22.1
+- **Kullanıcının bulduğu hata:** "brühen" kartına "aufbrühen" karışmıştı (Verwendung "etwas brühen / aufbrühen", A1 "Ich brühe morgens immer Tee auf."). Neden: talimatta önekli fiillerin ayrı kelime olduğu yazmıyordu; 2.20'deki "ayrılabilen/ayrılamayan kullanım" kuralı genelleştirilmiş olabilir. Talimat netleşti (`js/prompts.js`, kural 6) ve kaydetmeden önce denetim eklendi (`model.keepOwnVerb`, `js/ai.js` `prepareCards`). Eski kartlar arka planda yenilenir.
+- **Cevaplanan:** yeni simge için iPhone'da uygulamayı silip yeniden eklemek gerekir; önce yedek, sonra geri yükleme, anahtar yeniden (DEVIR_TESLIM §8).
+- **Testler:** mantık 24/24 geçti. Tarayıcı iPhone tam set: 26 dosyada 573/573 geçti. Android modu çalıştırılmadı (arayüz değişmedi). Gerçek Gemini ile denenmedi.
+
 ## 2026-12-07 · Claude · 2.22.0 (2.21.2 yayınlanmadan buna katıldı)
 - **Kullanıcının bulduğu hatalar:** Bugün'den açılan kitap × ile Hikâyeler'e dönüyordu → uygulama içi bağlantılar artık sekme değiştirmiyor, ‹/× hep geldiğin yere (`js/main.js`; hikâye kaydedilince okuyucu formun yerine geçer: `go(…, {replace})` yığından da çıkarır). Ekle'de ve tek kartlı Kelimeler'de "null" yazısı (2.20'de benim hatam: `replaceChildren(…, null)` / `append(null)`) düzeltildi. "gebrühtem" kartı sayfaya dönünce "Kartını yap" diyordu → kart görülen biçimi hatırlar (`seen`) ve okuyucu çekimli biçimleri tanır (`cardForms`). Kart çalışmada örnekler B2 ile başlıyordu (hikâye cümlesi en üstteydi) → hep A1'den.
 - **İstekler:** işaretli kelimeler okuyucu menüsünden tek düğmeyle karta; okurken yapılan kartlar kitabın listesine (`list.bookId`); bekleyen bandı Bugün'den Ekle'ye; kelime kartında ‹ ve ⋯ kartın içinde; Profil sadeleşti (2.21.2); yeni simge C · L kartı (`icons/`, Android için `icon-maskable-512.png`).

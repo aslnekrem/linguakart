@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseWordInput } from '../js/input.js';
-import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal } from '../js/model.js';
+import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal, keepOwnVerb, usesOtherVerb } from '../js/model.js';
 import { nextInterval, applyAnswer } from '../js/srs.js';
 import { cardPrompt, storyPrompt } from '../js/prompts.js';
 import { enUnitToPosition } from '../js/migrate.js';
@@ -122,6 +122,21 @@ test('2.20: reflexive verbs with "sich", varied forms, word family, 1–2 Turkis
   const c = fromExternal(deCard('der Abbruch', { family: ['abbrechen (Verb)', 'abgebrochen (Adjektiv)'] }), 'de').card;
   assert.deepEqual(c.family, ['abbrechen (Verb)', 'abgebrochen (Adjektiv)']);
   assert.deepEqual(fromExternal(toExternal(c), 'de').card.family, c.family);
+});
+
+test('2.22.1: a prefixed verb is another word (the user\'s "brühen" card mixed in "aufbrühen")', () => {
+  const de = cardPrompt('de', ['brühen']);
+  assert.match(de, /Önekli fiil AYRI bir kelimedir: brühen ≠ aufbrühen/); assert.match(cardPrompt('en', ['get']), /Phrasal verb ayrı bir kelimedir/);
+  const raw = { word: 'brühen', pos: 'Verb', usage: 'etwas brühen / aufbrühen + Akk.', collocations: ['frisch gebrühter Kaffee', 'Tee aufbrühen'],
+    examples: [{ level: 'A1', de: 'Ich brühe morgens immer Tee auf.', tr: 'x' }, { level: 'A2', de: 'Er brüht frischen Kaffee.', tr: 'x' }, { level: 'B2', de: 'Der Duft von frisch gebrühtem Kaffee.', tr: 'x' }],
+    family: ['aufbrühen (Verb)'] };
+  const c = keepOwnVerb(raw, 'de');
+  assert.equal(c.usage, 'etwas brühen'); assert.deepEqual(c.collocations, ['frisch gebrühter Kaffee']);
+  assert.deepEqual(c.examples.map(e => e.level), ['A2', 'B2'], 'the "... auf." sentence is aufbrühen');
+  assert.deepEqual(c.family, ['aufbrühen (Verb)'], 'the related verb may stay in the word family');
+  assert.equal(keepOwnVerb({ word: 'aufstehen', pos: 'Verb', examples: [{ de: 'Ich stehe früh auf.' }] }, 'de').examples.length, 1, 'a prefixed card keeps its own sentences');
+  assert.equal(usesOtherVerb('Ich warte auf dich.', 'warten'), false); assert.equal(usesOtherVerb('Er hört nie auf.', 'hören'), true);
+  assert.equal(keepOwnVerb({ word: 'Haus', pos: 'Nomen', examples: [{ de: 'Ich gehe nach Hause auf.' }] }, 'de').examples.length, 1, 'nouns are not checked');
 });
 
 test('2.19: paper-card sections are read, cleaned and exported', () => {

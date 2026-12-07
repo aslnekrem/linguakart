@@ -8,7 +8,7 @@ const CARD_RULES = {
     grammar: 'fiil: past, pastParticiple; isim: plural; sıfat: comparative, superlative',
     sample: '{"word":"charge","asked":"charged","pos":"verb","level":"B1","frequency":4,"ipa":"/tʃɑːdʒ/","meanings":[{"en":"to ask an amount of money for something","tr":"ücret almak","frequency":5},{"en":"to put electricity into a battery","tr":"şarj etmek","frequency":4},{"en":"to accuse someone of a crime officially","tr":"suçlamak, itham etmek","frequency":3}],"examples":[{"level":"A1","en":"I charge my phone at night.","tr":"Telefonumu geceleri şarj ederim."}],"usage":"charge sb (money) for sth / charge sth (a battery)","collocations":["charge a fee","charge a phone","be charged with a crime"],"synonyms":["bill","accuse"],"antonyms":[],"family":["charger (noun)","rechargeable (adjective)"],"note":"charge (ücret almak) ile cost (tutmak) karışır: The hotel charges $100. / The room costs $100.","grammar":{"past":"charged","pastParticiple":"charged"}}',
     inflected: '"went" → "go", "children" → "child", "ran out of" → "run out of"',
-    meanings: 'Phrasal verb, deyim ve kalıplarda da farklı kullanımları ayrı anlam yaz (ör. "take off": havalanmak / çıkarmak; "at least": en az / hiç değilse).',
+    meanings: 'Phrasal verb, deyim ve kalıplarda da farklı kullanımları ayrı anlam yaz (ör. "take off": havalanmak / çıkarmak; "at least": en az / hiç değilse). Phrasal verb ayrı bir kelimedir: kart "get" ise anlamlarda, usage\'da, collocations\'ta ve örneklerde "get up", "get on" gibi başka kalıpları kullanma (yalnız family\'de anılabilir).',
     usage: 'ör. "charge sb for sth", "look forward to + -ing"',
     forms: 'fiilde -s, geçmiş zaman, -ing ve sıfat gibi kullanılan ortaç (ör. "a charged battery"); isimde tekil ve çoğul; sıfatta karşılaştırma',
     family: '"charger (noun)"',
@@ -24,7 +24,7 @@ const CARD_RULES = {
     forms: 'fiilde çekimli şimdiki zaman, Perfekt veya Präteritum, modal fiille mastar ve sıfat gibi kullanılan ortaç (ör. "der abgebrochene Test"); isimde tekil, çoğul ve farklı hâller; sıfatta karşılaştırma',
     family: '"der Abbruch (Nomen)"',
     keep: ' Tek istisna: fiil dönüşlüyse başına "sich" ekle (ör. "verspäten" → "sich verspäten").',
-    meanings: 'Hem ayrılabilen hem ayrılamayan kullanımı olan fiillerde iki kullanımı da ayrı anlam olarak ver (ör. übergehen: "geçmek, dönüşmek" ve "atlamak, görmezden gelmek"). Edatla değişen anlamları da ayrı yaz (ör. sich freuen auf / über). Deyim ve kalıplarda Türkçede başka karşılık gerektiren her kullanım ayrı anlamdır (ör. auf jeden Fall: "kesinlikle, mutlaka" ve "her durumda, ne olursa olsun").',
+    meanings: 'Önekli fiil AYRI bir kelimedir: brühen ≠ aufbrühen, stehen ≠ aufstehen, kaufen ≠ einkaufen. Kart hangi fiilse anlamlar, usage, collocations ve örnek cümlelerin HEPSİ yalnız o fiil olsun; cümle sonunda ayrılan önekli cümle (ör. "Ich brühe Tee auf.") başka fiildir, kullanma. Önekli akrabalar yalnız family\'de anılabilir. Yalnız AYNI yazılan fiilin ayrılabilen ve ayrılamayan okunuşları (übergehen: "geht über" = geçmek, dönüşmek; "übergeht" = atlamak, görmezden gelmek) aynı kartta ayrı anlam olur. Edatla değişen anlamları da ayrı yaz (ör. sich freuen auf / über). Deyim ve kalıplarda Türkçede başka karşılık gerektiren her kullanım ayrı anlamdır (ör. auf jeden Fall: "kesinlikle, mutlaka" ve "her durumda, ne olursa olsun").',
     extra: '- İsimlerde "word" ARTİKELSİZ yazılır; artikel grammar.article içinde. "der See" ve "die See" farklı kartlardır.\n'
       + '- Dönüşlü fiiller: fiil hep ya da çoğunlukla dönüşlü kullanılıyorsa (sich verspäten, sich beeilen, sich erinnern an) "sich" word alanına da yazılır: "verspäten" istense de kart "sich verspäten" olur ve grammar.reflexive = true. Fiil hem dönüşlü hem dönüşsüz yaygınsa (ändern / sich ändern) word dönüşsüz kalır; dönüşlü anlam ayrı bir anlam olur, açıklaması "sich ändern: …" diye başlar ve en az bir örnekte geçer.\n'
       + '- Umlaut ve ß karakterlerini aynen koru.\n',
@@ -37,8 +37,9 @@ const CARD_RULES = {
  *  4 = 2.20: reflexive verbs with "sich" (the user's "verspäten" card), examples in varied forms, word family,
  *      1–2 Turkish equivalents per meaning.
  *  5 = 2.21: idioms with every Turkish rendering as its own meaning, natural sentences (no forced work context),
- *      natural Turkish translations, short explanations. */
-export const CARD_RULES_VERSION = 5;
+ *      natural Turkish translations, short explanations.
+ *  6 = 2.22.1: a prefixed verb is another word (the user's "brühen" card mixed in "aufbrühen"); see also model.keepOwnVerb. */
+export const CARD_RULES_VERSION = 6;
 
 const FOCUS_NOTE = {
   work: ' Bu kişi kelimeleri iş için öğreniyor: kelime iş hayatına doğal uyuyorsa en az 3 cümle iş hayatından olsun (toplantı, e-posta, proje, müşteri, iş arkadaşıyla konuşma); uymuyorsa zorlama, günlük hayattan yaz.',

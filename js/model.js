@@ -107,6 +107,43 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
   };
   return { card: errors.length ? null : card, draft: card, errors, warnings };
 }
+// ---------- 2.22.1: a card speaks only of its own verb ----------
+// The user's "brühen" card had "Ich brühe morgens immer Tee auf." (that is aufbrühen) and "etwas brühen / aufbrühen" in
+// its usage. A German verb with a separable prefix is another word: examples whose clause ends with such a prefix next to a
+// form of the card's verb, and usage / collocation parts naming the prefixed verb, are left out before the card is saved.
+const DE_PREFIXES = ['ab', 'an', 'auf', 'aus', 'bei', 'ein', 'fest', 'fort', 'her', 'hin', 'los', 'mit', 'nach', 'vor', 'weg', 'zu', 'zurück', 'zusammen', 'weiter', 'um', 'durch', 'über', 'unter', 'wieder', 'heraus', 'herein', 'hinaus', 'hinein', 'vorbei', 'entgegen'];
+const deVerbBase = raw => {
+  const w = typeof raw?.word === 'string' ? raw.word.trim().replace(/^sich\s+/i, '') : '';
+  const verb = /verb/i.test(raw?.pos || '') || ['praesens', 'praeteritum', 'perfekt'].some(k => raw?.grammar?.[k]);
+  return verb && /^[a-zäöüß]+$/i.test(w) && /n$/.test(w) && !DE_PREFIXES.some(p => w.toLowerCase().startsWith(p) && w.length > p.length + 3) ? w.toLowerCase() : '';
+};
+/** True when the sentence uses the card's verb with a split-off prefix ("Ich brühe Tee auf." for "brühen"). */
+export function usesOtherVerb(sentence, base) {
+  if (!base) return false;
+  const stem = base.replace(/e?n$/, '');
+  if (stem.length < 3) return false;
+  return String(sentence || '').toLowerCase().split(/[.,;:!?„“"«»()–—]+/).some(clause => {
+    const words = clause.split(/\s+/).filter(Boolean);
+    const last = words.at(-1);
+    return words.length > 1 && DE_PREFIXES.includes(last) && words.slice(0, -1).some(t => t.startsWith(stem) || t.startsWith(stem.replace(/[äöü]/g, m => ({ ä: 'a', ö: 'o', ü: 'u' })[m])));
+  });
+}
+/** Leaves out the parts of a German verb card that belong to a prefixed verb (raw card from the AI, before fromExternal). */
+export function keepOwnVerb(raw, lang) {
+  if (lang !== 'de' || !raw || typeof raw !== 'object') return raw;
+  const base = deVerbBase(raw);
+  if (!base) return raw;
+  const prefixed = new RegExp(`(^|[^a-zäöüß])(${DE_PREFIXES.join('|')})${base}($|[^a-zäöüß])`, 'i');
+  const out = { ...raw };
+  if (Array.isArray(raw.examples)) {
+    const kept = raw.examples.filter(e => !(e && typeof e === 'object' && (usesOtherVerb(e.de ?? e.t, base) || prefixed.test(String(e.de ?? e.t ?? '')))));
+    if (kept.length) out.examples = kept; // never leave a card without examples
+  }
+  if (typeof raw.usage === 'string') out.usage = raw.usage.split(/\s*\/\s*/).filter(p => !prefixed.test(p) && !usesOtherVerb(p, base)).join(' / ');
+  if (Array.isArray(raw.collocations)) out.collocations = raw.collocations.filter(c => typeof c !== 'string' || (!prefixed.test(c) && !usesOtherVerb(c, base)));
+  return out;
+}
+
 /** A short list of words or phrases: an array, or one string separated by commas, semicolons or "·". */
 function strList(v, n, max) {
   const items = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/\s*[\n;,·•|]\s*/) : [];
