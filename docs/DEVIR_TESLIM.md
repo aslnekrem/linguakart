@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.22.4** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.22.5** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -208,6 +208,13 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   hatırlanır, "+ Yeni liste…" küçük sayfa açar): yeni kartlar ve zaten kartı olan kelimeler o listeye girer. Günlük sınır
   dolarsa kalanlar listesiyle beklemeye alınır (`pending[].listId`); `prepareWaiting` bekleyenleri listeleriyle hazırlar
   (Bugün'deki düğme ve `maybeRetryPending`, bir seferde 80 kelime).
+- **Listenin içinden ekleme (2.22.5, kullanıcı: "listedeyken aklıma bir kelime geldi, orada ekleyebilmeliyim"):** liste
+  ekranında kelimelerin üstünde kutu + "Ekle" (`lists.js`, `#list-add-input`). Kartı olan kelime (`quickadd.cardFinder`, Ekle ekranı
+  da bunu kullanır) hemen listeye girer, yapay zekâ gerekmez; yeni kelime `autoAddWords(…, { listId })` ile hazırlanıp listeye girer.
+  Hazırlanırken yazılanlar sıraya girer ("N kelime sırada"), "Durdur" kelimeleri kutuya geri koyar, günlük sınırda liste ile bekler,
+  bağlı değilse kelime kutuda kalır ve anahtar rehberi açılır (`geri=liste/<id>`). "Eklemeden önce göster" açıksa aynı önizleme
+  (`add.previewCards`, liste seçili, kaydedince liste ekranında kalır). İş ve yazılan metin ekran dışında tutulur (`jobs`, `drafts`);
+  liste değişince yalnız kelimeler yeniden çizilir, kutu odağını kaybetmez (iPhone'da klavye kapanmaz).
 - Kısmi yanıtta yalnız başarıyla hazırlanmış veya zaten var olan kelimeler kutudan çıkar. Eksikler (çekimli biçimleri dâhil) aynı kutudan tekrar denenir. Önizleme açıksa eksiklerle Ekle ekranında kalınır.
 - Okuyucudan eklenen ve beklemeye alınan kelimeler kaynak cümleyi taşır. İlk anlam o kullanıma göre istenir. Kartta kaynak cümle ilk örnektir. Eski bekleme kayıtları cümlesiz de çalışır.
 
@@ -371,6 +378,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.22.5 | Liste ekranından doğrudan kelime ekleme (var olan kart hemen, yeni kelime yapay zekâyla; sıra, Durdur, günlük sınır) |
 | 2.22.4 | Hikâye formu: Kartlarımdan / Kendim yazayım / Kelimesiz, − / + kelime sayısı, sabit "Başka kelimeler", 6 yeni tür ve en fazla 3 tür birlikte; iPhone'da sekme çubuğunun ortada kalması (klavye sonrası) için yeniden ölçüm |
 | 2.22.3 | Gerçek Gemini ölçümü: çeviriler Flash-Lite ile ikinci kez denetlenir, tek artikel, aile kontrolü, yanlış silinen örnekler düzeldi, Gemini süre sınırı 6 dk, kart kuralları 8 |
 | 2.22.2 | Kartlar kaydedilmeden önce denetlenir (`tidyCard`), kart kuralları 7: uydurma anlam yok, doğal biçimler, öz-denetim |

@@ -9,7 +9,7 @@ import { LANGS, parseCardPack, displayWord, cardKey } from '../model.js';
 import { parseWordInput, looksLikeSentence, MAX_ENTRIES } from '../input.js';
 import { cardPrompt } from '../prompts.js';
 import * as ai from '../ai.js';
-import { autoAddWords, remainingWords, resultSheet, aiErrorToast, queueForTomorrow, prepareWaiting, waitingForQuota } from '../quickadd.js';
+import { autoAddWords, remainingWords, resultSheet, aiErrorToast, queueForTomorrow, prepareWaiting, waitingForQuota, cardFinder } from '../quickadd.js';
 import { openKeyGuide } from './keyguide.js';
 import { cardView } from '../cardview.js';
 import { pkey, focus } from '../profiles.js';
@@ -179,9 +179,7 @@ export function render(ctx) {
   function update() {
     writeDraft(ta.value);
     const { entries, overflow } = parseWordInput(ta.value, state.lang);
-    const byDisplay = new Map(state.cards.map(c => [displayWord(c).toLowerCase(), c]));
-    const cardOf = w => state.byKey.get(cardKey({ word: w, lang: state.lang })) || byDisplay.get(w.toLowerCase())
-      || (state.lang === 'de' ? state.byKey.get(cardKey({ word: 'sich ' + w, lang: 'de' })) : null);
+    const cardOf = cardFinder();
     const found = entries.map(w => [w, cardOf(w)]);
     fill(chips, ...found.slice(0, SHOW_CHIPS).map(([w, card]) => h('span.wchip', { class: card ? 'exists' : looksLikeSentence(w) ? 'warn' : '' },
       card ? h('a', { href: '#/kelime/' + card.id, title: 'Bu kelimenin kartı var' }, w, h('small', ' · var')) : h('span', w),
@@ -234,7 +232,7 @@ function waitingBanner(toBox, done) {
 }
 
 /** The prepared cards before saving ("Eklemeden önce göster"). asked = the words that were sent. */
-function openPreview(text, asked = [], onSaved = () => {}, onRetry = null, listId = '') {
+function openPreview(text, asked = [], onSaved = () => {}, onRetry = null, listId = '', stay = false) {
   let parsed;
   try { parsed = parseCardPack(text, state.lang, state.byKey); }
   catch (e) {
@@ -246,12 +244,14 @@ function openPreview(text, asked = [], onSaved = () => {}, onRetry = null, listI
     } else toast(e.message, 'error');
     return;
   }
-  previewSheet(parsed, asked, onSaved, onRetry, listId);
+  previewSheet(parsed, asked, onSaved, onRetry, listId, stay);
 }
+/** 2.22.5: the same preview ("Eklemeden önce göster") from a list's add box; saving stays on the list. */
+export const previewCards = (text, asked, listId) => openPreview(text, asked, () => {}, null, listId, true);
 /** Tests: the preview for a ready card pack, and the instruction for the words in the box. */
 export const _test = { preview: text => openPreview(text, boxWords, clearBox, null, boxList), get prompt() { return lastPrompt; } };
 
-function previewSheet(parsed, asked, onSaved, onRetry, defaultList = '') {
+function previewSheet(parsed, asked, onSaved, onRetry, defaultList = '', stay = false) {
   const items = parsed.items;
   const n = s => items.filter(i => i.status === s).length;
   const missing = remainingWords(asked, items);
@@ -282,7 +282,7 @@ function previewSheet(parsed, asked, onSaved, onRetry, defaultList = '') {
         await removePending([...asked.filter(w => !missing.includes(w)), ...saved.map(c => c.word)]);
         close(); onSaved(missing);
         toast(`${saved.length} kart kaydedildi.`);
-        if (!missing.length) go('#/kelimeler?yeni=1');
+        if (!missing.length && !stay) go('#/kelimeler?yeni=1');
       } catch (e) { saveBtn.disabled = false; toast('Kaydedilemedi, hiçbir şey değişmedi: ' + e.message, 'error'); }
     });
     return h('div.preview',

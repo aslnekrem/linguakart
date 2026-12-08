@@ -101,5 +101,63 @@ export default async function () {
   await t.eval(`localStorage.removeItem('lk2.aiDayOut'); localStorage.removeItem('lk2.noRenew'); import('./js/quickadd.js').then(q => q.renewOldCards({ gap: 10 })).then(() => { localStorage.setItem('lk2.noRenew', '1'); return 1; })`);
   const fixed = (await t.db('cards', 'de')).find(c => c.id === old?.id);
   t.check('yenilemede aynı kart “sich beeilen” oldu (kimlik aynı)', !!old && fixed?.word === 'sich beeilen' && fixed.gen === await t.eval("import('./js/prompts.js').then(m => m.CARD_RULES_VERSION)") && fixed.createdAt === old.createdAt, `${fixed?.word} ${fixed?.gen}`);
+
+  // ---------- 2.22.5: add a word right in the list ----------
+  const toastText = () => t.text('#toasts');
+  const enter = `document.querySelector('#list-add-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); 1`;
+  await t.eval(`(() => { const f = window.fetch; window.__slow = 0; window.fetch = async (u, o) => { if (String(u).includes('generateContent') && window.__slow) await new Promise((ok, no) => { const w = setTimeout(ok, window.__slow); o?.signal?.addEventListener('abort', () => { clearTimeout(w); no(new DOMException('Aborted', 'AbortError')); }); }); return f(u, o); }; return 1; })()`); // like a real request, a slow answer stops at once on "Durdur"
+  const reise = await t.eval(`import('./js/state.js').then(s => s.createList('Reise')).then(l => l.id)`);
+  await t.go('#/liste/' + reise, 800);
+  t.check('liste ekranında kelime yazma kutusu ve “Ekle”', await t.exists('#list-add-input') && await t.exists('#list-add-go') && /yapay zekâ hazırlar/.test(await t.text('#list-empty') || ''));
+  let calls = await t.eval('window.__calls');
+  await t.type('#list-add-input', 'Haus'); await t.click('#list-add-go'); await t.sleep(300);
+  t.check('kartı olan kelime hemen listeye girdi (yapay zekâ yok)', /Haus” listeye eklendi/.test(await toastText() || '') && (await t.eval(listCards(reise))).join() === 'Haus' && (await t.eval('window.__calls')) === calls && (await t.eval(`document.querySelector('#list-add-input').value`)) === '', await toastText());
+  // a change in the lists while typing redraws only the words: the box keeps the focus and the text (the keyboard stays)
+  await t.type('#list-add-input', 'Bahnhof, Fahrkarte');
+  await t.eval(`import('./js/state.js').then(s => s.saveList({ ...s.state.lists.find(l => l.id === '${list.id}') })).then(() => 1)`); await t.sleep(200);
+  t.check('liste değişince yazılan kutu yerinde (odak ve yazı)', (await t.eval(`document.activeElement?.id === 'list-add-input' && document.activeElement.value === 'Bahnhof, Fahrkarte'`)) === true);
+  await t.eval(enter);
+  const added = await t.waitFor(`/Listeye eklendi: Bahnhof, Fahrkarte/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
+  t.check('yeni kelimelerin kartı hazırlandı ve listeye girdi (Enter ile)', !!added && (await t.eval(listCards(reise))).join() === 'Haus,Bahnhof,Fahrkarte' && (await t.eval('window.__calls')) === calls + 1, await toastText());
+  t.check('liste ekranı güncellendi: 3 satır, “3 kart”', (await t.eval(`document.querySelectorAll('#list-words .word-row').length`)) === 3 && (await t.text('.screen-head .sub')) === '3 kart' && await t.exists('#list-study'));
+  await t.shot('liste_kelime_ekle');
+  // a second word typed while the first is being prepared waits in line
+  await t.eval('window.__slow = 1500; 1');
+  await t.type('#list-add-input', 'Koffer'); await t.eval(enter); await t.sleep(200);
+  await t.type('#list-add-input', 'Gleis'); await t.eval(enter); await t.sleep(200);
+  t.check('hazırlanırken: ilerleme, “Durdur” ve sıradaki kelime', /Koffer” hazırlanıyor/.test(await t.text('#list-add-progress') || '') && /1 kelime sırada/.test(await t.text('#list-add-progress') || '') && await t.exists('#list-add-stop'), await t.text('#list-add-progress'));
+  await t.shot('liste_kelime_hazirlaniyor');
+  const both = await t.waitFor(`import('./js/state.js').then(s => { const l = s.state.lists.find(x => x.id === '${reise}'); return l.cardIds.length === 5 ? 1 : null; })`, 12000);
+  t.check('sıradaki kelime de eklendi', !!both && (await t.eval(listCards(reise))).slice(3).join() === 'Koffer,Gleis', JSON.stringify(await t.eval(listCards(reise))));
+  await t.waitFor(`document.querySelector('#list-add-progress')?.textContent === '' ? 1 : null`, 4000);
+  // "Durdur": the word goes back into the box
+  await t.eval('window.__slow = 4000; 1');
+  await t.type('#list-add-input', 'Zug'); await t.eval(enter); await t.sleep(300);
+  await t.click('#list-add-stop'); await t.sleep(300);
+  t.check('“Durdur”: kelime kutuya geri döner', /Durduruldu/.test(await toastText() || '') && (await t.eval(`document.querySelector('#list-add-input').value`)) === 'Zug', await toastText());
+  await t.eval('window.__slow = 0; 1');
+  // the daily limit: the word waits with this list
+  await t.eval('window.__quotaAfter = window.__calls; 1');
+  await t.type('#list-add-input', 'Ticket'); await t.eval(enter);
+  const waited = await t.waitFor(`/bu listeye girer/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
+  const p2 = await t.eval(`import('./js/state.js').then(s => s.state.pending.filter(p => p.word === 'Ticket').map(p => p.listId))`);
+  t.check('günlük sınırda kelime bu listeyle bekliyor', !!waited && p2.length === 1 && p2[0] === reise, JSON.stringify(p2));
+  await t.eval(`window.__quotaAfter = 1e9; localStorage.removeItem('lk2.aiDayOut'); 1`);
+  // "Eklemeden önce göster": the same preview, already set to this list; saving stays on the list
+  await t.eval(`localStorage.setItem('lk2.aiReview', '1'); 1`);
+  await t.type('#list-add-input', 'Gepäck'); await t.eval(enter);
+  await t.waitFor(`document.querySelector('#pv-save') ? 1 : null`, 8000);
+  t.check('önizlemede bu liste seçili', (await t.eval(`document.querySelector('#pv-list').value`)) === reise);
+  await t.click('#pv-save'); await t.sleep(500);
+  t.check('önizleme: kart listede ve ekran değişmedi', (await t.eval(listCards(reise))).includes('Gepäck') && (await t.eval('location.hash')) === '#/liste/' + reise, await t.eval('location.hash'));
+  await t.eval(`localStorage.removeItem('lk2.aiReview'); 1`);
+  // without a connection: the key guide opens, the word waits in the box
+  const aiCfg = await t.eval(`localStorage.getItem('lk2.ai')`);
+  await t.eval(`localStorage.removeItem('lk2.ai'); 1`);
+  await t.type('#list-add-input', 'Bahnsteig'); await t.eval(enter); await t.sleep(600);
+  t.check('bağlantı yokken anahtar rehberi açılır', /^#\/anahtar/.test(await t.eval('location.hash')), await t.eval('location.hash'));
+  await t.go('#/liste/' + reise, 700);
+  t.check('rehberden dönünce kelime kutuda bekliyor', (await t.eval(`document.querySelector('#list-add-input').value`)) === 'Bahnsteig');
+  await t.eval(`localStorage.setItem('lk2.ai', ${JSON.stringify(aiCfg)}); 1`);
   return t.done();
 }

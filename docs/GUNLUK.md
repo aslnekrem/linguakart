@@ -12,6 +12,15 @@ Biçim:
 
 ---
 
+## 2026-12-08 · Claude · 2.22.5
+- **Kullanıcı:** "bir listeye girdiğimde orada da kelime ekleme seçeneği olsun; listedeyken aklıma bir kelime geldi, o anda
+  ekleyebilmeliyim". Liste ekranına kutu + "Ekle" (`js/screens/lists.js`): kartı olan kelime hemen listeye, yeni kelime yapay zekâyla
+  hazırlanıp listeye; sıra, "Durdur", günlük sınırda listeyle bekleme, bağlı değilse anahtar rehberi, "önce göster" önizlemesi.
+  `quickadd.cardFinder` (Ekle ekranı da kullanır), `add.previewCards`. Ayrıntı DEVIR_TESLIM §7.2.
+- **Testler:** mantık 27/27 geçti. t24'e 14 yeni kontrol (ilk turda "Durdur" kontrolü başarısızdı: testin sahte yavaş cevabı durdurmayı
+  dinlemiyordu, uygulama hatası değil; düzeltildi, 34/34). Tarayıcı iPhone tam set: 26 dosyada 598/598 geçti.
+  Android modu yalnız listelerle ilgili dosyalar (t02, t06, t13, t24, t25): 134/134 geçti; Android tam set çalıştırılmadı. Telefonda denenmedi.
+
 ## 2026-12-08 · Claude · 2.22.4
 - **Kullanıcının bulduğu hata (ekran görüntüsü, "bazen"):** Kelimeler ekranında alttaki sekme çubuğu ekranın ortasında, altında boş
   satırlar. Neden: klavye kapandıktan sonra iOS sayfa ölçüsünü bazen küçük bırakıyor. `js/main.js` `remeasure()` (yalnız iPhone):

@@ -18,6 +18,14 @@ export function remainingWords(words, items) {
   return words.filter(w => !got.has(w.toLowerCase()) && !state.byKey.has(cardKey({ word: w, lang: state.lang })));
 }
 
+/** The card of a typed word, if there is one: same key, same shown form ("der See"), or "sich …" for a German verb
+ *  (2.20). Used by Kelime ekle and by a list's own add box (2.22.5). */
+export function cardFinder() {
+  const byDisplay = new Map(state.cards.map(c => [displayWord(c).toLowerCase(), c]));
+  return w => state.byKey.get(cardKey({ word: w, lang: state.lang })) || byDisplay.get(w.toLowerCase())
+    || (state.lang === 'de' ? state.byKey.get(cardKey({ word: 'sich ' + w, lang: 'de' })) : null) || null;
+}
+
 /** Prepares and saves cards for `words`. Returns {saved, existing, invalid, missing}. Nothing is saved on error. */
 export async function autoAddWords(words, { onProgress, signal, listId = null, context = null } = {}) {
   const lang = state.lang;

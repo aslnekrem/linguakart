@@ -665,6 +665,14 @@ input.switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2p
 .genre-grid { gap: 9px; }
 .genre-grid .fchip { font-size: 15px; padding: 9px 15px; }
 #story-typed { min-height: 92px; font-size: 16px; }
+/* 2.22.5 a list's own add box (input + Ekle on one line; the progress line with "Durdur" under it) */
+.list-detail .list-part { display: contents; }
+.list-add-row { flex-wrap: nowrap; gap: 8px; }
+.list-add-row .input { font-size: 16px; }
+.list-add-row .btn { flex: none; }
+.list-add-progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.list-add-progress > span { flex: 1; min-width: 0; }
+.list-add-progress:empty { display: none; }
 .pick-words { max-height: 52vh; }
 .pick-words .check small { margin-left: auto; text-align: right; }
 .pick-count { margin-right: auto; align-self: center; }
