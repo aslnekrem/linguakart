@@ -75,7 +75,9 @@ export default async function () {
   await t.click('.sheet .row-end .btn.primary'); await t.sleep(400);
   t.check('Kaydet: listeye eklendi', (await t.db('lists', 'en'))[0].cardIds.includes(lft.id));
   await t.go('#/liste/' + list.id, 800);
-  await t.click('.word-row.with-action .icon-btn'); await t.sleep(400);
+  t.check('liste satırlarında × yok; çıkarmak ⋯ menüsünde (2.23)', !(await t.exists('#list-words .icon-btn')) && await t.exists('#list-words .word-row'));
+  await t.click('#list-menu'); await t.menuItem('/Kelimeleri çıkar/'); await t.sleep(300);
+  await t.click('#list-words .word-row'); await t.click('#list-sel-remove'); await t.sleep(400);
   t.check('listeden çıkarınca kart arşivde kalır', (await t.db('lists', 'en'))[0].cardIds.length === 0 && (await t.db('cards', 'en')).length === 5);
 
   // study: full screen, flip, next, back
@@ -103,7 +105,7 @@ export default async function () {
   await t.click('.sheet .btn.primary'); await t.sleep(600);
   t.check('yarıda bırakılan quiz kaydedilmedi', (await t.db('quizzes', 'en')).length === 0 && (await t.db('reviews', 'en')).length === 0);
   // complete quiz: answer the first option each time
-  await t.go('#/quiz'); await t.click('.quiz-custom summary'); await t.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await t.click('#quiz-len button:nth-child(1)'); await t.click('#quiz-start'); await t.sleep(700);
+  await t.go('#/quiz'); await t.click('.quiz-custom summary'); await t.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await t.quizCount(5); await t.click('#quiz-start'); await t.sleep(700);
   const optCount = await t.eval(`document.querySelectorAll('#quiz-options .option').length`);
   t.check('4 seçenek (gerçek kartlardan)', optCount === 4, String(optCount));
   for (let i = 0; i < 5; i++) {

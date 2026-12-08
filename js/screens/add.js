@@ -17,7 +17,8 @@ import { pkey, focus } from '../profiles.js';
 const draftKey = () => pkey('lk2.addDraft.' + state.lang);
 const readDraft = () => { try { return localStorage.getItem(draftKey()) || ''; } catch (_) { return ''; } };
 const writeDraft = v => { try { v ? localStorage.setItem(draftKey(), v) : localStorage.removeItem(draftKey()); } catch (_) {} };
-const PLACEHOLDER = { en: 'look forward to\nresilient\nrun out of', de: 'auf jeden Fall\nder See\nsich freuen' };
+// 2.23 "ör.": without it a new person took the grey words for words already typed in
+const PLACEHOLDER = { en: 'ör. look forward to\nresilient\nrun out of', de: 'ör. auf jeden Fall\nder See\nsich freuen' };
 const ROUND = 40;     // words saved together: a long list keeps what is done when it stops halfway
 const SHOW_CHIPS = 60; // a long list shows its first words and "+N"
 // the list chosen under the box (per person and language), so the next round of a long list goes there too

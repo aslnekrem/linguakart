@@ -10,7 +10,7 @@ export default async function () {
   await a.go('#/listeler'); await a.click('#lists-new'); await a.type('#list-name', 'Meyve'); await a.click('#list-name-save'); await a.sleep(300);
   const ids = (await a.db('cards', 'en')).map(c => c.id);
   await a.eval(`(async()=>{const s=await import('./js/state.js'); const l=s.state.lists[0]; await s.saveList({...l, cardIds:${JSON.stringify(ids.slice(0, 2))}});})()`);
-  await a.go('#/quiz'); await a.click('.quiz-custom summary'); await a.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await a.click('#quiz-len button:nth-child(1)'); await a.click('#quiz-start'); await a.sleep(600);
+  await a.go('#/quiz'); await a.click('.quiz-custom summary'); await a.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await a.quizCount(5); await a.click('#quiz-start'); await a.sleep(600);
   for (let i = 0; i < 4; i++) { await a.click('#quiz-options .option'); await a.sleep(150); await a.click('#quiz-next'); await a.sleep(200); }
   await a.waitFor(`/kaydedildi/.test(document.querySelector('#quiz-save')?.textContent||'')`, 3000);
   // German: card + illustrated book with a picture

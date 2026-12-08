@@ -237,6 +237,7 @@ h3.cv-label { font-size: 1em; margin: 0 0 2px; }
 .cv-defs li { padding: 2px 0; }
 
 /* ---------- words ---------- */
+.sticky-tools[hidden] { display: none; }
 .sticky-tools { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: calc(var(--safe-top) + 6px) 0 6px; margin-top: calc(-1 * var(--safe-top) - 6px); display: flex; flex-direction: column; gap: 8px; }
 .filter-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .filter-chips::-webkit-scrollbar { display: none; }
@@ -668,16 +669,21 @@ input.switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2p
 /* 2.22.6 a small dot after a word added in the last 3 days (and before "N son eklenen" in a count line) */
 .new-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 7px; vertical-align: 0.12em; }
 .count .new-dot, .screen-head .sub .new-dot { margin: 0 4px 0 0; vertical-align: 0.05em; }
-/* 2.22.5 a list's own add box (input + Ekle on one line; the progress line with "Durdur" under it) */
+/* 2.23 a list: three actions side by side (icon above the word), the words without ×, adding and removing in ⋯ */
 .list-detail .list-part { display: contents; }
-.list-add-row { flex-wrap: nowrap; gap: 8px; }
-.list-add-row .input { font-size: 16px; }
-.list-add-row .btn { flex: none; }
-.list-add-progress { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.list-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.list-actions .btn { flex-direction: column; gap: 3px; min-height: 64px; padding: 8px 4px; font-size: 15px; }
+.list-actions .btn .ico { width: 22px; height: 22px; }
+.list-detail .word-list[hidden] { display: none; }
+.head-btns { display: inline-flex; align-items: center; gap: 6px; }
+.list-empty-actions { width: 100%; max-width: 320px; }
+#list-add-input { font-size: 16px; }
+.list-add-progress { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
 .list-add-progress > span { flex: 1; min-width: 0; }
 .list-add-progress:empty { display: none; }
 .pick-words { max-height: 52vh; }
-.pick-words .check small { margin-left: auto; text-align: right; }
+.pick-words .check small { margin-left: auto; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-words .check > span { flex: none; max-width: 60%; overflow-wrap: anywhere; }
 .pick-count { margin-right: auto; align-self: center; }
 .rp-status { font-size: 14px; color: var(--text-2); margin-top: 8px; }
 /* in the reader the top bar holds close / listen / menu and the word panel sits at the bottom:
@@ -803,5 +809,9 @@ body:has(#reader) #toasts { top: calc(var(--safe-top) + 62px); }
 .quiz-custom { border-top: 1px solid var(--line); }
 .quiz-custom > summary { cursor: pointer; color: var(--accent-ink); font-weight: 650; padding: 14px 0; }
 .quiz-custom { margin-top: 18px; }
+/* 2.23 the number of questions: − 8 + (the big button above shows the same number) */
+.quiz-count-field { gap: 4px; }
+.quiz-count-field .count-row { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.quiz-count-field .link { align-self: flex-start; }
 #home-help { color: var(--text); text-align: start; font-family: inherit; }
 

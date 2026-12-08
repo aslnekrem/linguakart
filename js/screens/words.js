@@ -5,7 +5,11 @@ import { header, back, go } from '../main.js';
 import { LANGS, LEVELS, EXAMPLE_LEVELS, displayWord, fromExternal } from '../model.js';
 import { cardWithToggle, LABELS } from '../cardview.js';
 
-const FILTERS = [['all', 'Tümü'], ['due', 'Tekrar zamanı'], ['new', 'Yeni'], ['learned', 'Öğrenilen'], ['recent', 'Son eklenenler']];
+// 2.23: "Yeni" was mixed up with "Son eklenenler" and the last chip was cut off on the phone (the user). "Yeni" means
+// "never asked in a Quiz" ("Sorulmamış" now); "Son eklenenler" left the row (the dot shows new words) and comes back,
+// first, only after adding words. No "Tümü" either: a chip is a switch, tapping the lit one shows every word again.
+const FILTERS = [['due', 'Tekrar zamanı'], ['new', 'Sorulmamış'], ['learned', 'Öğrenilen']];
+const RECENT = ['recent', 'Son eklenenler'];
 let lastFilter = 'all', lastSearch = '';
 
 export function segmented(active) {
@@ -38,6 +42,7 @@ export function renderList(ctx) {
   const listEl = h('div.word-list#words-list');
   const countEl = h('p.muted.count#words-count');
   const bar = h('div.action-bar#words-actions', { hidden: true });
+  const tools = h('div.sticky-tools', search, filterBar, countEl); // 2.23: hidden while there is no word (a new person saw an empty search and filters)
   const selectBtn = h('button.btn.small.ghost#words-select', { type: 'button', onclick: () => (sel.on ? sel.stop() : sel.start()) }, 'Seç');
   let rows = [];
   const screen = h('section.screen.words');
@@ -45,7 +50,7 @@ export function renderList(ctx) {
 
   function drawBar() {
     selectBtn.textContent = sel.on ? 'Vazgeç' : 'Seç';
-    selectBtn.hidden = !state.cards.length;
+    selectBtn.hidden = !state.cards.length; tools.hidden = !state.cards.length;
     bar.hidden = !sel.on; screen.classList.toggle('has-bar', sel.on);
     if (!sel.on) return;
     const ids = () => [...sel.ids].filter(id => state.byId.has(id)), n = sel.ids.size;
@@ -66,7 +71,7 @@ export function renderList(ctx) {
 
   function draw() {
     const q = trLower(search.value.trim()), today = todayKey();
-    filterBar.replaceChildren(...FILTERS.map(([k, label]) => h('button.fchip', { type: 'button', class: k === lastFilter ? 'on' : '', 'aria-pressed': String(k === lastFilter), onclick: () => { lastFilter = k; draw(); } }, label)));
+    filterBar.replaceChildren(...[...(lastFilter === 'recent' ? [RECENT] : []), ...FILTERS].map(([k, label]) => h('button.fchip', { type: 'button', class: k === lastFilter ? 'on' : '', 'aria-pressed': String(k === lastFilter), dataset: { f: k }, onclick: () => { lastFilter = lastFilter === k ? 'all' : k; draw(); } }, label)));
     rows = state.cards.filter(c => matches(c, lastFilter, today) &&
       (!q || trLower(displayWord(c)).includes(q) || trLower(c.word).includes(q) || c.meanings.some(m => trLower(m.tr).includes(q) || trLower(m.t).includes(q))));
     fill(countEl, `${rows.length} kelime` + (lastFilter !== 'all' || q ? ` (toplam ${state.cards.length})` : ''), lastFilter === 'recent' ? null : newCount(rows));
@@ -96,7 +101,7 @@ export function renderList(ctx) {
   screen.append(...[ // filter: append(null) writes "null" (seen with a single card)
     header('Kelimeler', { right: selectBtn }),
     segmented('words'),
-    h('div.sticky-tools', search, filterBar, countEl),
+    tools,
     listEl,
     state.cards.length > 1 ? h('p.hint.center.sel-tip', 'İpucu: bir kelimeye basılı tutarak da seçebilirsin (toplu silme, listeye ekleme).') : null,
     bar].filter(Boolean));

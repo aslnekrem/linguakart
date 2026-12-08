@@ -8,10 +8,10 @@ import { applyAnswer } from '../srs.js';
 import { speakButton } from '../cardview.js';
 import { speak, supported as speechSupported } from '../speech.js';
 import { logActivity } from './stats.js';
-import { TYPES, checkTyped, clozeOf } from '../quizlogic.js';
+import { TYPES, checkTyped, clozeOf, defaultCount, stepCount } from '../quizlogic.js';
+import { pkey } from '../profiles.js';
 
 const DIRS = { 'to-tr': 'Kelime → Türkçe', 'from-tr': 'Türkçe → Kelime', mix: 'Karışık' };
-const LENGTHS = [5, 10, 20];
 const ARTS = ['der', 'die', 'das'];
 export const firstTr = c => (c.meanings.find(m => m.tr)?.tr || '').split(/[;,]/)[0].trim();
 const posGroup = p => {
@@ -37,7 +37,17 @@ const poolLabel = p => p.startsWith('list:') ? 'Liste: ' + (state.lists.find(l =
   : { all: 'Tüm kelimelerim', due: 'Tekrar zamanı gelenler', new: 'Henüz sorulmayanlar', wrong: 'Daha önce yanlış yaptıklarım' }[p] || p;
 
 const typesFor = lang => Object.keys(TYPES).filter(t => (t !== 'article' || lang === 'de') && (t !== 'listen' || speechSupported()));
-let lastSettings = { dir: 'mix', n: 10, types: null };
+
+// 2.23: the choices of "Testi özelleştir" are kept for each group, so each list has its own number of questions
+// (before, the big button always said "5 soruyla başla" whatever was chosen below it — the user's report).
+const qkey = () => pkey('lk2.quiz.' + state.lang);
+const savedQuiz = () => { try { return JSON.parse(localStorage.getItem(qkey()) || '{}') || {}; } catch (_) { return {}; } };
+function saveQuiz(pool, s) {
+  const all = savedQuiz();
+  all._last = { dir: s.dir, types: s.types }; // a group never customised starts with the last kinds of questions
+  if (!pool.startsWith('ids:')) all[pool] = s;
+  try { localStorage.setItem(qkey(), JSON.stringify(all)); } catch (_) {}
+}
 
 export function renderSetup(ctx) {
   const count = state.cards.length;
@@ -46,47 +56,61 @@ export function renderSetup(ctx) {
       h('p.muted', count ? 'Dört kartın olduğunda test de çözebilirsin.' : 'Eklediğin kelimelerle burada test çözebilirsin.'),
       h('a.btn.primary.big.full', { href: count ? '#/calis?src=all' : '#/ekle' }, count ? 'Kartları çalış' : 'Kelime ekle')));
   const pools = ['all', 'due', 'new', 'wrong', ...state.lists.map(l => 'list:' + l.id)];
-  let pool = ctx.query.pool && (pools.includes(ctx.query.pool) || ctx.query.pool.startsWith('ids:')) ? ctx.query.pool : 'all';
+  const pool = ctx.query.pool && (pools.includes(ctx.query.pool) || ctx.query.pool.startsWith('ids:')) ? ctx.query.pool : 'all';
   if (pool.startsWith('ids:') && !pools.includes(pool)) pools.unshift(pool);
-  const quickCount = Math.min(5, poolCards(pool).filter(firstTr).length);
-  const quickHref = '#/quiz-oyna?pool=' + encodeURIComponent(pool) + '&dir=mix&n=5';
   const available = typesFor(state.lang);
-  let { dir, n } = lastSettings;
-  let types = new Set((lastSettings.types || available).filter(t => available.includes(t)));
+  const saved = savedQuiz(), mine = saved[pool] || {}, last = saved._last || {};
+  let dir = DIRS[mine.dir] ? mine.dir : DIRS[last.dir] ? last.dir : 'mix';
+  let types = new Set((mine.types || last.types || available).filter(t => available.includes(t)));
   if (!types.size) types = new Set(available);
-  const avail = h('p.hint#quiz-avail');
-  const startBtn = h('button.btn.primary.big#quiz-start', { type: 'button', onclick: () => {
-    lastSettings = { dir, n, types: [...types] };
-    go(`#/quiz-oyna?pool=${encodeURIComponent(pool)}&dir=${dir}&n=${n}&types=${[...types].join(',')}`);
-  } }, 'Başla ›');
-  const seg = (items, cur, set, id) => h('div.segmented.wrap', { id }, items.map(([v, label]) => h('button', { type: 'button', class: v === cur() ? 'on' : '', 'aria-pressed': String(v === cur()), onclick: e => { set(v); [...e.currentTarget.parentElement.children].forEach(b => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); refresh(); } }, label)));
-  const poolSel = h('select.input#quiz-pool', { onchange: e => { pool = e.target.value; refresh(); } }, pools.map(p => h('option', { value: p, selected: p === pool }, poolLabel(p))));
+  // nSet: the person chose the number; otherwise it follows the size of the group (a list that grows gets more questions)
+  let nSet = Number.isInteger(mine.n) && mine.n > 0, n = nSet ? mine.n : 0;
+  const askable = () => poolCards(pool).filter(c => firstTr(c) && fitsOf(c, [...types]).length).length;
+  const qCount = () => { const k = askable(); return Math.min(k, nSet ? n : defaultCount(pool, k)); };
+  const remember = () => saveQuiz(pool, { dir, types: [...types], ...(nSet ? { n } : {}) });
+  const start = () => { remember(); go(`#/quiz-oyna?pool=${encodeURIComponent(pool)}&dir=${dir}&n=${qCount()}&types=${[...types].join(',')}`); };
+  // the button at the top and the one under the settings are the same button: they always show the same number
+  const quickBtn = h('button.btn.primary.big.full#quiz-quick', { type: 'button', onclick: start });
+  const startBtn = h('button.btn.primary.big.full#quiz-start', { type: 'button', onclick: start });
+  const summary = h('p.muted#quiz-summary');
+  const setN = v => { n = v; nSet = true; remember(); refresh(); };
+  const value = h('strong#quiz-count-value');
+  const minus = h('button.step#quiz-count-minus', { type: 'button', 'aria-label': 'Daha az soru', onclick: () => setN(stepCount(qCount(), -1, askable())) }, '−');
+  const plus = h('button.step#quiz-count-plus', { type: 'button', 'aria-label': 'Daha çok soru', onclick: () => setN(stepCount(qCount(), 1, askable())) }, '+');
+  const allBtn = h('button.link.small#quiz-count-all', { type: 'button', onclick: () => setN(askable()) });
+  const countNote = h('p.hint#quiz-avail');
+  const seg = (items, cur, set, id) => h('div.segmented.wrap', { id }, items.map(([v, label]) => h('button', { type: 'button', class: v === cur() ? 'on' : '', 'aria-pressed': String(v === cur()), onclick: e => { set(v); [...e.currentTarget.parentElement.children].forEach(b => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); remember(); refresh(); } }, label)));
+  // another group: the screen again with that group's own choices (the settings stay open)
+  const poolSel = h('select.input#quiz-pool', { onchange: e => go('#/quiz?pool=' + encodeURIComponent(e.target.value) + '&ozel=1', { replace: true }) }, pools.map(p => h('option', { value: p, selected: p === pool }, poolLabel(p))));
   const dirField = h('div.field#quiz-dir-field', h('span', 'Seçmeli soruların yönü'), seg(Object.entries(DIRS), () => dir, v => dir = v, 'quiz-dir'));
   const typeGrid = h('div.type-grid#quiz-types', available.map(t => {
     const box = h('input', { type: 'checkbox', checked: types.has(t), value: t, onchange: e => {
       if (e.target.checked) types.add(t); else if (types.size > 1) types.delete(t); else { e.target.checked = true; toast('En az bir soru türü seçili olmalı.', 'info'); }
-      refresh();
+      remember(); refresh();
     } });
     return h('label', box, h('span', TYPES[t][0], h('small', TYPES[t][1])));
   }));
   function refresh() {
-    const k = poolCards(pool).filter(c => firstTr(c) && fitsOf(c, [...types]).length).length;
-    avail.textContent = state.cards.length < 4 ? 'Quiz için en az 4 kartın olmalı (seçenekler gerçek kartlarından seçilir).'
-      : k ? `${k} uygun kart · ${Math.min(k, n)} soru sorulacak` : 'Bu grupta seçili soru türlerine uygun kart yok.';
-    startBtn.disabled = state.cards.length < 4 || !k;
+    const k = askable(), q = qCount();
+    summary.textContent = k ? `${k} kelimeden ${q} soru` : 'Bu grupta seçili soru türlerine uygun kart yok.';
+    for (const b of [quickBtn, startBtn]) { b.textContent = k ? `${q} soruyla başla` : 'Başla'; b.disabled = !k; }
+    value.textContent = String(q);
+    minus.disabled = q <= 1; plus.disabled = q >= k;
+    allBtn.textContent = `Hepsini sor (${k})`; allBtn.hidden = q >= k;
+    countNote.textContent = !k ? '' : nSet ? (pool.startsWith('ids:') ? '' : 'Bu sayı bu grup için hatırlanır.')
+      : pool.startsWith('list:') ? 'Kendiliğinden listenin yaklaşık beşte biri (en az 5). Değiştirirsen bu liste için hatırlanır.' : '';
     dirField.hidden = !types.has('choice');
   }
   refresh();
   return h('section.screen.quiz-setup',
     header('Quiz', { backTo: '#/kartlar' }),
-    quickCount ? h('div.practice-intro', icon('quiz'), h('h2', 'Kısa test'), h('p.muted', poolLabel(pool)),
-      h('a.btn.primary.big.full#quiz-quick', { href: quickHref }, quickCount + ' soruyla başla')) : null,
-    h('details.quiz-custom', { open: !quickCount }, h('summary', 'Testi özelleştir'), h('div.quiz-fields',
+    h('div.practice-intro', icon('quiz'), h('h2#quiz-title', poolLabel(pool)), summary, quickBtn),
+    h('details.quiz-custom', { open: !!ctx.query.ozel || !askable() }, h('summary', 'Testi özelleştir'), h('div.quiz-fields',
     h('label.field', h('span', 'Hangi kelimeler?'), poolSel),
+    h('div.field.quiz-count-field', h('div.opt-row.count-row#quiz-count', h('span.opt-label', 'Soru sayısı'), h('span.stepper', minus, value, plus)), allBtn),
     h('div.field', h('span', 'Soru türleri (karışık sorulur)'), typeGrid),
     dirField,
-    h('div.field', h('span', 'Soru sayısı'), seg(LENGTHS.map(x => [x, String(x)]), () => n, v => n = v, 'quiz-len')),
-    avail, startBtn)));
+    countNote, startBtn)));
 }
 
 /** Question types (of the chosen ones) a card can be asked with. */
@@ -140,16 +164,17 @@ export function buildQuestions(cards, dir, count, types = ['choice']) {
 }
 
 export function renderPlay(ctx) {
-  const pool = ctx.query.pool || 'all', dir = DIRS[ctx.query.dir] ? ctx.query.dir : 'mix', n = LENGTHS.includes(Number(ctx.query.n)) ? Number(ctx.query.n) : 10;
+  const pool = ctx.query.pool || 'all', dir = DIRS[ctx.query.dir] ? ctx.query.dir : 'mix', n = Math.max(1, Math.min(500, parseInt(ctx.query.n, 10) || 10));
+  const home = ctx.query.from || pool; // "Yeni Quiz" returns to this group (2.23: before, always to "Tüm kelimelerim")
   const types = (ctx.query.types ? ctx.query.types.split(',') : typesFor(state.lang)).filter(t => typesFor(state.lang).includes(t));
   const typesParam = (types.length ? types : ['choice']).join(',');
   const L = LANGS[state.lang];
   const questions = state.cards.length >= 4 ? buildQuestions(poolCards(pool), dir, n, types.length ? types : ['choice']) : [];
-  const leave = () => back('#/quiz');
+  const leave = () => back('#/quiz?pool=' + encodeURIComponent(home));
   if (!questions.length) {
     return h('section.quiz.fs', h('div.fs-top', h('button.icon-btn#quiz-close', { type: 'button', 'aria-label': 'Kapat', onclick: leave }, icon('close'))),
       h('div.empty', h('h2', 'Soru hazırlanamadı'), h('p', state.cards.length < 4 ? 'Quiz için en az 4 kartın olmalı.' : `“${poolLabel(pool)}” grubunda soru sorulacak kart yok.`),
-        h('a.btn.primary', { href: '#/quiz' }, 'Quiz ayarları')));
+        h('a.btn.primary', { href: '#/quiz?pool=' + encodeURIComponent(home) }, 'Quiz ayarları')));
   }
   const answers = []; // {card, correct, given}
   let qi = 0, answered = false, saved = false, finished = false;
@@ -258,8 +283,8 @@ export function renderPlay(ctx) {
       wrong.length ? h('div.wrong-list', h('h3', 'Yanlış yaptıkların'), wrong.map(a => h('a.wrong-row', { href: '#/kelime/' + a.card.id },
         h('strong', displayWord(a.card)), h('span', firstTr(a.card)), h('small', 'Senin cevabın: ' + a.given)))) : null,
       h('div.col',
-        wrong.length ? h('a.btn.primary#quiz-retry', { href: `#/quiz-oyna?pool=${encodeURIComponent('ids:' + wrong.map(a => a.card.id).join(','))}&dir=${dir}&n=20&types=${typesParam}` }, icon('repeat'), 'Yanlışları tekrar et') : null,
-        h('a.btn.ghost', { href: '#/quiz' }, 'Yeni Quiz'),
+        wrong.length ? h('a.btn.primary#quiz-retry', { href: `#/quiz-oyna?pool=${encodeURIComponent('ids:' + wrong.map(a => a.card.id).join(','))}&dir=${dir}&n=${wrong.length}&types=${typesParam}&from=${encodeURIComponent(home)}` }, icon('repeat'), 'Yanlışları tekrar et') : null,
+        h('a.btn.ghost#quiz-again', { href: '#/quiz?pool=' + encodeURIComponent(home) }, 'Yeni Quiz'),
         h('button.btn.ghost', { type: 'button', onclick: () => go('#/kartlar') }, 'Bugün ekranına dön'))));
     await trySave();
   }

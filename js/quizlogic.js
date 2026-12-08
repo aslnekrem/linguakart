@@ -82,3 +82,21 @@ export function clozeOf(card) {
   }
   return null;
 }
+
+// ---------- How many questions (2.23, the user: "listenin yüzde 20'si, istersek özelleştirelim") ----------
+/** Default number of questions for a group of `k` askable cards: a list gets 20 % of its words, at least 5 and at
+ *  most 30 (a 10-word list would get only 2 questions); a story's words get all of them up to 20; other groups 10. */
+export function defaultCount(pool, k) {
+  if (!k) return 0;
+  if (pool.startsWith('list:')) return Math.min(k, Math.max(5, Math.min(30, Math.round(k * 0.2))));
+  if (pool.startsWith('ids:')) return Math.min(k, 20);
+  return Math.min(k, 10);
+}
+/** − / + steps: one by one up to 10, then by fives up to 50, then by tens; never past `max`, never below 1. */
+export function stepCount(n, dir, max) {
+  const size = x => (x < 10 ? 1 : x < 50 ? 5 : 10);
+  let next;
+  if (dir > 0) { const s = size(n); next = n < 10 ? n + 1 : Math.floor(n / s) * s + s; }
+  else { const s = size(n - 1); next = n <= 10 ? n - 1 : n % s ? Math.floor(n / s) * s : n - s; }
+  return Math.max(1, Math.min(max, next));
+}

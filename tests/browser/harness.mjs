@@ -47,6 +47,10 @@ export async function start(name, { width = 390, height = 844 } = {}) {
       for (const g of names) if (g !== 'Sürpriz') await t.click(`.sheet .fchip[data-value="${g}"]`);
       const ok = await t.click('#story-genre-done'); await b.sleep(250); return ok;
     },
+    /** 2.23 Quiz: − / + until the number of questions is n (it stops at the number of cards there are). */
+    quizCount: n => b.eval(`(()=>{ for (let i = 0; i < 80; i++) { const v = +document.querySelector('#quiz-count-value').textContent; if (v === ${n}) return true; const btn = document.querySelector(v > ${n} ? '#quiz-count-minus' : '#quiz-count-plus'); if (btn.disabled) return false; btn.click(); } return false; })()`),
+    /** A row of the open ⋯ menu (sheet) by its text. */
+    menuItem: re => b.eval(`(()=>{ const x = [...document.querySelectorAll('.sheet .menu-item')].find(b => ${re}.test(b.textContent)); if (!x) return false; x.click(); return true; })()`),
     async type(sel, text) { return b.eval(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return false; el.focus(); el.value=${JSON.stringify(text)}; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); return true;})()`); },
     /** 2.16: there is no paste box any more; '#add-json' / '#story-json' hand a ready card pack / story file to the
      *  app's own preview (the same one the AI result goes through), so the save steps are still tested. */

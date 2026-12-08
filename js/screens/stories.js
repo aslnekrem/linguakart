@@ -54,6 +54,11 @@ export function progressOf(book, rd) {
   return Math.min(100, Math.max(now, rd.maxPct || 0));
 }
 
+/** "Baştan oku" (2.23): reading starts again from 0 % — before, the book stayed "Okundu" (the user's report). The marked
+ *  words stay; `reads` counts the finished readings. */
+export const restartReading = (r, bookId) => ({ ...(r || { bookId, lang: state.lang, marks: [] }), chapter: 0, para: 0, page: 0, end: false,
+  finished: false, maxPct: 0, reads: (r?.reads || 0) + (r?.finished ? 1 : 0), updatedAt: Date.now() });
+
 /** My cards that appear in a book: the ones it was written with plus every card word found in its text. */
 export function bookCardIds(book) {
   const text = ' ' + book.chapters.flatMap(c => c.blocks).join(' ').toLocaleLowerCase() + ' ';
@@ -128,7 +133,7 @@ export async function renderLibrary(ctx) {
     const more = () => { const ids = bookCardIds(b); menu([
       b.continuation ? { label: `Hikâyeyi tamamla (${b.chapters.length}/${b.continuation.plan.chapters.length} bölüm)`, icon: 'spark', onclick: () => continueBook(b, ctx) } : null,
       ids.length ? { label: `Kelimeleriyle Quiz (${ids.length})`, icon: 'quiz', onclick: () => go('#/quiz?pool=' + encodeURIComponent('ids:' + ids.join(','))) } : null,
-      { label: 'Baştan oku', icon: 'repeat', onclick: async () => { const r = rd.get(b.id); await db.put('reading', { ...(r || { bookId: b.id, lang: state.lang, marks: [] }), chapter: 0, para: 0, page: 0, updatedAt: Date.now() }); go('#/oku/' + b.id); } },
+      { label: 'Baştan oku', icon: 'repeat', onclick: async () => { await db.put('reading', restartReading(rd.get(b.id), b.id)); go('#/oku/' + b.id); } },
       { label: 'Dosya olarak indir', icon: 'file', onclick: () => download(`${b.title.replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 40)}.json`, JSON.stringify(storyToExternal(b), null, 1)) },
       { label: 'Kitabı sil', icon: 'trash', danger: true, onclick: async () => {
         if (!await confirmBox(`“${b.title}” kitaplıktan silinsin mi? Okuma konumu ve işaretlerin de silinir.`, { ok: 'Sil', danger: true })) return;
@@ -313,6 +318,8 @@ export async function renderCreate(ctx) {
   const L = LANGS[state.lang];
   if (ctx.query.mod === 'rastgele') draft.mode = 'none';
   if (ctx.query.mod === 'karisik') { draft.mode = 'mine'; draft.source = 'all'; draft.chosen = null; }
+  // 2.23: "Hikâye yaz" on a list opens the form with that list chosen: one tap to "Hikâye oluştur"
+  if (ctx.query.liste && state.lists.some(l => l.id === ctx.query.liste)) Object.assign(draft, { mode: 'mine', source: 'list:' + ctx.query.liste, chosen: null, count: null, manual: false });
   if (!draft.genres) draft.genres = [focus() === 'work' ? 'İş hayatı' : 'Sürpriz'];
   if (!STORY_LENGTHS[draft.length]) draft.length = 'medium';
   const today = todayKey();

@@ -72,6 +72,21 @@ export default async function () {
   t.check('kitap bitip başa dönüldü', (await t.eval(`document.getElementById('reader').lkReader.page`)) <= 2, String(total));
   await t.click('#reader-close'); await t.sleep(900);
   t.check('bitmiş kitap geri dönülse de “Okundu” görünür', /Okundu/.test(await t.text('.book-row .book-info') || ''), await t.text('.book-row .book-info'));
+  // 2.23: "Baştan oku" (library) and "Baştan başla" (reader) start the progress again from 0 %
+  await t.click('.book-row .icon-btn'); await t.menuItem('/Baştan oku/'); await t.waitFor(`document.getElementById('reader')?.lkReader?.total > 2 ? 1 : null`, 6000); await t.sleep(700);
+  t.check('“Baştan oku”: kitap ilk sayfada açılır', (await t.eval(`document.getElementById('reader').lkReader.page`)) === 0);
+  await t.click('#reader-close'); await t.sleep(900);
+  const again = await t.text('.book-row .book-info small.muted');
+  t.check('“Baştan oku”dan sonra artık “Okundu” değil, yüzde baştan', /^%\d+ okundu$/.test(again || '') && parseInt(again.slice(1)) < 50, again);
+  const rec1 = (await t.db('reading', 'en'))[0];
+  t.check('bitirme sayısı saklanır (reads: 1), işaretler kalır', rec1?.reads === 1 && rec1.finished === false && Array.isArray(rec1.marks), JSON.stringify({ reads: rec1?.reads, finished: rec1?.finished }));
+  await t.click('.book-row .book-cover'); await t.waitFor(`document.getElementById('reader')?.lkReader?.total > 2 ? 1 : null`, 6000); await t.sleep(600);
+  for (let i = 0; i < total + 2; i++) { await t.eval(key('ArrowRight')); await t.sleep(60); }
+  await t.sleep(700);
+  await t.click('#reader-menu'); await t.sleep(300); await t.click('#reader-restart'); await t.sleep(900);
+  await t.click('#reader-close'); await t.sleep(900);
+  const again2 = await t.text('.book-row .book-info small.muted');
+  t.check('okuyucudaki “Baştan başla” da yüzdeyi sıfırlar', /^%\d+ okundu$/.test(again2 || '') && parseInt(again2.slice(1)) < 50 && (await t.db('reading', 'en'))[0]?.reads === 2, again2);
 
   // ---------- books: select and delete ----------
   t.check('Hikâyeler başlığında “Seç”', await t.exists('#stories-select'));

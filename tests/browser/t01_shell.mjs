@@ -16,6 +16,8 @@ export default async function () {
     t.check(`${hash} yatay taşma yok`, !(await t.overflowX()));
     await t.shot('02_' + hash.slice(2).replace('/', '_'));
   }
+  await t.go('#/kelimeler', 600);
+  t.check('kelime yokken Kelimeler’de arama ve filtreler gizli (2.23)', !(await t.exists('#words-search')) && !(await t.exists('#words-filters')) && /Henüz kelime yok/.test(await t.text('#words-list') || ''));
   await t.go('#/kartlar');
   t.check('Kartlar sekmesi seçili', (await t.eval(`document.querySelector('.tab.active')?.dataset.tab`)) === 'kartlar');
   await t.go('#/ekle');

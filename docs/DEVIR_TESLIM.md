@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.22.6** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.23.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -43,6 +43,11 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 - **Süreyi gerçekçi söyle** (tam tarayıcı testi ~10–12 dk; "birkaç dakika" deme). Uzun işi başlatırken süresini söyle.
 - Geliştirirken yalnız ilgili testler; tam set yayından önce (veya gezinme gibi her yeri etkileyen değişiklikte).
 - Yön kararlarını kullanıcı verir; öneri isterse kısa ve öncelikli sun. Yeni tercih, karar veya mimari değişiklik olduğunda devir belgesini güncelle. Her işin sonunda `GUNLUK.md` kaydı ekle.
+- **Kullanıcının eleştirisi (08.12.2026):** "bu gibi hataları nasıl göremiyorsun" (Quiz düğmesi hep "5 soru", "Baştan oku"dan sonra
+  "Okundu") ve "hiçbir fikri söylemiyorsun neredeyse". Bir değişikliği bitti saymadan önce değişen ekranları bir kullanıcı gibi
+  gez (ekran görüntüsüyle): ekrandaki her sayı ve yazı seçilenle uyuşuyor mu, her düğme adının söylediğini yapıyor mu. Testin
+  hatayı "beklenen" diye onaylamasına dikkat (eski testte "5 soruyla başla" denetleniyordu). Kullanıcı kullanımı kolaylaştıran ve
+  görünümü güzelleştiren fikirler bekliyor: her turda düşünülmüş birkaç öneri, bir tavsiyeyle.
 - Kullanıcının tarayıcısını, verisini asla kapatma/silme. Yalnız kendi test süreçlerini durdur.
 - Güvenlik ve gizlilik kuralları `../AGENTS.md`'de. Eski bir Gemini anahtarı sohbette paylaşılmıştı; kullanıcı onu sildi
   (05.12.2026'da denendi: 401). Gerçek anahtarla deneme yalnız ortam değişkeniyle (`LK_GEMINI_KEY`), ekrana yazdırmadan.
@@ -65,6 +70,8 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 | Kart ekranında Quiz/liste bilgi kutusu, ayrı "Bu kartı çalış" / "Listeler" düğmeleri | 2.19'da kaldırıldı; ikisi ⋯ menüsünde |
 | Safari'de 7 gün açılmayınca veri silinmesine karşı yedek hatırlatması | İstenmedi: kullanıcı herkese ana ekrana eklemeyi önerecek |
 | Profil'de "Eski uygulamadan aktar", "Güncellemeleri kontrol et", depolama bilgisi satırı | 2.21.2'de kaldırıldı (kullanıcı onayladı); açılıştaki kendiliğinden eski veri teklifi duruyor |
+| Liste satırlarında × (listeden çıkar), liste ekranında sürekli duran yazı kutusu (2.22.5) | 2.23'te kalktı (kullanıcı: "hepsinin yanında çarpı olmasına gerek yok, üç nokta içine sil özelliği"): ekleme ve çıkarma ⋯ menüsünde |
+| Kelimeler'de "Tümü" ve "Son eklenenler" çipleri, "Yeni" adı | 2.23'te kalktı (satır iPhone'a sığmıyordu, "Yeni" ile "Son eklenenler" karışıyordu): çipler aç/kapa, "Yeni" = "Sorulmamış"; "Son eklenenler" yalnız kelime ekledikten sonra ilk çip olarak görünür |
 | Testleri seyrek çalıştırmak | Gerek yok: testler yapay zekâ hakkı harcamaz (sahte cevaplar), yapay zekâ asistanının token'ı yalnız sonucu okurken gider. Kural aynı: geliştirirken ilgili testler, yayından önce tam set (06.12.2026) |
 
 **Bekliyor (kullanıcı isteyince):** rol yapma sohbeti, dinle ve tekrar et (önce iPhone'da ses tanıma denenmeli), FSRS.
@@ -208,8 +215,17 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   hatırlanır, "+ Yeni liste…" küçük sayfa açar): yeni kartlar ve zaten kartı olan kelimeler o listeye girer. Günlük sınır
   dolarsa kalanlar listesiyle beklemeye alınır (`pending[].listId`); `prepareWaiting` bekleyenleri listeleriyle hazırlar
   (Bugün'deki düğme ve `maybeRetryPending`, bir seferde 80 kelime).
-- **Listenin içinden ekleme (2.22.5, kullanıcı: "listedeyken aklıma bir kelime geldi, orada ekleyebilmeliyim"):** liste
-  ekranında kelimelerin üstünde kutu + "Ekle" (`lists.js`, `#list-add-input`). Kartı olan kelime (`quickadd.cardFinder`, Ekle ekranı
+- **Liste ekranı (2.23, kullanıcı: "oluşturulan kelimelerden eklemeyi kastetmiştim; üç nokta içinde olabilir; hepsinin yanında
+  çarpı olmasına gerek yok, üç nokta içine sil özelliği"):** ekranda yalnız başlık, üç düğme (Kart çalış · Quiz · **Hikâye yaz**,
+  ikonu üstte, tek satır) ve kelimeler (× yok, satır karta gider). ⋯ menüsü: **Kartlarımdan ekle** (listede olmayan kartlar, alfabetik,
+  aramalı, işaretle → "N kelimeyi ekle"; aranan kelimenin kartı yoksa "… için kart yap ve ekle", listede varsa "zaten bu listede"),
+  **Yeni kelime ekle** (aşağıdaki 2.22.5 kutusu artık küçük bir sayfada; Enter/Ekle sayfayı kapatır, ilerleme liste ekranında),
+  **Kelimeleri çıkar veya sil** (seçim modu; basılı tutmak da başlatır; alt çubuk: Başka listeye = taşı, Listeden çıkar = kart kalır,
+  Sil = kart kalıcı olarak, sorarak), Adını değiştir, Listeyi sil. Boş listede iki düğme (Kartlarımdan ekle / Yeni kelime ekle).
+  Bağlı değilken yazılan kelime anahtar rehberinden dönünce **kendiliğinden** eklenir (`waitingForKey`). "Hikâye yaz" =
+  `#/hikaye-yeni?liste=<id>` (form o listeyle açılır, ‹ listeye döner).
+- **Listenin içinden ekleme (2.22.5, kullanıcı: "listedeyken aklıma bir kelime geldi, orada ekleyebilmeliyim"):** 2.23'ten beri
+  ⋯ › "Yeni kelime ekle" sayfasındaki kutu + "Ekle" (`lists.js`, `#list-add-input`). Kartı olan kelime (`quickadd.cardFinder`, Ekle ekranı
   da bunu kullanır) hemen listeye girer, yapay zekâ gerekmez; yeni kelime `autoAddWords(…, { listId })` ile hazırlanıp listeye girer.
   Hazırlanırken yazılanlar sıraya girer ("N kelime sırada"), "Durdur" kelimeleri kutuya geri koyar, günlük sınırda liste ile bekler,
   bağlı değilse kelime kutuda kalır ve anahtar rehberi açılır (`geri=liste/<id>`). "Eklemeden önce göster" açıksa aynı önizleme
@@ -219,6 +235,9 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   (`state.lists` ada göre, Türkçe sıralama; `cardsOfList` `state.cards` sırasıyla; listenin `cardIds` sırası veride aynen kalır;
   çalışma ve Quiz kendi sıralarını kullanır). "En yeni üstte" sıralama İSTENMEDİ: bunun yerine son 3 günde eklenen kelimenin yanında
   küçük nokta (`words.isRecent/newDot`, Kelimeler ve liste ekranı) ve sayı satırında "· ● N son eklenen".
+- **Kelimeler filtreleri (2.23):** üç çip, aç/kapa: Tekrar zamanı · Sorulmamış (Quiz'de hiç sorulmamış; Kart çalış tekrar kaydı
+  tutmaz, bu yüzden "Çalışılmamış" denmedi) · Öğrenilen. "Tümü" yok: açık çipe tekrar dokununca hepsi. "Son eklenenler" yalnız
+  kelime ekledikten sonra (`?yeni=1`) ilk çip olarak çıkar. Kelime yokken arama ve filtreler gizli. 375 px'te sığar (test var).
 - Kısmi yanıtta yalnız başarıyla hazırlanmış veya zaten var olan kelimeler kutudan çıkar. Eksikler (çekimli biçimleri dâhil) aynı kutudan tekrar denenir. Önizleme açıksa eksiklerle Ekle ekranında kalınır.
 - Okuyucudan eklenen ve beklemeye alınan kelimeler kaynak cümleyi taşır. İlk anlam o kullanıma göre istenir. Kartta kaynak cümle ilk örnektir. Eski bekleme kayıtları cümlesiz de çalışır.
 
@@ -256,13 +275,23 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 - Talimat: "Dil kusursuz olsun… kelimeyi yalnız gerçek anlamıyla kullan"; sözlükteki Türkçe karşılık o hikâyedeki anlam.
 - Resimler: Resimsiz / Birkaç / Her bölüme (ücretsiz, ~30 sn/resim). Okuyucu: basılı tut → anlam, "Cümleyi çevir", "Kartını yap".
 - Bugünün hikâyesi, anlama soruları, "Hikâyeyi tamamla".
+- **"Baştan oku" (2.23, kullanıcı: "baştan oku dediğimde neden hâlâ okundu görünüyor"):** kitaplıktaki "Baştan oku" ve okuyucu
+  menüsündeki "Baştan başla" okuma yüzdesini de sıfırlar (`stories.restartReading`: `finished: false, maxPct: 0`); işaretlenen
+  kelimeler kalır, bitirme sayısı `reads` alanında tutulur (şimdilik gösterilmiyor). Geri dönüp sayfa çevirmek yüzdeyi düşürmez (eskisi gibi).
 
 ---
 
 ### 7.6 Günlük hedef ve çalışma
 - Bir profilde, bir dilde ve bir yerel takvim gününde bakılan ve testlerde cevaplanan farklı kartlar birer kez sayılır. Kart çalışırken takvim değişmez. Çalışılan kart kimlikleri `studyDay:<dil>` kaydında günle birlikte tutulur ve yedeklenir.
 - Kart çalışmada kartın tam ön yüzü (ayarlara göre) görünür; "Çevir" Türkçe arka yüzü açar (§7.7). 2.18'deki "Diğer anlamlar ve örnekler" katlanır bölümü 2.19'da kalktı.
-- Dörtten az kart varsa Quiz eldeki kartları çalıştırır veya ilk kelimeyi eklemeye götürür. Dört ve üstünde kısa test en fazla beş uygun kartla başlar. Havuz, tür, yön ve uzunluk “Testi özelleştir” içindedir.
+- Dörtten az kart varsa Quiz eldeki kartları çalıştırır veya ilk kelimeyi eklemeye götürür. Havuz, tür, yön ve soru sayısı “Testi özelleştir” içindedir.
+- **Quiz soru sayısı (2.23, kullanıcı: "listeden açtığım quiz 5 soruyla başla diyor; özelleştirde 20 yaptım hâlâ 5 görünüyor; default
+  listenin yüzde 20'si, istersek o listenin quizini özelleştirelim"):** hata: büyük düğmede 5 sabit yazılıydı. Şimdi üstteki büyük
+  düğme ile ayarların altındaki düğme aynı düğmedir, hep aynı sayıyı gösterir ("N soruyla başla"). Varsayılan
+  (`quizlogic.defaultCount`): liste → %20, **en az 5, en çok 30** (10 kelimelik listede 2 soru olmasın diye; liste 5'ten küçükse
+  hepsi), hikâyenin kelimeleri → hepsi (en çok 20), diğer gruplar → 10. Sayı − / + ile (1'er 10'a kadar, sonra 5'er, 50'den sonra
+  10'ar; "Hepsini sor (N)"). Seçimler grup başına (her liste ayrı) bu cihazda hatırlanır (`lk2.quiz.<dil>`, profil başına);
+  değiştirilmemiş sayı listenin büyüklüğünü izler. "Yeni Quiz" ve × aynı gruba döner (önceden hep "Tüm kelimelerim").
 - **Tekrar takvimi (2.19):** günü gelmemiş bir kart testte doğru bilinirse aralığı ve günü DEĞİŞMEZ (yalnız sayaçlar artar); yanlışsa eskisi gibi bugüne döner (`srs.applyAnswer`). Önceden aynı gün 5 doğru cevap yeni kelimeyi 36 gün sonraya atıyordu. Testte sorular önce günü gelen, sonra hiç sorulmamış, sonra diğer kartlardan seçilir (`quiz.buildQuestions`).
 
 ### 7.7 Kelime kartı düzeni (2.19, kullanıcının kağıt kartları)
@@ -366,6 +395,12 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 - `.md` dosyaları, `tests/`, `tools/`, `docs/` sw listesine girmez.
 - Sahte yapay zekâ cevaplarını gerçek cevabın metniyle yaz: Gemini 429 "billing details" der; sade bir "quota" metni bu hatayı 2.11'den
   2.22.3'e kadar gizledi.
+- **Kapanmayan test tarayıcısı (08.12.2026):** önceki bir çalıştırmadan kalan başsız Chrome (`linguakart2-tests\profile-…`) bir
+  hata ayıklama kapısını tutar; sonraki tam sette başka bir test o eski tarayıcıya bağlanıp yabancı veri görür (t04 Almanca kitap
+  açtı) ve t06 profil klasörünü silemez (`EPERM … profile-backup_a`). Tam setten önce `linguakart2-tests` profilli chrome.exe
+  süreçlerine bak; yalnız bunları durdur (kullanıcının tarayıcısına dokunma).
+- Bir pencere (`sheet`) açılınca bir kare sonra `[autofocus]` öğesine, yoksa × düğmesine odaklanır: içindeki yazı kutusuna
+  `autofocus` ver, yoksa iPhone klavyesi açılıp kapanır (2.23 "Yeni kelime ekle").
 
 ---
 
@@ -382,6 +417,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.23.0 | Liste ekranı: ekleme/çıkarma ⋯ menüsünde (Kartlarımdan ekle, Yeni kelime ekle, seçip çıkar/taşı/sil), × kalktı, "Hikâye yaz"; Quiz soru sayısı hatası (sabit 5) düzeldi, listede %20 (en az 5) ve liste başına hatırlanır; "Baştan oku" yüzdeyi sıfırlar; Kelimeler filtreleri sığar ("Sorulmamış", aç/kapa); ilk kullanım denemesinden iki düzeltme |
 | 2.22.6 | Listeler ve listedeki kelimeler alfabetik; son 3 günde eklenen kelimede küçük nokta |
 | 2.22.5 | Liste ekranından doğrudan kelime ekleme (var olan kart hemen, yeni kelime yapay zekâyla; sıra, Durdur, günlük sınır) |
 | 2.22.4 | Hikâye formu: Kartlarımdan / Kendim yazayım / Kelimesiz, − / + kelime sayısı, sabit "Başka kelimeler", 6 yeni tür ve en fazla 3 tür birlikte; iPhone'da sekme çubuğunun ortada kalması (klavye sonrası) için yeniden ölçüm |
@@ -404,13 +440,16 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
    Kullanıcının verisi önemli değil (henüz kimse kullanmıyor; 07.12'de uygulamayı silip yeniden yükledi, kart kaybı sorun değil).
    Önerilen sıra: (a) 1. maddedeki ölçülmeyen 15 kelimeyi ve 2.22.3 talimatıyla birkaç kelimeyi test anahtarıyla dene (Flash günde
    ~20 istek, Pasifik gece yarısı = Türkiye 11:00 yenilenir) — araç hazır: `node tools/kart-denetim.mjs de Schloss Gericht`
-   (uygulamanın kendi kart yolu + çeviri denetimi; anahtarı depo dışındaki dosyadan okur, yazdırmaz); (b) yeni bir kişinin ilk kullanımını baştan sona düşün/dene (hoş geldin,
-   anahtar rehberi, ilk kelime ekleme, günlük sınır dolunca ne görür, bekleme listesi, okuyucu, test); (c) Android modu tam test
+   (uygulamanın kendi kart yolu + çeviri denetimi; anahtarı depo dışındaki dosyadan okur, yazdırmaz); (b) ilk kullanım 2.23'te
+   tarayıcıda (iPhone 375×667) baştan sona denendi: hoş geldin 7 adım, anahtarsız Ekle, anahtarlı ilk kelime, Bugün, Kelimeler, Quiz,
+   hikâye formu, kart çalışma, örnek kitap. Düzeltilenler: kelime yokken Kelimeler'de boş arama/filtre, Ekle kutusundaki gri örneklerin
+   yazılmış metin sanılması ("ör."). Öneri olarak kalanlar 0b'de; gerçek telefonda ve gerçek anahtar alma adımlarıyla denenmedi; (c) Android modu tam test
    (`LK_DEVICE=android`; 2.22.4'te 586/586 geçti); (d) kullanıcı iPhone'da dener (2.22.4: sekme çubuğu düzeltmesi ve yeni hikâye formu).
-0b. **Sadeleştirme önerileri (08.12.2026, kullanıcı istedi, karar bekliyor):** (1) liste ekranında "Hikâye yaz" düğmesi (listeden
-   hikâye 4 adım yerine tek dokunuş); (2) Kelimeler filtreleri: "Yeni" (hiç çalışılmamış) ile "Son eklenenler" karışıyor ve satır
-   taşıyor → "Yeni" adı "Çalışılmamış", "Son eklenenler" nokta olduğu için kalkabilir; (3) liste ekranında basılı tutup toplu seçim
-   (listeden çıkar / başka listeye taşı); (4) yeni bir kişinin ilk kullanımını baştan sona deneyip takılan yerleri düzeltmek (§13 0b).
+0b. **Sadeleştirme (08.12.2026):** kullanıcının seçtiği dört öneri 2.23'te yapıldı (Hikâye yaz, filtreler, listede seçim, ilk
+   kullanım denemesi). Kullanıcı: "bu düzeltmelerden sonra seninle fikir geliştireceğiz; kullanımı kolaylaştırıcı ve görünümü
+   güzelleştirici fikirler bekliyorum". İlk kullanım denemesinden çıkan, karar bekleyen öneriler: Bugün'de aynı işi yapan iki düğme
+   (büyük "Kartları çalış" + "Kart çalış" kutusu; "Hikâye oluştur" + "Bugünün hikâyesi"), hoş geldin 7 adım (kısaltılabilir).
+   Sohbette verilen fikir listesi GUNLUK 2.23.0 kaydında.
 1. **Kart kalitesi gerçek Gemini ile ilk kez ölçüldü (2.22.3, §7.1).** Kullanıcı denemeler için ayrı bir ücretsiz anahtar oluşturdu:
    depo dışında `Desktop/LinguaKart/GEMINI_ANAHTAR.txt` (içeriği hiçbir yere yazılmaz, betik okur, ekrana basmaz; kullanıcının
    ücretsiz günlük hakkını harcar, çok istek atmadan önce sor). Sırada: 2.22.3 talimatıyla aynı kelimeleri yeniden üret ve karşılaştır,

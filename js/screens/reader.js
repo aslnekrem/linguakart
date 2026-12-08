@@ -298,12 +298,15 @@ export async function render(ctx) {
   // progress = the furthest point ever reached (going back to page 5 of a finished book keeps it "finished")
   let furthest = Math.max(saved.maxPct || 0, saved.total > 1 && Number.isInteger(saved.page) ? Math.round((saved.page + 1) / saved.total * 100) : 0);
   let finished = !!(saved.finished || saved.end);
+  // "Baştan başla" (2.23): the progress starts again from 0 % too, as "Baştan oku" in the library
+  function restart() { if (finished) reads++; finished = false; furthest = 0; setPage(0, false); }
+  let reads = saved.reads || 0;
   async function savePosition() {
     if (!layoutReady) return;
     const a = anchor();
     if (a.end || (total > 1 && page === total - 1)) finished = true;
     if (total > 1) furthest = Math.max(furthest, Math.round((page + 1) / total * 100));
-    const rec = { bookId: id, lang: L, ...a, page, total, size, marks: [...marks], markSentences: Object.fromEntries(markSentences), maxPct: furthest, finished, updatedAt: Date.now() };
+    const rec = { bookId: id, lang: L, ...a, page, total, size, marks: [...marks], markSentences: Object.fromEntries(markSentences), maxPct: furthest, finished, reads, updatedAt: Date.now() };
     try { await db.put('reading', rec); } catch (e) { toast('Okuma konumu kaydedilemedi: ' + e.message, 'error'); }
   }
   let layoutReady = false;
@@ -505,7 +508,7 @@ export async function render(ctx) {
         h('button.btn.primary.full#reader-make-marked', { type: 'button', onclick: () => { close2(); makeMarked(); } }, aiConnected() ? `Kartlarını yap (${marks.size})` : `Hazırlama listesine ekle (${marks.size})`),
         h('p.hint', `Kartlar “${book.title}” listesine de eklenir.`))
         : h('p.muted', 'Bir kelimeye basılı tutup “İşaretle” dersen burada görünür.'),
-      h('button.btn.ghost.full', { type: 'button', onclick: () => { close2(); setPage(0, false); } }, 'Baştan başla'),
+      h('button.btn.ghost.full#reader-restart', { type: 'button', onclick: () => { close2(); restart(); } }, 'Baştan başla'),
       h('p.muted', `${book.title} · ${total} sayfa`)), { title: 'Okuyucu' });
   }
 

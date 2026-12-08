@@ -102,24 +102,44 @@ export default async function () {
   const fixed = (await t.db('cards', 'de')).find(c => c.id === old?.id);
   t.check('yenilemede aynı kart “sich beeilen” oldu (kimlik aynı)', !!old && fixed?.word === 'sich beeilen' && fixed.gen === await t.eval("import('./js/prompts.js').then(m => m.CARD_RULES_VERSION)") && fixed.createdAt === old.createdAt, `${fixed?.word} ${fixed?.gen}`);
 
-  // ---------- 2.22.5: add a word right in the list ----------
+  // ---------- 2.22.5 / 2.23: adding words in a list — ⋯ › "Kartlarımdan ekle" (my cards) and "Yeni kelime ekle" (type) ----------
   const toastText = () => t.text('#toasts');
   const enter = `document.querySelector('#list-add-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); 1`;
+  const openNew = async () => { await t.click('#list-menu'); await t.menuItem('/Yeni kelime ekle/'); await t.sleep(250); };
+  const typeNew = async text => { await openNew(); await t.type('#list-add-input', text); await t.eval(enter); await t.sleep(150); };
   await t.eval(`(() => { const f = window.fetch; window.__slow = 0; window.fetch = async (u, o) => { if (String(u).includes('generateContent') && window.__slow) await new Promise((ok, no) => { const w = setTimeout(ok, window.__slow); o?.signal?.addEventListener('abort', () => { clearTimeout(w); no(new DOMException('Aborted', 'AbortError')); }); }); return f(u, o); }; return 1; })()`); // like a real request, a slow answer stops at once on "Durdur"
   const reise = await t.eval(`import('./js/state.js').then(s => s.createList('Reise')).then(l => l.id)`);
   await t.go('#/liste/' + reise, 800);
-  t.check('liste ekranında kelime yazma kutusu ve “Ekle”', await t.exists('#list-add-input') && await t.exists('#list-add-go') && /yapay zekâ hazırlar/.test(await t.text('#list-empty') || ''));
+  t.check('boş liste: “Kartlarımdan ekle” ve “Yeni kelime ekle”, ekranda yazı kutusu yok', await t.exists('#list-empty-pick') && await t.exists('#list-empty-new') && !(await t.exists('#list-add-input')));
   let calls = await t.eval('window.__calls');
-  await t.type('#list-add-input', 'Haus'); await t.click('#list-add-go'); await t.sleep(300);
-  t.check('kartı olan kelime hemen listeye girdi (yapay zekâ yok)', /Haus” listeye eklendi/.test(await toastText() || '') && (await t.eval(listCards(reise))).join() === 'Haus' && (await t.eval('window.__calls')) === calls && (await t.eval(`document.querySelector('#list-add-input').value`)) === '', await toastText());
-  // a change in the lists while typing redraws only the words: the box keeps the focus and the text (the keyboard stays)
+  // my cards: search, tick, "1 kelimeyi ekle" (no AI)
+  await t.click('#list-empty-pick'); await t.sleep(300);
+  const pickRows = await t.eval(`document.querySelectorAll('#list-pick-list .check').length`), allCards = await t.eval(`import('./js/state.js').then(s => s.state.cards.length)`);
+  t.check('“Kartlarımdan ekle”: listede olmayan bütün kartlar', pickRows === allCards && pickRows > 3, `${pickRows}/${allCards}`);
+  await t.type('#list-pick-search', 'Haus'); await t.sleep(150);
+  await t.eval(`document.querySelector('#list-pick-list .check input').click(); 1`);
+  t.check('arama ve işaretleme: düğme “1 kelimeyi ekle”', (await t.eval(`document.querySelectorAll('#list-pick-list .check').length`)) === 1 && (await t.text('#list-pick-add')) === '1 kelimeyi ekle');
+  await t.click('#list-pick-add'); await t.sleep(400);
+  t.check('kartı olan kelime listeye girdi (yapay zekâ yok)', /Haus” listeye eklendi/.test(await toastText() || '') && (await t.eval(listCards(reise))).join() === 'Haus' && (await t.eval('window.__calls')) === calls, await toastText());
+  // a word without a card in the search: "… için kart yap ve ekle"
+  await t.click('#list-menu'); await t.menuItem('/Kartlarımdan ekle/'); await t.sleep(250);
+  await t.type('#list-pick-search', 'Haus'); await t.sleep(150);
+  t.check('listede olan kelime: “zaten bu listede”', /zaten bu listede/.test(await t.text('#list-pick-none') || ''));
+  await t.type('#list-pick-search', 'Rucksack'); await t.sleep(150);
+  t.check('kartı olmayan kelime: “kart yap ve ekle” düğmesi', /Rucksack” için kart yap ve ekle/.test(await t.text('#list-pick-new') || ''));
+  await t.eval(`document.querySelector('.sheet-close').click(); 1`); await t.sleep(250);
+  // typing: a change in the lists while the box is open keeps the focus and the text (the keyboard stays)
+  await openNew();
+  t.check('“Yeni kelime ekle”: kutu odakta kalır (pencerenin × düğmesine kaymaz; iPhone klavyesi açık kalır)', (await t.eval(`document.activeElement?.id`)) === 'list-add-input', await t.eval(`document.activeElement?.id || document.activeElement?.className`));
   await t.type('#list-add-input', 'Bahnhof, Fahrkarte');
   await t.eval(`import('./js/state.js').then(s => s.saveList({ ...s.state.lists.find(l => l.id === '${list.id}') })).then(() => 1)`); await t.sleep(200);
   t.check('liste değişince yazılan kutu yerinde (odak ve yazı)', (await t.eval(`document.activeElement?.id === 'list-add-input' && document.activeElement.value === 'Bahnhof, Fahrkarte'`)) === true);
   await t.eval(enter);
   const added = await t.waitFor(`/Listeye eklendi: Bahnhof, Fahrkarte/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
-  t.check('yeni kelimelerin kartı hazırlandı ve listeye girdi (Enter ile)', !!added && (await t.eval(listCards(reise))).join() === 'Haus,Bahnhof,Fahrkarte' && (await t.eval('window.__calls')) === calls + 1, await toastText());
-  t.check('liste ekranı güncellendi: 3 satır, “3 kart · 3 son eklenen”', (await t.eval(`document.querySelectorAll('#list-words .word-row').length`)) === 3 && (await t.text('.screen-head .sub')) === '3 kart · 3 son eklenen' && await t.exists('#list-study'), await t.text('.screen-head .sub'));
+  t.check('yeni kelimelerin kartı hazırlandı ve listeye girdi (Enter ile, kutu kapandı)', !!added && (await t.eval(listCards(reise))).join() === 'Haus,Bahnhof,Fahrkarte' && (await t.eval('window.__calls')) === calls + 1 && !(await t.exists('.sheet')), await toastText());
+  t.check('liste ekranı: 3 satır, “3 kart · 3 son eklenen”, Kart çalış / Quiz / Hikâye yaz', (await t.eval(`document.querySelectorAll('#list-words .word-row').length`)) === 3 && (await t.text('.screen-head .sub')) === '3 kart · 3 son eklenen'
+    && await t.exists('#list-study') && await t.exists('#list-quiz') && await t.exists('#list-story') && !(await t.exists('#list-words .icon-btn')), await t.text('.screen-head .sub'));
+  t.check('üç düğme tek satırda, iki satıra kaymıyor', await t.eval(`(() => { const r = ['#list-study', '#list-quiz', '#list-story'].map(s => document.querySelector(s).getBoundingClientRect()); return r.every(x => Math.abs(x.top - r[0].top) < 2 && x.height < 90); })()`));
   // 2.22.6: the words of a list in alphabetical order (added: Haus, Bahnhof, Fahrkarte); a dot only on words of the last 3 days
   const rowWords = `[...document.querySelectorAll('#list-words .wr-word')].map(e => e.textContent)`;
   t.check('listedeki kelimeler alfabetik', (await t.eval(rowWords)).join() === 'Bahnhof,Fahrkarte,Haus', JSON.stringify(await t.eval(rowWords)));
@@ -129,42 +149,84 @@ export default async function () {
   await t.shot('liste_kelime_ekle');
   // a second word typed while the first is being prepared waits in line
   await t.eval('window.__slow = 1500; 1');
-  await t.type('#list-add-input', 'Koffer'); await t.eval(enter); await t.sleep(200);
-  await t.type('#list-add-input', 'Gleis'); await t.eval(enter); await t.sleep(200);
+  await typeNew('Koffer'); await typeNew('Gleis');
   t.check('hazırlanırken: ilerleme, “Durdur” ve sıradaki kelime', /Koffer” hazırlanıyor/.test(await t.text('#list-add-progress') || '') && /1 kelime sırada/.test(await t.text('#list-add-progress') || '') && await t.exists('#list-add-stop'), await t.text('#list-add-progress'));
   await t.shot('liste_kelime_hazirlaniyor');
   const both = await t.waitFor(`import('./js/state.js').then(s => { const l = s.state.lists.find(x => x.id === '${reise}'); return l.cardIds.length === 5 ? 1 : null; })`, 12000);
   t.check('sıradaki kelime de eklendi', !!both && (await t.eval(listCards(reise))).slice(3).join() === 'Koffer,Gleis', JSON.stringify(await t.eval(listCards(reise))));
   await t.waitFor(`document.querySelector('#list-add-progress')?.textContent === '' ? 1 : null`, 4000);
-  // "Durdur": the word goes back into the box
+  // "Durdur": the word waits in the "Yeni kelime ekle" box
   await t.eval('window.__slow = 4000; 1');
-  await t.type('#list-add-input', 'Zug'); await t.eval(enter); await t.sleep(300);
+  await typeNew('Zug'); await t.sleep(150);
   await t.click('#list-add-stop'); await t.sleep(300);
-  t.check('“Durdur”: kelime kutuya geri döner', /Durduruldu/.test(await toastText() || '') && (await t.eval(`document.querySelector('#list-add-input').value`)) === 'Zug', await toastText());
+  const stopped = await toastText();
+  await openNew();
+  t.check('“Durdur”: kelime “Yeni kelime ekle” kutusunda bekler', /Durduruldu/.test(stopped || '') && (await t.eval(`document.querySelector('#list-add-input').value`)) === 'Zug', stopped);
+  await t.eval(`document.querySelector('.sheet-close').click(); 1`); await t.sleep(200);
   await t.eval('window.__slow = 0; 1');
   // the daily limit: the word waits with this list
   await t.eval('window.__quotaAfter = window.__calls; 1');
-  await t.type('#list-add-input', 'Ticket'); await t.eval(enter);
+  await typeNew('Ticket');
   const waited = await t.waitFor(`/bu listeye girer/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
   const p2 = await t.eval(`import('./js/state.js').then(s => s.state.pending.filter(p => p.word === 'Ticket').map(p => p.listId))`);
   t.check('günlük sınırda kelime bu listeyle bekliyor', !!waited && p2.length === 1 && p2[0] === reise, JSON.stringify(p2));
   await t.eval(`window.__quotaAfter = 1e9; localStorage.removeItem('lk2.aiDayOut'); 1`);
   // "Eklemeden önce göster": the same preview, already set to this list; saving stays on the list
   await t.eval(`localStorage.setItem('lk2.aiReview', '1'); 1`);
-  await t.type('#list-add-input', 'Gepäck'); await t.eval(enter);
+  await typeNew('Gepäck');
   await t.waitFor(`document.querySelector('#pv-save') ? 1 : null`, 8000);
   t.check('önizlemede bu liste seçili', (await t.eval(`document.querySelector('#pv-list').value`)) === reise);
   await t.click('#pv-save'); await t.sleep(500);
   t.check('önizleme: kart listede ve ekran değişmedi', (await t.eval(listCards(reise))).includes('Gepäck') && (await t.eval('location.hash')) === '#/liste/' + reise, await t.eval('location.hash'));
   await t.eval(`localStorage.removeItem('lk2.aiReview'); 1`);
-  // without a connection: the key guide opens, the word waits in the box
+  // without a connection: the key guide opens; back with the AI connected, the word goes in by itself (2.23: no second tap)
   const aiCfg = await t.eval(`localStorage.getItem('lk2.ai')`);
   await t.eval(`localStorage.removeItem('lk2.ai'); 1`);
-  await t.type('#list-add-input', 'Bahnsteig'); await t.eval(enter); await t.sleep(600);
+  await typeNew('Bahnsteig'); await t.sleep(600);
   t.check('bağlantı yokken anahtar rehberi açılır', /^#\/anahtar/.test(await t.eval('location.hash')), await t.eval('location.hash'));
-  await t.go('#/liste/' + reise, 700);
-  t.check('rehberden dönünce kelime kutuda bekliyor', (await t.eval(`document.querySelector('#list-add-input').value`)) === 'Bahnsteig');
   await t.eval(`localStorage.setItem('lk2.ai', ${JSON.stringify(aiCfg)}); 1`);
+  await t.go('#/liste/' + reise, 700);
+  const auto = await t.waitFor(`import('./js/state.js').then(s => s.state.lists.find(l => l.id === '${reise}').cardIds.some(id => s.state.byId.get(id)?.word === 'Bahnsteig') ? 1 : null)`, 8000);
+  t.check('bağlanıp dönünce bekleyen kelime kendiliğinden eklenir', !!auto);
+
+  // ---------- 2.23: choose words (⋯ › "Kelimeleri çıkar veya sil" or a long press): remove, move, delete ----------
+  const rowOf = w => `[...document.querySelectorAll('#list-words .word-row')].find(r => r.querySelector('.wr-word').firstChild.textContent === '${w}')`;
+  await t.click('#list-menu'); await t.menuItem('/Kelimeleri çıkar veya sil/'); await t.sleep(300);
+  t.check('seçim: alt çubukta “Başka listeye”, “Listeden çıkar”, “Sil”; ⋯ yerine “Vazgeç”', await t.exists('#list-sel-move') && await t.exists('#list-sel-remove') && await t.exists('#list-sel-delete') && await t.exists('#list-sel-done') && !(await t.exists('#list-menu')));
+  await t.eval(`${rowOf('Koffer')}.click(); ${rowOf('Gleis')}.click(); 1`); await t.sleep(200);
+  t.check('dokununca seçilir, kart açılmaz', (await t.eval('location.hash')) === '#/liste/' + reise && /2 kart seçili/.test(await t.text('#list-sel-bar .sel-count') || ''));
+  await t.shot('liste_secim');
+  await t.click('#list-sel-remove'); await t.sleep(500);
+  const after1 = await t.eval(listCards(reise)), stillCards = await t.eval(`import('./js/state.js').then(s => ['Koffer', 'Gleis'].every(w => s.state.cards.some(c => c.word === w)))`);
+  t.check('“Listeden çıkar”: listeden çıktı, kartlar Kelimeler’de duruyor', !after1.includes('Koffer') && !after1.includes('Gleis') && stillCards && !(await t.exists('#list-sel-bar:not([hidden])')), JSON.stringify(after1));
+  // a long press starts the choosing with that word; "Başka listeye" moves it
+  await t.eval(`${rowOf('Gepäck')}.id = 'row-gepaeck'; 1`);
+  await t.holdEl('#row-gepaeck', 700); await t.sleep(200);
+  t.check('basılı tutunca seçim başlar', /1 kart seçili/.test(await t.text('#list-sel-bar .sel-count') || ''));
+  await t.click('#list-sel-move'); await t.sleep(300);
+  await t.eval(`(() => { const s = document.querySelector('#list-move-to'); s.value = '${list.id}'; s.dispatchEvent(new Event('change')); return 1; })()`);
+  await t.click('#list-move-ok'); await t.sleep(500);
+  const moved = await t.eval(`import('./js/state.js').then(s => [s.state.lists.find(l => l.id === '${reise}'), s.state.lists.find(l => l.id === '${list.id}')].map(l => l.cardIds.some(id => s.state.byId.get(id)?.word === 'Gepäck')))`);
+  t.check('“Başka listeye”: kelime öbür listeye taşındı', moved.join() === 'false,true', moved.join());
+  // "Sil": the card itself, after asking
+  await t.click('#list-menu'); await t.menuItem('/Kelimeleri çıkar veya sil/'); await t.sleep(300);
+  await t.eval(`${rowOf('Bahnsteig')}.click(); 1`); await t.click('#list-sel-delete'); await t.sleep(300);
+  t.check('“Sil” önce sorar (kalıcı)', /kalıcı olarak silinsin/.test(await t.text('.sheet') || ''));
+  await t.click('.sheet .btn.danger'); await t.sleep(600);
+  t.check('kart silindi', !(await t.eval(`import('./js/state.js').then(s => s.state.cards.some(c => c.word === 'Bahnsteig'))`)));
+  // "Hikâye yaz": the story form with this list chosen; ‹ goes back to the list
+  await t.click('#list-story'); await t.sleep(1000);
+  t.check('“Hikâye yaz”: hikâye formu bu listeyle açılır', (await t.eval('location.hash')).startsWith('#/hikaye-yeni?liste=') && /Liste: Reise/.test(await t.text('#story-source') || '') && (await t.eval(chipWords)).length > 0, await t.text('#story-source'));
+  await t.click('.screen-head .back'); await t.sleep(700);
+  t.check('‹ listeye döner', (await t.eval('location.hash')) === '#/liste/' + reise, await t.eval('location.hash'));
+  // the list's Quiz: about a fifth of the list (at least 5), its own number remembered; both buttons say the same
+  await t.click('#list-quiz'); await t.sleep(700);
+  const qk = await t.text('#quiz-quick');
+  await t.click('.quiz-custom summary'); await t.click('#quiz-count-minus'); await t.sleep(150);
+  t.check('Quiz: küçük listede hepsi sorulur; − ile iki “başla” düğmesi birlikte değişir', qk === '3 soruyla başla' && (await t.text('#quiz-quick')) === '2 soruyla başla' && (await t.text('#quiz-start')) === '2 soruyla başla', `${qk} | ${await t.text('#quiz-quick')} | ${await t.text('#quiz-start')}`);
+  await t.go('#/kartlar', 500); await t.go('#/quiz?pool=list:' + reise, 700);
+  t.check('Quiz: listenin soru sayısı hatırlanır', (await t.text('#quiz-quick')) === '2 soruyla başla', await t.text('#quiz-quick'));
+
 
   // 2.22.6: lists in alphabetical order everywhere (also after a new list and a new name)
   const arbeit = await t.eval(`import('./js/state.js').then(s => s.createList('Arbeit')).then(l => l.id)`);
@@ -173,10 +235,21 @@ export default async function () {
   t.check('listeler alfabetik (yeni liste yerine girer)', (await t.eval(names)).join() === 'Arbeit,Dizi: Dark,Reise', JSON.stringify(await t.eval(names)));
   await t.eval(`import('./js/state.js').then(s => s.saveList({ ...s.state.lists.find(l => l.id === '${arbeit}'), name: 'Zug fahren' })).then(() => 1)`); await t.sleep(300);
   t.check('adı değişen liste yeni yerine geçer', (await t.eval(names)).join() === 'Dizi: Dark,Reise,Zug fahren', JSON.stringify(await t.eval(names)));
-  await t.go('#/kelimeler', 700); await t.click('#words-filters .fchip'); // "Tümü" (an earlier save opened "Son eklenenler")
+  await t.go('#/kelimeler', 700); await t.eval("document.querySelector('#words-filters .fchip.on')?.click(); 1"); await t.sleep(200); // every word (an earlier save opened "Son eklenenler"; 2.23: a lit chip is tapped off)
   t.check('Kelimeler: son eklenenlerde işaret, sayı satırında açıklaması', (await t.eval(`[...document.querySelectorAll('#words-list .word-row')].filter(r => r.querySelector('.new-dot')).length`)) > 0
     && (await t.eval(`(() => { const r = [...document.querySelectorAll('#words-list .word-row')].find(r => r.querySelector('.wr-word').textContent === 'Haus'); return !!r && !r.querySelector('.new-dot'); })()`)) === true
     && / son eklenen$/.test(await t.text('#words-count') || ''), await t.text('#words-count'));
   await t.shot('kelimeler_yeni_isaret');
+  // 2.23: three chips (no "Tümü", no "Yeni"), on one line even on a small iPhone; a lit chip tapped again shows every word
+  const chips = await t.eval(`[...document.querySelectorAll('#words-filters .fchip')].map(b => b.textContent)`);
+  t.check('filtreler: Tekrar zamanı, Sorulmamış, Öğrenilen', chips.join() === 'Tekrar zamanı,Sorulmamış,Öğrenilen', chips.join());
+  await t.b.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 2, mobile: true }); await t.sleep(400);
+  t.check('375 px genişlikte filtreler sığıyor (kesik düğme yok)', await t.eval(`(() => { const f = document.querySelector('#words-filters'); return f.scrollWidth <= f.clientWidth; })()`));
+  await t.b.send('Emulation.setDeviceMetricsOverride', { width: t.W, height: t.H, deviceScaleFactor: 2, mobile: true }); await t.sleep(300);
+  const total = Number((await t.text('#words-count')).match(/^\d+/)[0]);
+  await t.click('#words-filters .fchip[data-f="learned"]'); await t.sleep(200);
+  const on = await t.text('#words-count');
+  await t.click('#words-filters .fchip[data-f="learned"]'); await t.sleep(200);
+  t.check('filtre açılır, aynı düğmeyle kapanır (bütün kelimeler)', /toplam/.test(on) && Number((await t.text('#words-count')).match(/^\d+/)[0]) === total && !(await t.exists('#words-filters .fchip.on')), on + ' | ' + await t.text('#words-count'));
   return t.done();
 }

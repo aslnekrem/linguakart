@@ -1,6 +1,12 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.23.0', title: 'Daha sade listeler, düzgün Quiz', items: [
+    'Bir listede kelime eklemek ve çıkarmak sağ üstteki ⋯ menüsünde: “Kartlarımdan ekle” ile var olan kartlarını işaretleyip eklersin; “Yeni kelime ekle” ile yazarsın. Satırlardaki × işaretleri kalktı; “Kelimeleri çıkar veya sil” ile istediğin kelimeleri işaretleyip listeden çıkarır, başka listeye taşır ya da silersin.',
+    'Listede yeni “Hikâye yaz” düğmesi: hikâye ekranı o liste seçili açılır, “Hikâye oluştur”a basman yeter.',
+    'Quiz’deki büyük düğme artık seçtiğin soru sayısını gösterir. Bir listenin Quiz’i kendiliğinden listenin yaklaşık beşte biri kadar sorar (en az 5); sayıyı − ve + ile değiştirirsen o liste için hatırlanır.',
+    'Hikâyede “Baştan oku” deyince okuma yüzdesi de sıfırdan başlar.',
+    'Kelimeler’deki filtreler ekrana sığıyor: “Yeni” artık “Sorulmamış” (Quiz’de hiç sorulmamış kelimeler); açık filtreye tekrar dokununca bütün kelimeler görünür.'] },
   { version: '2.22.6', title: 'Alfabetik listeler', items: [
     'Listeler ve listelerin içindeki kelimeler hep alfabetik sırada.',
     'Son 3 günde eklediğin kelimelerin yanında küçük bir nokta var; böylece yeni kelimeyi listede hemen bulursun.'] },

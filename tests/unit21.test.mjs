@@ -1,7 +1,7 @@
 // 2.1: quiz answer checking, cloze building, Gemini answer handling, prompts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkTyped, clozeOf, findForm, normalizeAnswer, editDistance } from '../js/quizlogic.js';
+import { checkTyped, clozeOf, findForm, normalizeAnswer, editDistance, defaultCount, stepCount } from '../js/quizlogic.js';
 import { answerText, classify } from '../js/ai.js';
 import { storyPrompt, pickGenre, GENRES } from '../js/prompts.js';
 
@@ -116,4 +116,18 @@ test('2.12: version order for "Yenilikler"', async () => {
   assert.equal(compareVersions('3', '2.99.9'), 1);
   const { NOTES } = await import('../js/whatsnew.js');
   for (let i = 1; i < NOTES.length; i++) assert.equal(compareVersions(NOTES[i - 1].version, NOTES[i].version), 1, 'newest first');
+});
+
+test('2.23 quiz length: a list gets about a fifth (at least 5, at most 30), − / + steps', () => {
+  assert.deepEqual([3, 10, 25, 37, 65, 100, 300].map(k => defaultCount('list:x', k)), [3, 5, 5, 7, 13, 20, 30]);
+  assert.equal(defaultCount('all', 300), 10);
+  assert.equal(defaultCount('ids:a,b', 7), 7);
+  assert.equal(defaultCount('list:x', 0), 0);
+  const up = []; for (let n = 1; n < 60;) { n = stepCount(n, 1, 60); up.push(n); }
+  assert.deepEqual(up, [2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60]);
+  assert.equal(stepCount(13, 1, 99), 15);   // 13 (a fifth of 65) goes to the next step
+  assert.equal(stepCount(13, -1, 99), 10);
+  assert.equal(stepCount(37, 1, 37), 37);   // never past the cards there are
+  assert.equal(stepCount(1, -1, 9), 1);     // never below 1
+  assert.equal(stepCount(55, -1, 99), 50);
 });

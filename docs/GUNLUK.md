@@ -12,6 +12,35 @@ Biçim:
 
 ---
 
+## 2026-12-08 · Claude · 2.23.0
+- **Kullanıcı:** (1) liste ekranındaki "Ekle" kutusunu kastetmemiş: var olan kartlardan eklemek istiyor; ekleme de ⋯ içinde olabilir;
+  satırlardaki × gereksiz, ⋯ içine "sil": işaretleyip silmek. (2) "Hikâye yaz" düğmesi, (3) Kelimeler filtreleri, (4) ilk kullanımı
+  baştan sona deneme: önerilerden seçti. (5) "Baştan oku" deyince kitap hâlâ "Okundu" görünüyordu: yüzde sıfırlanmalı. (6) Listeden
+  açılan Quiz hep "5 soruyla başla", özelleştirde 20 seçince de 5: varsayılan listenin %20'si, liste başına özelleştirilebilir.
+- **Yapılan:** `lists.js` liste ekranı yeniden: Kart çalış · Quiz · Hikâye yaz (tek satır), × yok; ⋯: Kartlarımdan ekle (aramalı
+  işaretleme, kartı yoksa "kart yap ve ekle"), Yeni kelime ekle (2.22.5 kutusu küçük sayfada), Kelimeleri çıkar veya sil (seçim:
+  Başka listeye / Listeden çıkar / Sil; basılı tutmak da başlatır). Anahtarsız yazılan kelime bağlanıp dönünce kendiliğinden eklenir.
+  `stories.js` `?liste=` ve `restartReading`; `reader.js` "Baştan başla" da sıfırlar (`reads` sayacı). `quiz.js` ayar ekranı:
+  tek sayı (− / +, "Hepsini sor"), iki başla düğmesi aynı sayı, grup başına hatırlama (`lk2.quiz.<dil>`), "Yeni Quiz" aynı gruba;
+  `quizlogic.defaultCount/stepCount` (liste %20, en az 5, en çok 30). `words.js` filtreler: Tekrar zamanı · Sorulmamış · Öğrenilen,
+  aç/kapa, "Son eklenenler" yalnız eklemeden sonra; kelime yokken arama/filtre gizli. `add.js` gri örneklerin başına "ör.".
+- **Benim hatam (kullanıcıya söylendi):** Quiz'deki sabit 5'i eski test (t22) "beklenen" diye denetliyordu; "Baştan oku" için
+  "yüzde hiç düşmesin" kuralını ben koymuştum, bilerek baştan başlamayı düşünmemiştim. Ayrıca bu turda kendi kodumda bir hata
+  yakaladım: "Yeni kelime ekle" sayfası odağı bir kare sonra × düğmesine kaydırıyordu (iPhone'da klavye kapanırdı); `autofocus`
+  ile düzeldi, t24'e kontrol eklendi.
+- **İlk kullanım denemesi** (tarayıcıda iPhone 375×667, sahte yapay zekâ): hoş geldin → anahtarsız Ekle → anahtarlı ilk kelime →
+  Bugün → Kelimeler → Quiz (<4 kart) → hikâye formu → kart çalışma → örnek kitap. Düzeltilen 2 takılma yukarıda. Öneri olarak kalan:
+  Bugün'de aynı işi yapan düğme çiftleri, 7 adımlık hoş geldin. Gerçek telefonda ve gerçek anahtar alma adımlarıyla denenmedi.
+- **Kullanıcıya verilen fikirler (karar bekliyor):** Bugün'de tek "Bugünkü çalışma" düğmesi; kart çalışırken "Biliyorum /
+  Bilmiyorum" (şu an kart çalışma tekrar takvimine yazılmıyor); fotoğraftan kelime ekleme (Gemini resim okur); hoş geldini kısaltma;
+  Listeler'de ilerleme çubuğu ve renk; kart çevirince dönme hareketi; Bugün'de haftanın 7 günü; Kelimeler'de A–Z harf şeridi.
+- **Testler:** mantık 28/28 geçti (yeni: soru sayısı kuralı). Tarayıcı iPhone tam set: 26 dosyada 608 geçti, 3 başarısız. Üçü
+  de benim önceki bir çalıştırmamdan kapanmadan kalan test tarayıcısından: t04 ona bağlanıp başka profilin Almanca kitabını açtı, t06
+  profil klasörünü silemedi (DEVIR_TESLIM §11). O süreç durdurulunca t04 + t06: 66/66 geçti; kalan 24 dosya tam sette geçmişti. Yeni ve
+  değişen kontroller: t24 (58 + odak kontrolü: ⋯ ile ekleme, seçim, taşıma, silme, Hikâye yaz, Quiz sayısı, 375 px'te filtreler),
+  t13 (Baştan oku / Baştan başla), t01 (boş Kelimeler), t02/t03/t06 (− / + ile soru sayısı). Android modu 8 dosya (t01, t02, t03,
+  t06, t13, t22, t24, t25): 236/236 geçti; Android tam set çalıştırılmadı. Telefonda denenmedi.
+
 ## 2026-12-08 · Claude · 2.22.6
 - **Kullanıcı (karar):** "liste veya listenin içindeki kelimelerin sıralaması hep alfabetik olsun; ilk üç gün içinde eklenen
   kelimelerin yanında ufak bir işaret". `js/state.js` (listeler ada göre, `cardsOfList` alfabetik), `js/screens/words.js`
