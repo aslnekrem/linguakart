@@ -119,7 +119,13 @@ export default async function () {
   await t.eval(enter);
   const added = await t.waitFor(`/Listeye eklendi: Bahnhof, Fahrkarte/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
   t.check('yeni kelimelerin kartı hazırlandı ve listeye girdi (Enter ile)', !!added && (await t.eval(listCards(reise))).join() === 'Haus,Bahnhof,Fahrkarte' && (await t.eval('window.__calls')) === calls + 1, await toastText());
-  t.check('liste ekranı güncellendi: 3 satır, “3 kart”', (await t.eval(`document.querySelectorAll('#list-words .word-row').length`)) === 3 && (await t.text('.screen-head .sub')) === '3 kart' && await t.exists('#list-study'));
+  t.check('liste ekranı güncellendi: 3 satır, “3 kart · 3 son eklenen”', (await t.eval(`document.querySelectorAll('#list-words .word-row').length`)) === 3 && (await t.text('.screen-head .sub')) === '3 kart · 3 son eklenen' && await t.exists('#list-study'), await t.text('.screen-head .sub'));
+  // 2.22.6: the words of a list in alphabetical order (added: Haus, Bahnhof, Fahrkarte); a dot only on words of the last 3 days
+  const rowWords = `[...document.querySelectorAll('#list-words .wr-word')].map(e => e.textContent)`;
+  t.check('listedeki kelimeler alfabetik', (await t.eval(rowWords)).join() === 'Bahnhof,Fahrkarte,Haus', JSON.stringify(await t.eval(rowWords)));
+  await t.eval(`import('./js/state.js').then(async s => { const c = s.state.cards.find(x => x.word === 'Haus'); c.createdAt = Date.now() - 10 * 864e5; await s.saveList({ ...s.state.lists.find(l => l.id === '${reise}') }); return 1; })`); await t.sleep(200);
+  const dots = await t.eval(`[...document.querySelectorAll('#list-words .wr-word')].map(e => e.textContent + ':' + !!e.querySelector('.new-dot'))`);
+  t.check('yalnız son 3 günde eklenenlerde küçük işaret', dots.join() === 'Bahnhof:true,Fahrkarte:true,Haus:false' && (await t.text('.screen-head .sub')) === '3 kart · 2 son eklenen', dots.join() + ' | ' + await t.text('.screen-head .sub'));
   await t.shot('liste_kelime_ekle');
   // a second word typed while the first is being prepared waits in line
   await t.eval('window.__slow = 1500; 1');
@@ -159,5 +165,18 @@ export default async function () {
   await t.go('#/liste/' + reise, 700);
   t.check('rehberden dönünce kelime kutuda bekliyor', (await t.eval(`document.querySelector('#list-add-input').value`)) === 'Bahnsteig');
   await t.eval(`localStorage.setItem('lk2.ai', ${JSON.stringify(aiCfg)}); 1`);
+
+  // 2.22.6: lists in alphabetical order everywhere (also after a new list and a new name)
+  const arbeit = await t.eval(`import('./js/state.js').then(s => s.createList('Arbeit')).then(l => l.id)`);
+  await t.go('#/listeler', 700);
+  const names = `[...document.querySelectorAll('#lists-box .list-row strong')].map(e => e.textContent)`;
+  t.check('listeler alfabetik (yeni liste yerine girer)', (await t.eval(names)).join() === 'Arbeit,Dizi: Dark,Reise', JSON.stringify(await t.eval(names)));
+  await t.eval(`import('./js/state.js').then(s => s.saveList({ ...s.state.lists.find(l => l.id === '${arbeit}'), name: 'Zug fahren' })).then(() => 1)`); await t.sleep(300);
+  t.check('adı değişen liste yeni yerine geçer', (await t.eval(names)).join() === 'Dizi: Dark,Reise,Zug fahren', JSON.stringify(await t.eval(names)));
+  await t.go('#/kelimeler', 700); await t.click('#words-filters .fchip'); // "Tümü" (an earlier save opened "Son eklenenler")
+  t.check('Kelimeler: son eklenenlerde işaret, sayı satırında açıklaması', (await t.eval(`[...document.querySelectorAll('#words-list .word-row')].filter(r => r.querySelector('.new-dot')).length`)) > 0
+    && (await t.eval(`(() => { const r = [...document.querySelectorAll('#words-list .word-row')].find(r => r.querySelector('.wr-word').textContent === 'Haus'); return !!r && !r.querySelector('.new-dot'); })()`)) === true
+    && / son eklenen$/.test(await t.text('#words-count') || ''), await t.text('#words-count'));
+  await t.shot('kelimeler_yeni_isaret');
   return t.done();
 }

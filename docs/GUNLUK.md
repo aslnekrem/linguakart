@@ -12,6 +12,15 @@ Biçim:
 
 ---
 
+## 2026-12-08 · Claude · 2.22.6
+- **Kullanıcı (karar):** "liste veya listenin içindeki kelimelerin sıralaması hep alfabetik olsun; ilk üç gün içinde eklenen
+  kelimelerin yanında ufak bir işaret". `js/state.js` (listeler ada göre, `cardsOfList` alfabetik), `js/screens/words.js`
+  (`isRecent`, `newDot`, `newCount`), liste ekranı ve Kelimeler'de nokta + "· ● N son eklenen".
+- Kullanıcı sadeleştirme fikirleri istedi; öneriler sohbette verildi, karar bekleniyor (DEVIR_TESLIM §13).
+- **Testler:** mantık 27/27 geçti. Tarayıcı iPhone tam set: 26 dosyada 603/603 geçti (t24: alfabetik liste ve kelimeler, ad
+  değişince yer, nokta yalnız son 3 günde). Android modu listelerle ilgili dosyalar (t02, t06, t13, t24, t25): 139/139 geçti; Android
+  tam set çalıştırılmadı. Telefonda denenmedi.
+
 ## 2026-12-08 · Claude · 2.22.5
 - **Kullanıcı:** "bir listeye girdiğimde orada da kelime ekleme seçeneği olsun; listedeyken aklıma bir kelime geldi, o anda
   ekleyebilmeliyim". Liste ekranına kutu + "Ekle" (`js/screens/lists.js`): kartı olan kelime hemen listeye, yeni kelime yapay zekâyla

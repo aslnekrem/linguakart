@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.22.5** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.22.6** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -215,6 +215,10 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   bağlı değilse kelime kutuda kalır ve anahtar rehberi açılır (`geri=liste/<id>`). "Eklemeden önce göster" açıksa aynı önizleme
   (`add.previewCards`, liste seçili, kaydedince liste ekranında kalır). İş ve yazılan metin ekran dışında tutulur (`jobs`, `drafts`);
   liste değişince yalnız kelimeler yeniden çizilir, kutu odağını kaybetmez (iPhone'da klavye kapanmaz).
+- **Sıralama ve "yeni" işareti (2.22.6, kullanıcının kararı):** listeler ve listelerin içindeki kelimeler **hep alfabetik**
+  (`state.lists` ada göre, Türkçe sıralama; `cardsOfList` `state.cards` sırasıyla; listenin `cardIds` sırası veride aynen kalır;
+  çalışma ve Quiz kendi sıralarını kullanır). "En yeni üstte" sıralama İSTENMEDİ: bunun yerine son 3 günde eklenen kelimenin yanında
+  küçük nokta (`words.isRecent/newDot`, Kelimeler ve liste ekranı) ve sayı satırında "· ● N son eklenen".
 - Kısmi yanıtta yalnız başarıyla hazırlanmış veya zaten var olan kelimeler kutudan çıkar. Eksikler (çekimli biçimleri dâhil) aynı kutudan tekrar denenir. Önizleme açıksa eksiklerle Ekle ekranında kalınır.
 - Okuyucudan eklenen ve beklemeye alınan kelimeler kaynak cümleyi taşır. İlk anlam o kullanıma göre istenir. Kartta kaynak cümle ilk örnektir. Eski bekleme kayıtları cümlesiz de çalışır.
 
@@ -378,6 +382,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.22.6 | Listeler ve listedeki kelimeler alfabetik; son 3 günde eklenen kelimede küçük nokta |
 | 2.22.5 | Liste ekranından doğrudan kelime ekleme (var olan kart hemen, yeni kelime yapay zekâyla; sıra, Durdur, günlük sınır) |
 | 2.22.4 | Hikâye formu: Kartlarımdan / Kendim yazayım / Kelimesiz, − / + kelime sayısı, sabit "Başka kelimeler", 6 yeni tür ve en fazla 3 tür birlikte; iPhone'da sekme çubuğunun ortada kalması (klavye sonrası) için yeniden ölçüm |
 | 2.22.3 | Gerçek Gemini ölçümü: çeviriler Flash-Lite ile ikinci kez denetlenir, tek artikel, aile kontrolü, yanlış silinen örnekler düzeldi, Gemini süre sınırı 6 dk, kart kuralları 8 |
@@ -402,6 +407,10 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
    (uygulamanın kendi kart yolu + çeviri denetimi; anahtarı depo dışındaki dosyadan okur, yazdırmaz); (b) yeni bir kişinin ilk kullanımını baştan sona düşün/dene (hoş geldin,
    anahtar rehberi, ilk kelime ekleme, günlük sınır dolunca ne görür, bekleme listesi, okuyucu, test); (c) Android modu tam test
    (`LK_DEVICE=android`; 2.22.4'te 586/586 geçti); (d) kullanıcı iPhone'da dener (2.22.4: sekme çubuğu düzeltmesi ve yeni hikâye formu).
+0b. **Sadeleştirme önerileri (08.12.2026, kullanıcı istedi, karar bekliyor):** (1) liste ekranında "Hikâye yaz" düğmesi (listeden
+   hikâye 4 adım yerine tek dokunuş); (2) Kelimeler filtreleri: "Yeni" (hiç çalışılmamış) ile "Son eklenenler" karışıyor ve satır
+   taşıyor → "Yeni" adı "Çalışılmamış", "Son eklenenler" nokta olduğu için kalkabilir; (3) liste ekranında basılı tutup toplu seçim
+   (listeden çıkar / başka listeye taşı); (4) yeni bir kişinin ilk kullanımını baştan sona deneyip takılan yerleri düzeltmek (§13 0b).
 1. **Kart kalitesi gerçek Gemini ile ilk kez ölçüldü (2.22.3, §7.1).** Kullanıcı denemeler için ayrı bir ücretsiz anahtar oluşturdu:
    depo dışında `Desktop/LinguaKart/GEMINI_ANAHTAR.txt` (içeriği hiçbir yere yazılmaz, betik okur, ekrana basmaz; kullanıcının
    ücretsiz günlük hakkını harcar, çok istek atmadan önce sor). Sırada: 2.22.3 talimatıyla aynı kelimeleri yeniden üret ve karşılaştır,

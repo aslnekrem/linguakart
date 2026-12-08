@@ -1,6 +1,9 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.22.6', title: 'Alfabetik listeler', items: [
+    'Listeler ve listelerin içindeki kelimeler hep alfabetik sırada.',
+    'Son 3 günde eklediğin kelimelerin yanında küçük bir nokta var; böylece yeni kelimeyi listede hemen bulursun.'] },
   { version: '2.22.5', title: 'Listeden kelime ekle', items: [
     'Bir listenin içindeyken aklına gelen kelimeyi oradaki kutuya yazıp “Ekle”ye basman yeter. Kartı varsa hemen listeye girer; yoksa kartı hazırlanır ve yine bu listeye eklenir.'] },
   { version: '2.22.4', title: 'Daha anlaşılır hikâye oluşturma', items: [

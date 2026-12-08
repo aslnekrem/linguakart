@@ -1,5 +1,5 @@
 // Kelimeler: searchable alphabetical archive, card detail, card edit.
-import { h, icon, toast, sheet, menu, confirmBox, todayKey, trLower, selection, selectionBar } from '../ui.js';
+import { h, icon, toast, sheet, menu, confirmBox, todayKey, trLower, selection, selectionBar, fill } from '../ui.js';
 import { state, deleteCard, deleteCards, setLearned, updateCard, listsOf, setCardLists, createList, saveList } from '../state.js';
 import { header, back, go } from '../main.js';
 import { LANGS, LEVELS, EXAMPLE_LEVELS, displayWord, fromExternal } from '../model.js';
@@ -14,12 +14,18 @@ export function segmented(active) {
     h('a', { href: '#/listeler', class: active === 'lists' ? 'on' : '', role: 'tab', 'aria-selected': String(active === 'lists') }, 'Listeler'));
 }
 
+/** 2.22.6: a word added in the last 3 days gets a small dot next to it (the user: "kelimenin yanında ufak bir işaret";
+ *  the same 3 days as the "Son eklenenler" filter). `newCount` writes "· ● 3 son eklenen" after a count. */
+export const isRecent = c => Date.now() - (c.createdAt || 0) < 3 * 864e5;
+export const newDot = () => h('span.new-dot', { role: 'img', 'aria-label': 'son 3 günde eklendi', title: 'Son 3 günde eklendi' });
+export const newCount = cards => { const n = cards.filter(isRecent).length; return n ? [' · ', newDot(), `${n} son eklenen`] : null; }; // the dot's margin is the space
+
 function matches(card, f, today) {
   const r = state.reviews.get(card.id);
   if (f === 'due') return !card.learned && r && r.due <= today;
   if (f === 'new') return !card.learned && !r;
   if (f === 'learned') return card.learned;
-  if (f === 'recent') return Date.now() - card.createdAt < 3 * 864e5;
+  if (f === 'recent') return isRecent(card);
   return true;
 }
 const firstMeaning = c => c.meanings.map(m => m.tr).filter(Boolean).slice(0, 2).join('; ');
@@ -63,14 +69,14 @@ export function renderList(ctx) {
     filterBar.replaceChildren(...FILTERS.map(([k, label]) => h('button.fchip', { type: 'button', class: k === lastFilter ? 'on' : '', 'aria-pressed': String(k === lastFilter), onclick: () => { lastFilter = k; draw(); } }, label)));
     rows = state.cards.filter(c => matches(c, lastFilter, today) &&
       (!q || trLower(displayWord(c)).includes(q) || trLower(c.word).includes(q) || c.meanings.some(m => trLower(m.tr).includes(q) || trLower(m.t).includes(q))));
-    countEl.textContent = `${rows.length} kelime` + (lastFilter !== 'all' || q ? ` (toplam ${state.cards.length})` : '');
+    fill(countEl, `${rows.length} kelime` + (lastFilter !== 'all' || q ? ` (toplam ${state.cards.length})` : ''), lastFilter === 'recent' ? null : newCount(rows));
     let letter = '';
     const frag = [];
     for (const c of rows) {
       const first = (c.word[0] || '#').toLocaleUpperCase(state.lang);
       if (first !== letter && !q) { letter = first; frag.push(h('h3.letter', letter)); }
       frag.push(h('a.word-row', { href: '#/kelime/' + c.id, dataset: { id: c.id } },
-        h('div.wr-main', h('span.wr-word', displayWord(c)), h('span.wr-tr', firstMeaning(c))),
+        h('div.wr-main', h('span.wr-word', displayWord(c), isRecent(c) ? newDot() : null), h('span.wr-tr', firstMeaning(c))),
         h('div.wr-side', c.learned ? h('span.chip.ok', '✓') : null, c.level ? h('span.chip', c.level) : null)));
     }
     const typed = search.value.trim();

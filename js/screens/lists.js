@@ -9,7 +9,7 @@ import * as ai from '../ai.js';
 import { autoAddWords, cardFinder, queueForTomorrow, aiErrorToast, resultSheet } from '../quickadd.js';
 import { previewCards } from './add.js';
 import { openKeyGuide } from './keyguide.js';
-import { segmented } from './words.js';
+import { segmented, isRecent, newDot, newCount } from './words.js';
 
 function nameSheet(title, initial, onSave) {
   sheet(close => {
@@ -184,13 +184,13 @@ export function renderList(ctx) {
   let shownName = list.name;
   const draw = () => {
     const l = cur(), cards = cardsOfList(l);
-    head.querySelector('.sub').textContent = `${cards.length} kart`;
+    fill(head.querySelector('.sub'), `${cards.length} kart`, newCount(cards));
     fill(actions, cards.length ? h('div.row',
       h('a.btn.primary#list-study', { href: `#/calis?src=list:${id}` }, icon('book'), 'Kart çalış'),
       h('a.btn.ghost#list-quiz', { href: `#/quiz?pool=list:${id}` }, icon('quiz'), 'Quiz')) : null);
     fill(words, cards.length
       ? h('div.word-list#list-words', cards.map(c => h('div.word-row.with-action', { dataset: { id: c.id } },
-          h('a.wr-main', { href: '#/kelime/' + c.id }, h('span.wr-word', displayWord(c)), h('span.wr-tr', c.meanings.map(m => m.tr).filter(Boolean).slice(0, 2).join('; '))),
+          h('a.wr-main', { href: '#/kelime/' + c.id }, h('span.wr-word', displayWord(c), isRecent(c) ? newDot() : null), h('span.wr-tr', c.meanings.map(m => m.tr).filter(Boolean).slice(0, 2).join('; '))),
           h('button.icon-btn.small', { type: 'button', 'aria-label': displayWord(c) + ' listeden çıkar', onclick: async () => {
             await saveList({ ...cur(), cardIds: cur().cardIds.filter(x => x !== c.id) }); toast(`“${displayWord(c)}” listeden çıkarıldı (kart arşivde).`);
           } }, icon('close')))))

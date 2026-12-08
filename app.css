@@ -665,6 +665,9 @@ input.switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2p
 .genre-grid { gap: 9px; }
 .genre-grid .fchip { font-size: 15px; padding: 9px 15px; }
 #story-typed { min-height: 92px; font-size: 16px; }
+/* 2.22.6 a small dot after a word added in the last 3 days (and before "N son eklenen" in a count line) */
+.new-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 7px; vertical-align: 0.12em; }
+.count .new-dot, .screen-head .sub .new-dot { margin: 0 4px 0 0; vertical-align: 0.05em; }
 /* 2.22.5 a list's own add box (input + Ekle on one line; the progress line with "Durdur" under it) */
 .list-detail .list-part { display: contents; }
 .list-add-row { flex-wrap: nowrap; gap: 8px; }

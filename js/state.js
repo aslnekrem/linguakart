@@ -20,6 +20,9 @@ import { pkey } from './profiles.js';
 const LANG_KEY = pkey('lk2.lang'); // language is per profile
 export function storedLang() { try { const l = localStorage.getItem(LANG_KEY); return l === 'de' ? 'de' : 'en'; } catch (_) { return 'en'; } }
 
+// 2.22.6 (the user: "liste ve listenin içindeki kelimelerin sıralaması hep alfabetik olsun"): lists by name, words by word
+const byName = (a, b) => a.name.localeCompare(b.name, 'tr', { sensitivity: 'base', numeric: true });
+
 function index() {
   state.cards.sort((a, b) => a.word.localeCompare(b.word, state.lang, { sensitivity: 'base' }));
   state.byId = new Map(state.cards.map(c => [c.id, c]));
@@ -30,7 +33,7 @@ export async function loadLang(lang) {
   const [cards, lists, reviews, pending] = await Promise.all([
     db.all('cards', lang), db.all('lists', lang), db.all('reviews', lang), db.getMeta('pending:' + lang, []),
   ]);
-  Object.assign(state, { lang, cards, lists: lists.sort((a, b) => a.createdAt - b.createdAt), reviews: new Map(reviews.map(r => [r.cardId, r])), pending: Array.isArray(pending) ? pending : [] });
+  Object.assign(state, { lang, cards, lists: lists.sort(byName), reviews: new Map(reviews.map(r => [r.cardId, r])), pending: Array.isArray(pending) ? pending : [] });
   index();
   try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
   await db.setMeta('lang', lang);
@@ -108,11 +111,11 @@ export async function createList(name) {
   if (!name) throw new Error('Liste adı boş olamaz.');
   if (state.lists.some(l => l.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) throw new Error('Bu adda bir liste zaten var.');
   const list = { id: uid('l-'), lang: state.lang, name, cardIds: [], createdAt: Date.now() };
-  await db.put('lists', list); state.lists.push(list); emit('lists');
+  await db.put('lists', list); state.lists = [...state.lists, list].sort(byName); emit('lists');
   return list;
 }
 export async function saveList(list) {
-  await db.put('lists', list); state.lists = state.lists.map(l => (l.id === list.id ? list : l)); emit('lists');
+  await db.put('lists', list); state.lists = state.lists.map(l => (l.id === list.id ? list : l)).sort(byName); emit('lists'); // a new name moves it
 }
 export const deleteList = id => deleteLists([id]);
 /** Deletes lists (the cards stay in the collection). */
@@ -133,7 +136,8 @@ export async function setCardLists(cardId, listIds) {
   await db.write(ops); emit('lists');
 }
 export const listsOf = cardId => state.lists.filter(l => l.cardIds.includes(cardId));
-export const cardsOfList = list => list.cardIds.map(id => state.byId.get(id)).filter(Boolean);
+/** The cards of a list in alphabetical order (state.cards is kept sorted; 2.22.6). The list keeps its own order of ids. */
+export const cardsOfList = list => { const ids = new Set(list.cardIds); return state.cards.filter(c => ids.has(c.id)); };
 
 // ---------- Reviews ----------
 export async function saveReviews(records, quizRecord) {
