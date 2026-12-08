@@ -8,6 +8,7 @@ import { h, icon, dots } from './ui.js';
 import { speak, supported } from './speech.js';
 import { displayWord } from './model.js';
 import { settings, EX_LEVELS } from './settings.js';
+import { STAGE_NAME } from './srs.js';
 
 /** Section names in the learned language, as on the paper cards (the Turkish side keeps Turkish names). */
 export const LABELS = {
@@ -62,8 +63,17 @@ export function visibleExamples(card) {
   return list.map((e, i) => [e, i]).sort((a, b) => levelRank(a[0]) - levelRank(b[0]) || a[1] - b[1]).map(([e]) => e);
 }
 
-/** opts: {flipped, actions: Node|null (top right, e.g. the "Çevir" switch), both: both sides at once (import preview)} */
-export function cardView(card, { flipped = false, actions = null, both = false } = {}) {
+/** 2.25: how well a word sits (srs.stageOf) as three small bars, lit one by one: Yeni (none), Öğreniliyor, İyi, Kalıcı.
+ *  label: the name next to the bars (on the card, on Bugün); without it the name is read out and shown on hover. */
+export function stageMark(stage, { label = false } = {}) {
+  const name = STAGE_NAME[stage] || '';
+  return h('span.stage', { dataset: { s: stage }, title: name, ...(label ? {} : { role: 'img', 'aria-label': 'Durum: ' + name }) },
+    h('i'), h('i'), h('i'), label ? h('span.stage-name', name) : null);
+}
+
+/** opts: {flipped, actions: Node|null (top right, e.g. the "Çevir" switch), both: both sides at once (import preview),
+ *  stage: show how well the word sits (Kart çalış, word screen)} */
+export function cardView(card, { flipped = false, actions = null, both = false, stage = null } = {}) {
   const L = card.lang, S = settings(), T = LABELS[L] || LABELS.en;
   const line = (key, label, text) => text ? h('p.cv-line', { dataset: { sec: key } }, h('strong.cv-label', label + ': '), text) : null;
   const block = (key, label, body) => body ? h('section.cv-sec', { dataset: { sec: key } }, h('h3.cv-label', label), body) : null;
@@ -72,10 +82,10 @@ export function cardView(card, { flipped = false, actions = null, both = false }
 
   const head = h('div.cv-head', wordTitle(card), speakButton(displayWord(card), L, 'Kelimeyi dinle'));
   const metaBits = [card.pos, card.level, L === 'de' && g.separable === true ? 'trennbar' : null, L === 'de' && g.reflexive === true ? 'reflexiv' : null].filter(Boolean);
-  const meta = metaBits.length || (S.freq && card.frequency) || card.learned ? h('p.cv-meta',
+  const meta = metaBits.length || (S.freq && card.frequency) || card.learned || stage ? h('p.cv-meta',
     metaBits.join(' · '),
     S.freq && card.frequency ? h('span.cv-freq', metaBits.length ? ' · ' : '', T.freq, ' ', dots(card.frequency)) : null,
-    card.learned ? h('span.chip.ok', 'Öğrenildi') : null) : null;
+    card.learned ? h('span.chip.ok', 'Öğrenildi') : stage ? stageMark(stage, { label: true }) : null) : null;
 
   // 2.21 (the user's wish): the level stands where the number was (A2, B1 …); the Turkish side uses the same labels
   const tag = e => e.level || (e.story ? '★' : '•');
@@ -128,8 +138,9 @@ export function flipCard(el, on) {
   turning.get(el)?.();
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!el.animate || still) return setFlipped(el, on);
-  const turn = (from, to, easing) => el.animate([{ transform: `perspective(1200px) rotateY(${from}deg)` }, { transform: `perspective(1200px) rotateY(${to}deg)` }], { duration: 150, easing });
-  const first = turn(0, 90, 'ease-in');
+  const turn = (from, to, easing, fill = 'none') => el.animate([{ transform: `perspective(1200px) rotateY(${from}deg)` }, { transform: `perspective(1200px) rotateY(${to}deg)` }], { duration: 150, easing, fill });
+  // 2.25: the first quarter stays edge-on until the side changes (without it the old side showed flat for a frame)
+  const first = turn(0, 90, 'ease-in', 'forwards');
   let swapped = false;
   const swap = () => { if (swapped) return; swapped = true; turning.delete(el); first.cancel(); setFlipped(el, on); };
   turning.set(el, swap);
@@ -138,13 +149,13 @@ export function flipCard(el, on) {
 
 /** A card with its own small "Çevir" switch (word detail, reader, settings preview). lead / trail: more buttons in the
  *  same top row inside the card (2.22: the word screen's ‹ and ⋯, so the screen needs no header row). */
-export function cardWithToggle(card, { lead = null, trail = null } = {}) {
+export function cardWithToggle(card, { lead = null, trail = null, stage = null } = {}) {
   let on = false;
   const label = h('span', 'Çevir');
   const btn = h('button.btn.small.ghost.cv-toggle#cv-toggle', { type: 'button', 'aria-pressed': 'false', onclick: () => {
     on = !on; flipCard(view, on); btn.setAttribute('aria-pressed', String(on)); label.textContent = on ? 'Orijinal' : 'Çevir';
   } }, icon('flip'), label);
-  const view = cardView(card, { actions: h('div.cv-bar', lead, h('span.cv-bar-gap'), btn, trail) });
+  const view = cardView(card, { actions: h('div.cv-bar', lead, h('span.cv-bar-gap'), btn, trail), stage });
   return view;
 }
 

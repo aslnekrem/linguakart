@@ -37,7 +37,7 @@ export default async function () {
   t.check('önce tekrar: “Tekrara başla 5”, adımlar Tekrar 5 · Yeni 8', (await step(t)) === 'review' && (await t.text('#home-study .badge')) === '5'
     && (await t.eval(`[...document.querySelectorAll('#home-plan li')].map(l => l.dataset.step + (l.classList.contains('now') ? '*' : '') + (l.querySelector('small')?.textContent || '')).join(' ')`)) === 'review*5 new8',
     await t.eval(`document.querySelector('#home-plan').textContent`));
-  t.check('Kartlar ve Quiz kutuları (aynı işi yapan ikinci düğme yok)', /16 kart/.test(await t.text('#home-cards') || '') && /Kendin seç/.test(await t.text('#home-quiz') || ''));
+  t.check('Kart çalış ve Quiz kutuları (aynı işi yapan ikinci düğme yok)', /Bütün kartlar \(16\)/.test(await t.text('#home-cards') || '') && /Kendin seç/.test(await t.text('#home-quiz') || ''));
   // the week
   const week = await t.eval(`(()=>{ const d = [...document.querySelectorAll('#home-week .wd')]; return { n: d.length, names: d.map(x => x.textContent).join(''), today: d.filter(x => x.classList.contains('today')).length, on: d.filter(x => x.classList.contains('on')).map(x => x.dataset.day) }; })()`);
   t.check('hafta: 7 yuvarlak Pt…Pa, bugün işaretli', week.n === 7 && week.names === 'PtSaÇaPeCuCtPa' && week.today === 1, JSON.stringify(week));
@@ -59,13 +59,14 @@ export default async function () {
   t.check('yeni kartlar: “Bugünün yeni kartları” 1 / 8', /Bugünün yeni kartları/.test(await t.text('.fs-title') || '') && (await t.text('#study-progress')) === '1 / 8' && /^(island|jungle|kettle|lemon|mountain|needle|orange|pencil)/.test(await t.text('.card-view .cv-word') || ''), await t.text('.card-view .cv-word'));
   await t.eval(`document.querySelector('#study-flip').click()`); await t.sleep(60);
   t.check('çevirince kart döner (hareket)', await t.eval(`document.querySelector('.card-view').getAnimations().length > 0`));
-  await t.sleep(400);
+  // 0.3 s; a busy test machine can be slower (one full run failed the next two checks at a fixed 400 ms)
+  await t.waitFor(`document.querySelector('.card-view').getAnimations().length === 0`, 3000);
   t.check('dönüş bitince Türkçe yüz görünür', await t.eval(`[...document.querySelectorAll('.card-view .m-tr')].some(e => e.offsetParent)`) && !(await t.eval(`document.querySelector('.card-view').getAnimations().length`)));
   await t.b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await t.eval(`document.querySelector('#study-flip').click()`); await t.sleep(30);
   t.check('“Hareketi azalt” açıkken dönmeden değişir', !(await t.eval(`document.querySelector('.card-view').getAnimations().length`)) && !(await t.eval(`[...document.querySelectorAll('.card-view .m-tr')].some(e => e.offsetParent)`)));
   await t.b.send('Emulation.setEmulatedMedia', { features: [] });
-  for (let i = 0; i < 10 && !(await t.exists('#study-done')); i++) { await t.click('#study-next'); await t.sleep(200); }
+  for (let i = 0; i < 10 && !(await t.exists('#study-done')); i++) { await t.click('#study-yes'); await t.sleep(300); } // 2.25: "Biliyorum"
   await t.click('#study-quiz'); await t.sleep(900);
   t.check('“Şimdi Quiz yap”: aynı 8 yeni kart', /Bugünün yeni kartları/.test(await t.text('.fs-title') || '') && /1 \/ 8/.test(await t.text('#quiz-progress') || ''));
   await answerAll(t);

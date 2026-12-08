@@ -89,9 +89,9 @@ export default async function () {
   t.check('çevirince Türkçe anlamlar görünür', await t.eval(`[...document.querySelectorAll('.card-view .m-tr')].some(e=>e.offsetParent)`));
   t.check('çevirince yalnız Türkçe yüz (ön yüz gizli)', await t.eval(`![...document.querySelectorAll('.card-view .cv-front .t')].some(e=>e.offsetParent)`));
   await t.shot('03_calis');
-  await t.click('#study-next');
+  await t.click('#study-yes'); await t.sleep(300); // 2.25: "Biliyorum"
   t.check('sonraki kart: 2 / 5', /2 \/ 5/.test(await t.text('#study-progress') || ''));
-  const btnsVisible = await t.eval(`(()=>{const r=document.querySelector('#study-next').getBoundingClientRect(); return r.bottom<=innerHeight && r.height>40;})()`);
+  const btnsVisible = await t.eval(`(()=>{const r=document.querySelector('#study-yes').getBoundingClientRect(), l=document.querySelector('#study-no').getBoundingClientRect(); return r.bottom<=innerHeight && r.height>40 && l.left>=0 && r.right<=innerWidth;})()`);
   t.check('alt düğmeler ekranda', btnsVisible);
   await t.click('#study-close'); await t.sleep(600);
   t.check('kapatınca Kartlar ve alt menü', (await t.eval('location.hash')) === '#/kartlar' && await t.navVisible());
@@ -103,7 +103,7 @@ export default async function () {
   await t.click('#quiz-options .option'); await t.sleep(300);
   await t.click('#quiz-close'); await t.sleep(400);
   await t.click('.sheet .btn.primary'); await t.sleep(600);
-  t.check('yarıda bırakılan quiz kaydedilmedi', (await t.db('quizzes', 'en')).length === 0 && (await t.db('reviews', 'en')).length === 0);
+  t.check('yarıda bırakılan quiz kaydedilmedi (yalnız kart çalışmadaki “Biliyorum”)', (await t.db('quizzes', 'en')).length === 0 && (await t.db('reviews', 'en')).length === 1);
   // complete quiz: answer the first option each time
   await t.go('#/quiz'); await t.click('.quiz-custom summary'); await t.eval(`document.querySelectorAll('#quiz-types input').forEach(i=>{ if(i.value!=='choice' && i.checked) i.click(); })`); await t.quizCount(5); await t.click('#quiz-start'); await t.sleep(700);
   const optCount = await t.eval(`document.querySelectorAll('#quiz-options .option').length`);

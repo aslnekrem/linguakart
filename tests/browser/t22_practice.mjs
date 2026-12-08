@@ -45,8 +45,8 @@ export default async function () {
   await t.paste('#add-json', enPack(['lamp','cup','door'])); await t.click('#pv-save');
   await t.go('#/quiz');
   t.check('üç kartla doğrudan kart çalışılır', /3 kartın hazır/.test(await t.text('.practice-intro')) && !(await t.exists('.quiz-custom')));
-  await t.click('.practice-intro a'); await t.click('#study-next');
-  await t.click('#study-prev'); await t.click('#study-close');
+  await t.click('.practice-intro a'); await t.click('#study-yes'); await t.sleep(300);
+  await t.click('#study-undo'); await t.sleep(300); await t.click('#study-close');
   await t.go('#/kartlar');
   t.check('tekrar bakılan kart hedefte bir kez sayılır', /2\/10/.test(await t.text('#home-goal')));
   await t.eval("localStorage.setItem('lk2.ai', JSON.stringify({ provider: 'gemini', key: 'AQ.TESTKEYexample', models: ['gemini-flash-latest'] }))");

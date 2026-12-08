@@ -1,6 +1,11 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.25.0', title: 'Kaydırarak kart çalış', items: [
+    'Kart çalışırken karta dokununca çevrilir. Biliyorsan sağa, bilmiyorsan sola kaydır (ya da alttaki düğmeler). Bilmediklerin turun sonunda yine gelir; “Geri al” son cevabı geri alır.',
+    'Bu cevaplar da Quiz gibi tekrar takvimine yazılır. Bugün ekranında tekrar günü gelen kartlar için yeni “Kartlarla hızlı tekrar” düğmesi var; bir listede “Kart çalış” da aynı şekilde çalışır.',
+    'Her kelimenin yanında üç küçük çubuk: ne kadar oturduğunu gösterir (Yeni, Öğreniliyor, İyi, Kalıcı). Bugün ekranında kaç kelimenin hangi durumda olduğunu görürsün; “Neye göre?” nasıl hesaplandığını anlatır.',
+    'Kelimeler daha çok tekrar edilir: aralar artık 1, 2, 4, 7, 12, 20, 35, 60 gün… diye uzar. Bir kelimenin “Kalıcı” olması için 8 kez üst üste doğru bilmen gerekir.'] },
   { version: '2.24.0', title: 'Bugünkü çalışma', items: [
     'Bugün ekranında tek büyük düğme var; sırayı uygulama seçer: önce tekrar günü gelen kartlar, sonra yeni kartlar (önce bakarsın, sonra kısa bir Quiz), en son bugünün hikâyesi. Üstteki küçük adımlarda nerede olduğunu görürsün.',
     'Günde en çok günlük hedefin kadar yeni kart gelir (Ayarlar’da, başta 10). Hepsi bitince “Biraz daha çalış” ile devam edebilirsin.',

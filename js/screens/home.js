@@ -1,7 +1,7 @@
 // Bugün (home): the daily goal ring and ONE "Bugünkü çalışma" button that walks through today's plan (js/plan.js:
-// reviews → new cards → today's story), the week as seven circles, two small tiles, continue reading, my lists.
-// Top right: language chip + profile.
-import { h, icon, todayKey, addDays, toast } from '../ui.js';
+// reviews → new cards → today's story), the week as seven circles, how well the words sit (2.25), two small tiles,
+// continue reading, my lists. Top right: language chip + profile.
+import { h, icon, todayKey, addDays, toast, sheet } from '../ui.js';
 import { state, counts } from '../state.js';
 import { switchLang, go } from '../main.js';
 import { LANGS } from '../model.js';
@@ -16,7 +16,9 @@ import { sampleBook } from '../migrate.js';
 import { avatar, profileSheet } from './people.js';
 import { hasKey as aiConnected } from '../ai.js';
 import { aiErrorToast, maybeRetryPending } from '../quickadd.js';
-import { todayPlan, nextReview } from '../plan.js';
+import { todayPlan, nextReview, stageCounts } from '../plan.js';
+import { STAGES, STAGE_NAME } from '../srs.js';
+import { stageMark } from '../cardview.js';
 
 /** Cards per day (Ayarlar › Günlük hedef). Also the number of new cards a day in "Bugünkü çalışma". */
 export const dailyGoal = () => settings().goal || 10;
@@ -104,9 +106,9 @@ export async function render(ctx) {
     review: { ico: 'repeat', label: 'Tekrara başla', badge: plan.review.ids.length, href: quizHref(plan.review.ids, 'tekrar', 'due'),
       sub: left > plan.review.ids.length ? `Önce tekrar: günü gelen ${left} kart, ${plan.review.ids.length}’şer soruluyor.` : `Önce tekrar: günü gelen ${left} kart.` },
     look: { ico: 'book', label: plan.small ? 'Kartlara bak' : 'Yeni kartlara bak', badge: plan.fresh.look.length, href: lookHref(),
-      sub: plan.small ? 'Kelimeyi dinle, örneği oku ve anlamını hatırla.' : `Sırada ${plan.fresh.left} yeni kart: önce bak, sonra kısa bir Quiz.` },
-    quiz: { ico: 'quiz', label: 'Quiz’e başla', badge: plan.fresh.ids.length, href: quizHref(plan.fresh.ids, 'yeni', 'new'),
-      sub: `${plan.fresh.left} yeni karta baktın. Şimdi kısa bir Quiz.` },
+      sub: plan.small ? 'Kelimeyi dinle, örneği oku ve anlamını hatırla.' : `Sırada ${plan.fresh.left} yeni kart: önce kartlar, sonra kısa bir Quiz.` },
+    quiz: { ico: 'quiz', label: 'Quiz’e başla', badge: plan.fresh.quiz.length, href: quizHref(plan.fresh.quiz, 'yeni', 'new'),
+      sub: `${plan.fresh.quiz.length} yeni karta baktın. Şimdi kısa bir Quiz.` },
     story: story?.state === 'read'
       ? { ico: 'book', label: 'Hikâyeyi oku', badge: story.p ? `%${story.p}` : '', href: '#/oku/' + story.book.id, sub: `Son adım: “${shortTitle(story.book.title)}”` }
       : { ico: 'spark', label: 'Hikâyeyi yaz', run: (btn, sub) => writeStory(btn, sub), sub: 'Son adım: bugünün kelimeleriyle kısa bir hikâye.' },
@@ -136,7 +138,7 @@ export async function render(ctx) {
       await db.setMeta(extraKey(), { day: today, n: extra + goal });
       const p = todayPlan({ cards: state.cards, reviews: state.reviews, seen, newPerDay: goal + extra + goal, today });
       if (p.step === 'look') return go(`#/calis?src=${encodeURIComponent('ids:' + p.fresh.look.join(','))}&quiz=${encodeURIComponent('ids:' + p.fresh.ids.join(','))}`);
-      if (p.step === 'quiz') return go(quizHref(p.fresh.ids, 'yeni', 'new'));
+      if (p.step === 'quiz') return go(quizHref(p.fresh.quiz, 'yeni', 'new'));
     }
     go('#/quiz-oyna?pool=all&n=10');
   }
@@ -147,10 +149,13 @@ export async function render(ctx) {
         h('a.ring#home-goal', { href: '#/ayarlar', style: { '--p': pct }, 'aria-label': `Günlük hedef: ${done} / ${goal}. Hedefi Ayarlar’dan değiştir.` },
           h('span', `${Math.min(done, 999)}/${goal}`, h('small', 'bugün'))),
         h('div', h('h2#home-title', step ? 'Bugünkü çalışma' : 'Bugünlük tamam'), sub)),
-      planEl, btn),
-    weekCard(activity, today));
+      planEl, btn,
+      // 2.25 (the user's wish): the same cards with "Biliyorum / Bilmiyorum", quicker than the Quiz
+      step === 'review' ? h('a.hero-alt#home-swipe', { href: '#/calis?src=due' }, icon('swap'), 'Kartlarla hızlı tekrar') : null),
+    weekCard(activity, today),
+    ...(plan.small ? [] : [masteryCard()]));
   if (c.total >= 4) screen.append(h('div.actions.two',
-    action('#/calis?src=all', 'book', 'Kartlar', `${c.total} kart`, 'home-cards'),
+    action('#/calis?src=all', 'book', 'Kart çalış', `Bütün kartlar (${c.total - c.learned})`, 'home-cards'),
     action('#/quiz', 'quiz', 'Quiz', 'Kendin seç', 'home-quiz')));
 
   const last = reading.filter(r => books.some(b => b.id === r.bookId)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
@@ -179,6 +184,26 @@ function weekCard(activity, today) {
       h('span#home-streak', icon('flame'), streak ? `${streak} gün seri` : 'Seriyi bugün başlat')),
     h('div.week-days', days.map(d => h('span.wd', { class: [activity[d.day] ? 'on' : '', d.day === today ? 'today' : '', d.day > today ? 'later' : ''].filter(Boolean).join(' '), dataset: { day: d.day } },
       h('i', activity[d.day] ? icon('check') : null), h('small', d.name)))));
+}
+
+/** 2.25 (the user's wish: "34 kalıcı kelime gibi bir sayı"): how many words sit how well (srs.stageOf); each number opens
+ *  those words in Kelimeler. "Neye göre?" tells when a word counts as learned. */
+function masteryCard() {
+  const n = stageCounts({ cards: state.cards, reviews: state.reviews }), order = ['strong', 'good', 'learning', 'new'];
+  return h('div.mastery#home-mastery',
+    h('div.week-head', h('strong', 'Kelimelerin'), h('button.link#home-why', { type: 'button', onclick: whySheet }, 'Neye göre?')),
+    h('div.m-bar', { 'aria-hidden': 'true' }, order.map(s => (n[s] ? h('i', { dataset: { s }, style: { flexGrow: String(n[s]) } }) : null))),
+    h('div.m-legend', order.map(s => h('a.m-item', { href: '#/kelimeler?durum=' + s, dataset: { s }, 'aria-label': `${n[s]} kelime: ${STAGE_NAME[s]}` },
+      h('strong', stageMark(s), String(n[s])), h('small', STAGE_NAME[s])))));
+}
+export function whySheet() {
+  sheet(h('div.why#why-sheet',
+    h('p', 'Bir kelimeyi doğru bildikçe daha seyrek, bilmedikçe daha sık görürsün:'),
+    h('ul.why-steps', STAGES.map(([k, name, desc]) => h('li', { dataset: { s: k } }, stageMark(k), h('div', h('strong', name), h('small', desc))))),
+    h('p', 'Kalıcı olmak için kelimeyi, tekrar günü geldikçe 8 kez üst üste doğru bilmen gerekir; bu yaklaşık 3 ay sürer. Tek bir “Biliyorum” yetmez.'),
+    h('p', 'Bilmezsen kelime ertesi gün yine gelir; sonra eski aralığın yarısından devam eder.'),
+    h('p.muted', 'Quiz’deki cevaplar ve kart çalışırken “Biliyorum / Bilmiyorum” aynı sayılır. Günü gelmemiş kelimeyi bilmek takvimi değiştirmez.')),
+  { title: 'Kelime ne zaman öğrenilmiş sayılır?' });
 }
 
 const action = (href, ico, title, sub, id) => h('a.action', { href, id }, icon(ico), h('span', title, h('small', sub)));

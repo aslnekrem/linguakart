@@ -9,12 +9,12 @@ export default async function () {
 
   // real touch taps activate exactly once (tap guard must not double-click)
   await t.go('#/calis?src=all', 900);
-  await t.tapEl('#study-next'); await t.sleep(700);
+  await t.tapEl('#study-yes'); await t.sleep(700);
   t.check('dokunuş bir kez: 2 / 4', (await t.text('#study-progress')) === '2 / 4', await t.text('#study-progress'));
   await t.tapEl('#study-flip'); await t.sleep(700);
   t.check('Çevir dokunuşu bir kez (açık kaldı)', (await t.eval(`document.querySelector('#study-flip').getAttribute('aria-pressed') === 'true' && document.querySelector('.card-view').classList.contains('show-tr')`)) === true);
   await t.b.swipe(t.W - 60, 60, 420); await t.sleep(600);
-  t.check('kartta sola kaydırma: 3 / 4', (await t.text('#study-progress')) === '3 / 4', await t.text('#study-progress'));
+  t.check('kartı sola kaydırma (Bilmiyorum): 3 / 4', (await t.text('#study-progress')) === '3 / 4', await t.text('#study-progress'));
   await t.tapEl('#study-close'); await t.sleep(600);
 
   // story from my words

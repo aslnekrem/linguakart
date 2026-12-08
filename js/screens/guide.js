@@ -10,11 +10,11 @@ const TOURS = {
     { route: '#/ekle', sel: '#add-auto', text: 'Kelimeyi yaz ve “Ekle”ye bas: kart kendiliğinden hazırlanır ve eklenir. Yapay zekâ bağlı değilse bu düğme ücretsiz bağlama adımlarını açar.' },
     { route: '#/profil', sel: '#profile-ai', text: 'Bağlantıyı buradan kurarsın. Google Gemini ile ücretsiz; ücretsiz anahtarı nasıl alacağını adım adım gösteren bir rehber var.' },
   ] },
-  study: { title: 'Kart çalış', icon: 'book', desc: 'Kartlara bak, dinle, çevir.', steps: [
+  study: { title: 'Kart çalış', icon: 'book', desc: 'Kartı çevir; biliyorsan sağa, bilmiyorsan sola kaydır.', steps: [
     { route: '#/kartlar', sel: '#home-hero', text: 'Bugünkü çalışman burada. Büyük düğme seni sıradaki adıma götürür: önce tekrar, sonra yeni kartlar, en son hikâye. Halka günlük hedefin.' },
     { route: '#/kartlar', sel: '#home-lang', text: 'İngilizce ile Almanca arasında buradan geçersin. Seçili dil burada yazar (EN veya DE); her dilin kartları ayrıdır.' },
     { route: '#/profil', sel: '#profile-settings', text: 'Kartların görünüşünü (okunuş, örnek cümle seviyeleri, çeviri), günlük hedefi ve temayı Ayarlar’dan değiştirirsin.' },
-    { route: '#/kartlar', sel: '#home-study', text: 'Kartlarını bu düğmeyle çalışırsın. Önce anlamı hatırlamaya çalış, sonra “Çevir”e bas.' },
+    { route: '#/kartlar', sel: '#home-study', text: 'Kartlarını bu düğmeyle çalışırsın. Önce anlamı hatırlamaya çalış, sonra karta dokunup çevir. Biliyorsan sağa, bilmiyorsan sola kaydır: bilmediklerin turun sonunda yine gelir.' },
     { route: '#/kelimeler', sel: '#words-search', text: 'Bütün kelimelerin burada, alfabetik ve aranabilir. Bulamadığın kelimeyi buradan da eklersin.' },
     { route: '#/kelimeler', sel: '#words-select', text: 'Birden çok kelimeyi topluca silmek, listeye eklemek ya da “öğrenildi” yapmak için “Seç”e bas veya bir kelimeye basılı tut.' },
   ] },

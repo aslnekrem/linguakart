@@ -12,6 +12,35 @@ Biçim:
 
 ---
 
+## 2026-12-09 · Claude · 2.25.0
+- **Kullanıcı (2.24 sonrası):** "hızlı bir kart çalışma … kart çıkıyor, çevir diyoruz … biliyorsak bir tarafa bilmiyorsak diğer
+  tarafa kaydırsak … bütün kelimeleri hızlıca tekrar etmiş oluruz", listede, bütün kelimelerde ve Bugün'de tekrar günü gelenler
+  için. Önerimden "kelimenin ne kadar oturduğunu göstermek" (Yeni/Öğreniliyor/İyi/Kalıcı, Bugün'de sayı) ve "kart çalışırken
+  Biliyorum/Bilmiyorum takvime yazılsın": evet. Ama "biliyorum demek o kartı öğrendiğim anlamına gelmez, bir kartı cidden çok fazla
+  tekrar etmek gerekli … tekrar sayılarını arttır". "Quiz sonunda Sıradaki adım" önerisine cevap yok.
+- **Yapılan:** `study.js` yeniden: sağa kaydır = Biliyorum, sola = Bilmiyorum (pointer olayları, yön kilidi, damga, uçma; düğmeler
+  `#study-no/#study-flip/#study-yes`, klavye), karta dokununca çevrilir, turlar ("Bilmediklerini tekrar et (N)" `#study-again`,
+  `#study-round`), "Geri al" (`#study-undo`, kaydı da geri alır), sayaçlar ve ipucu (`#study-tally`, `lk2.swipeHint`), deste+gün
+  başına oturum. `state.setReview` (tek kart, sırayla yazar). `srs.js`: `STEPS` 1, 2, 4, 7, 12, 20, 35, 60, 100, 150, 180 (önce
+  1, 3, 7, 16, 36, 80, 176), `stageOf`, `STAGES`, `applyAnswer(…, via)` → `quizAt`/`cardAt`. `plan.js`: yeni kartlar kartla cevaplanınca
+  bakılmış sayılır, Quiz adımı `quizAt`'e göre (en çok günlük hedef kadar), `dueCards`, `stageCounts`. `home.js`: tekrar adımında
+  "Kartlarla hızlı tekrar" (`#home-swipe` → `#/calis?src=due`), "Kelimelerin" kartı (`#home-mastery`, `whySheet` "Neye göre?"),
+  kutu "Kart çalış · Bütün kartlar (N)". `cardview.js` `stageMark` ve `stage` seçeneği; `words.js`/`lists.js` satırlarda durum
+  çubukları (`rowSide`), `?durum=` filtresi (açıkken çip), kelime ekranında "Sonraki tekrar" (`#detail-next`). `stats.js` dört durum
+  kutusu. `guide.js` metni. CSS: `.stage`, `.mastery`, `.m-bar`, `.hero-alt`, `.swipe-card/.swipe-tag`, `.tally`, `.btn.no/.yes`,
+  `.study-stage { overflow-x: hidden }`.
+- **Gezinti (tarayıcıda iPhone 375×667, ekran görüntüleriyle):** Kelimeler çubukları, Bugün "Kelimelerin", "Neye göre?", hızlı
+  tekrar, sürüklerken damga (sağ/sol), tur sonu, Geri al, Tebrikler, koyu tema, kelime ekranı. Bulunup düzeltilen: (1) sola kaydırma
+  parmak örnek cümlenin "Dinle" düğmesinden başlayınca yok sayılıyordu (artık sayılır, düğme çalmaz); (2) sürüklenen kart, kart
+  alanında yatay kaydırma çubuğu açıyordu (`overflow-x: hidden`); (3) kart dönerken ilk çeyrek bitince bir kare eski yüz düz
+  görünüyordu (`flipCard` ilk yarıda `fill: forwards`; t27 yük altında bir kez bu yüzden başarısızdı); (4) silinmiş karta Geri al ile
+  dönülürse hata olurdu, İngilizce ve Almanca oturumları aynı anahtardaydı (kod okurken bulundu).
+- **Testler:** mantık 35/35 geçti (yeni: plan 2.25, adımlar ve durum). Tarayıcı iPhone tam set: 693/693 geçti (28 dosya; son kodla ikinci tam tur). Android (t02, t07, t09,
+  t16, t22, t23, t27, t28): 258/258 geçti. Android tam set çalıştırılmadı. Yeni `t28_swipe225` (35 kontrol). Güncellenen: t02, t07, t11,
+  t16, t22, t27 (Sonraki/Önceki → Biliyorum/Geri al). **Gerçek telefonda denenmedi.**
+- **Açık kalan:** iPhone'da parmakla kaydırma (yön kilidi, dikey kaydırma), uçma hareketi ve Geri al denenmeli. Eski aralıklar
+  (3, 16, 36…) bir sonraki basamağa geçer; veri taşıması yok.
+
 ## 2026-12-08 · Claude · 2.24.0
 - **Kullanıcı (2.23 sonrası fikir listesinden seçti):** "evet" Bugün'de tek "Bugünkü çalışma" düğmesi (sırayı uygulama seçer: önce
   tekrar, sonra yeni kartlar, en son hikâye); "çok güzel olur" kart çevrilirken kağıt gibi dönme; "çok iyi olur" Bugün'de haftanın

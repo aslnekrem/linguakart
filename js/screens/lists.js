@@ -9,7 +9,7 @@ import * as ai from '../ai.js';
 import { autoAddWords, cardFinder, queueForTomorrow, aiErrorToast, resultSheet } from '../quickadd.js';
 import { previewCards } from './add.js';
 import { openKeyGuide } from './keyguide.js';
-import { segmented, isRecent, newDot, newCount } from './words.js';
+import { segmented, isRecent, newDot, newCount, rowSide } from './words.js';
 
 function nameSheet(title, initial, onSave) {
   sheet(close => {
@@ -283,7 +283,7 @@ export function renderList(ctx) {
       h('a.btn.ghost#list-story', { href: `#/hikaye-yeni?liste=${id}` }, icon('spark'), h('span', 'Hikâye yaz'))) : null);
     fill(rowsEl, cards.map(c => h('a.word-row', { href: '#/kelime/' + c.id, dataset: { id: c.id } },
       h('div.wr-main', h('span.wr-word', displayWord(c), isRecent(c) ? newDot() : null), h('span.wr-tr', firstMeaning(c))),
-      h('div.wr-side', c.learned ? h('span.chip.ok', '✓') : null, c.level ? h('span.chip', c.level) : null))));
+      rowSide(c))));
     rowsEl.hidden = !cards.length;
     fill(empty, cards.length ? null : h('div.empty#list-empty', h('p', 'Bu liste boş.'),
       h('div.col.list-empty-actions',

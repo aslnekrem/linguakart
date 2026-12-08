@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.24.0, 08.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.25.0, 09.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.24.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.25.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -82,8 +82,15 @@ sunucu kart sayısını bilmez → genel mesaj), gerçek Gemini ile kalite ölç
 **Kullanıcının 08.12.2026 kararları (2.23 sonrası fikir listesi):** seçti ve 2.24'te yapıldı: Bugün'de tek "Bugünkü çalışma"
 düğmesi, kart çevrilirken dönme hareketi, Bugün'de haftanın 7 günü, Kelimeler'de A–Z harf şeridi. **Fotoğraftan kelime ekleme:**
 "iyi fikir ama şimdilik beklesin" (sonra; Gemini resim okur, ücretsiz sınırda önce denenmeli). **Seçilmedi** (kullanıcı isterse):
-kart çalışırken "Biliyorum / Bilmiyorum" (kart çalışmayı tekrar takvimine yazar), hoş geldini 7 adımdan 4'e indirmek, Listeler'de
-ilerleme çubuğu ve renk. Quiz'de listenin %20'si, **en az 5, en çok 30** kuralını kullanıcı onayladı ("uygun").
+hoş geldini 7 adımdan 4'e indirmek, Listeler'de ilerleme çubuğu ve renk. Quiz'de listenin %20'si, **en az 5, en çok 30** kuralını
+kullanıcı onayladı ("uygun").
+
+**Kullanıcının 08.12.2026 akşamı istekleri (2.25'te yapıldı, §7.6):** (1) kelime uygulamalarındaki gibi kart çalışma: kart çıkar,
+çevrilir, "biliyorsak bir tarafa bilmiyorsak diğer tarafa kaydırsak", listede, bütün kelimelerde ve Bugün'de tekrar günü gelenler
+için; (2) kelimenin ne kadar oturduğunu gösteren işaret (Yeni / Öğreniliyor / İyi / Kalıcı) Kelimeler'de, kartta ve Bugün'de bir
+sayı; (3) "Biliyorum / Bilmiyorum" tekrar takvimine yazılsın; ama **"biliyorum demek o kartı öğrendiğim anlamına gelmez, bir kartı
+cidden çok fazla tekrar etmek gerekli"** → aralıklar yavaşladı (1, 2, 4, 7, 12, 20, 35, 60…; "Kalıcı" için 8 doğru). Önerilen
+"Quiz sonunda Sıradaki adıma geç" düğmesine kullanıcı cevap vermedi (bekliyor).
 
 ---
 
@@ -124,8 +131,9 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | `js/quickadd.js` | `autoAddWords`, sonuç sayfası, günlük sınırda bekleme listesi, **eski kartları yenileme** (`renewOldCards`, `cardsToRenew`) |
 | `js/updates.js`, `js/whatsnew.js` | sessiz güncelleme (`busy`, `IN_USE`, `applyIfReady`) ve "Yenilikler" (`lk2.seenVersion`) |
 | `js/pictures.js` | ücretsiz Pollinations resimleri (~30 sn/resim; servis yoksa SVG); `illustrate` `busy()` içinde |
-| `js/srs.js`, `js/quizlogic.js`, `js/questions.js` | tekrar aralıkları (2.24: kayıtta `first` = ilk soruluş), Quiz kontrolü, kitap sonu anlama soruları |
-| `js/plan.js` | 2.24 "Bugünkü çalışma" sırası (saf, `tests/plan.test.mjs`): `todayPlan` (tekrar → yeni kartlar: bak, sonra Quiz), `nextReview` (sıradaki tekrar günü), `firstDay` (§7.6) |
+| `js/srs.js`, `js/quizlogic.js`, `js/questions.js` | tekrar aralıkları (2.25: `STEPS` 1, 2, 4, 7, 12, 20, 35, 60, 100, 150, 180; `stageOf` = Yeni/Öğreniliyor/İyi/Kalıcı; `applyAnswer(…, via)` kayda `quizAt` / `cardAt` yazar; 2.24: `first` = ilk soruluş), Quiz kontrolü, kitap sonu anlama soruları |
+| `js/plan.js` | 2.24 "Bugünkü çalışma" sırası (saf, `tests/plan.test.mjs`): `todayPlan` (tekrar → yeni kartlar: kart çalış, sonra Quiz), `dueCards` (tekrar adımı ve `#/calis?src=due` aynı liste), `nextReview` (sıradaki tekrar günü), `firstDay`, `stageCounts` (§7.6) |
+| `js/screens/study.js` | 2.25 Kart çalış: kaydır/Biliyorum/Bilmiyorum, turlar, Geri al, deste ve gün başına oturum (`sessions`); cevaplar `state.setReview` ile sırayla yazılır (§7.6) |
 | `js/badge.js`, `js/settings.js`, `js/speech.js`, `js/pcsync.js`, `js/migrate.js` | simge sayısı, ayarlar, sesli okuma, PC yedeği, eski 1.x verisi |
 | `js/screens/*` | home, add, words, lists, study, quiz, stories, reader, profile, prefs, ai, keyguide (`#/anahtar?geri=…`), welcome (`#/hosgeldin`), install, people, stats, backup, guide |
 | `sw.js` | **ÜRETİLİR** (`node tools/build-sw.mjs`), §7.4 |
@@ -288,8 +296,17 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 ---
 
 ### 7.6 Günlük hedef ve çalışma
-- Bir profilde, bir dilde ve bir yerel takvim gününde bakılan ve testlerde cevaplanan farklı kartlar birer kez sayılır. Kart çalışırken takvim değişmez. Çalışılan kart kimlikleri `studyDay:<dil>` kaydında günle birlikte tutulur ve yedeklenir.
-- Kart çalışmada kartın tam ön yüzü (ayarlara göre) görünür; "Çevir" Türkçe arka yüzü açar (§7.7). 2.18'deki "Diğer anlamlar ve örnekler" katlanır bölümü 2.19'da kalktı.
+- Bir profilde, bir dilde ve bir yerel takvim gününde bakılan ve testlerde cevaplanan farklı kartlar birer kez sayılır. Çalışılan kart kimlikleri `studyDay:<dil>` kaydında günle birlikte tutulur ve yedeklenir.
+- Kart çalışmada kartın tam ön yüzü (ayarlara göre) görünür; karta dokunmak ya da "Çevir" Türkçe arka yüzü açar (§7.7). 2.18'deki "Diğer anlamlar ve örnekler" katlanır bölümü 2.19'da kalktı.
+- **Kart çalış (2.25, kullanıcının isteği; `study.js`):** kelime uygulamalarındaki gibi bir kart; **sağa kaydır = Biliyorum,
+  sola = Bilmiyorum** (ya da alttaki "Bilmiyorum · Çevir · Biliyorum" düğmeleri; klavyede → / ←, boşluk çevirir). Kart parmağı
+  izler, üstünde "Biliyorum"/"Bilmiyorum" damgası belirir; yeterince uzak (≈110 px) ya da hızlı fiske ise uçar, değilse geri gelir.
+  Her cevap Quiz cevabı gibi takvime yazılır (`applyAnswer(…, 'card')`). Bilinmeyenler turun sonunda "Bilmediklerini tekrar et (N)"
+  ile yeniden gelir (hepsi bilinene kadar); "Tebrikler" ekranında "Şimdi Quiz yap". Sağ üstte "Geri al" (↶) son cevabı ve kaydını
+  geri alır. Üstte sayaçlar (kırmızı bilmiyorum, yeşil biliyorum) ve ilk 3 kaydırmaya kadar ipucu ("Biliyorsan sağa, bilmiyorsan
+  sola kaydır", `lk2.swipeHint`). Kapatıp aynı gün aynı desteye dönünce kaldığı yerden sürer. Her yerde aynı ekran: Bugün'ün
+  yeni kartları, "Kartlarla hızlı tekrar" (`src=due`), "Kart çalış" kutusu (`src=all`), listede "Kart çalış", kelimenin ⋯ menüsü.
+  Önce: ‹ Önceki / Çevir / Sonraki ›, kartlara bakmak takvimi değiştirmiyordu.
 - Dörtten az kart varsa Quiz eldeki kartları çalıştırır veya ilk kelimeyi eklemeye götürür. Havuz, tür, yön ve soru sayısı “Testi özelleştir” içindedir.
 - **Quiz soru sayısı (2.23, kullanıcı: "listeden açtığım quiz 5 soruyla başla diyor; özelleştirde 20 yaptım hâlâ 5 görünüyor; default
   listenin yüzde 20'si, istersek o listenin quizini özelleştirelim"):** hata: büyük düğmede 5 sabit yazılıydı. Şimdi üstteki büyük
@@ -301,23 +318,33 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 - **Bugünkü çalışma (2.24, kullanıcının seçimi; `js/plan.js`, `home.js`):** Bugün'de TEK büyük düğme (`#home-study`,
   `data-step`), sırayı uygulama seçer; üstte küçük adımlar (`#home-plan`: Tekrar · Yeni · Hikâye; biten ✓, sıradaki çerçeveli).
   (1) **Tekrar:** günü gelmiş ve BUGÜN cevaplanmamış kartlar (yanlış cevaplanan da bugünlük biter, yarın yine gelir), en çok gecikmiş
-  önce, **20'şer** Quiz (`#/quiz-oyna?pool=ids:…&ad=tekrar&from=due`; başlık "Tekrar zamanı gelenler"). (2) **Yeni kartlar:** günde
+  önce, **20'şer** Quiz (`#/quiz-oyna?pool=ids:…&ad=tekrar&from=due`; başlık "Tekrar zamanı gelenler"); 2.25: altında ikinci düğme
+  **"Kartlarla hızlı tekrar"** (`#home-swipe` → `#/calis?src=due`, hepsi birden, kaydırarak). (2) **Yeni kartlar:** günde
   en çok **günlük hedef kadar** (Ayarlar, başta 10) hiç sorulmamış kart, en yeni önce; bugün ilk kez sorulanlar bu sayıdan düşer
-  (`first` alanı; eski kayıtlarda tek cevap ve bugün). Önce bakılır (`#/calis?src=ids:<bakılmamışlar>&quiz=ids:<hepsi>`, başlık
-  "Bugünün yeni kartları"), kartlar bitince "Şimdi Quiz yap" (`#study-quiz`) Quiz'i kart ekranının YERİNE açar (Quiz'in × düğmesi
+  (`first` alanı; eski kayıtlarda tek cevap ve bugün). Önce Kart çalış (`#/calis?src=ids:<cevaplanmamışlar>&quiz=ids:<hepsi>`, başlık
+  "Bugünün yeni kartları"; 2.25: kart CEVAPLANINCA bakılmış sayılır, `cardAt`), sonra Quiz: bugün ilk kez cevaplanan, kartla
+  bakılmış ve bugün Quiz'de sorulmamış (`quizAt`) kartlar, en çok günlük hedef kadar (bir listede 50 yeni kart kaydırılsa da Quiz ilk
+  10'una). Kartlar bitince "Şimdi Quiz yap" (`#study-quiz`) Quiz'i kart ekranının YERİNE açar (Quiz'in × düğmesi
   Bugün'e döner, kartlar baştan açılmaz; listeden açılan kart çalışmada da öyle). (3) **Bugünün hikâyesi:** yalnız yapay zekâ bağlıyken;
   "Hikâyeyi yaz" (bekleme yazısı düğmede) → okuyucu; yarımsa "Hikâyeyi oku %N", sonuna kadar okununca ✓. Hikâye önce BUGÜN sorulan
   (yanlışlar önce), sonra bugün bakılan kelimeleri kullanır (`dailyWords(seen)`). Hepsi bitince "Bugünlük tamam" + sıradaki tekrar
   ("Yarın N kartın tekrar günü" — bugün yanlışlar dahil) ve "Biraz daha çalış": bekleyen yeni kart varsa bugünün sayısını bir hedef
   daha artırır (`planExtra:<dil>` meta, yalnız bugün) ve onlara götürür, yoksa 10 soruluk Quiz. **4'ten az kart:** yalnız "Kartlara bak"
   (Quiz yok), bitince "Kelime ekle". Altında **hafta** (`#home-week`, Pzt–Paz 7 yuvarlak, `activity:<dil>` olan gün dolu, bugün
-  çerçeveli, dokununca İstatistik; sağda "N gün seri"), sonra yalnız 4+ kartta iki kutu: Kartlar (hepsine serbest bakış) ve Quiz
-  (Kendin seç). Eski "Kart çalış", "Hikâye oluştur" kutuları ve ayrı "Bugünün hikâyesi" bandı (`#home-daily`) kalktı. "Okumaya devam
+  çerçeveli, dokununca İstatistik; sağda "N gün seri"), 2.25: **"Kelimelerin"** (`#home-mastery`: dört renkli çubuk ve Kalıcı · İyi ·
+  Öğreniliyor · Yeni sayıları, her sayı Kelimeler'i o durumla açar `#/kelimeler?durum=strong`; "Neye göre?" penceresi
+  `whySheet` aralıkları ve "8 kez üst üste doğru, yaklaşık 3 ay; tek bir Biliyorum yetmez" der), sonra yalnız 4+ kartta iki kutu:
+  Kart çalış (Bütün kartlar (N), kaydırarak) ve Quiz (Kendin seç). Eski "Kart çalış", "Hikâye oluştur" kutuları ve ayrı "Bugünün hikâyesi" bandı (`#home-daily`) kalktı. "Okumaya devam
   et" bugünün hikâyesiyse ve sıradaki adım hikâyeyse gösterilmez (aynı şey büyük düğmede).
-- **Öğrenme mantığı (kullanıcı sordu, 08.12.2026):** tekrar takvimini yalnız Quiz cevapları belirler; kart çalışma yalnız günlük
-  hedefe sayılır. Doğru cevapla aralık 1 → 3 → 7 → 16 → 36 → 80 → 176 → en çok 180 gün; yanlışta kart bugüne döner, sonraki doğruda
-  eski aralığın yarısından devam eder. "Öğrenildi" yalnız elle işaretlenir (kart ⋯, Kelimeler'de seçim); öğrenilen kart tekrar/yeni
-  kart/Quiz havuzlarına girmez.
+- **Öğrenme mantığı (kullanıcı sordu, 08.12.2026; 2.25'te değişti):** tekrar takvimini Quiz cevapları VE Kart çalış'taki
+  "Biliyorum / Bilmiyorum" belirler (aynı kural). Doğru cevapla aralık **1 → 2 → 4 → 7 → 12 → 20 → 35 → 60 → 100 → 150 → en çok
+  180 gün** (2.24'e kadar 1 → 3 → 7 → 16 → 36 → 80 → 176; kullanıcı: "bir kartı çok tekrar etmek gerekli"; eski aralıklar bir
+  sonraki basamağa geçer, örn. 16 → 20). Yanlışta kart bugüne döner (Bugün'de yarın), sonraki doğruda eski aralığın yarısından devam
+  eder. Günü gelmemiş kart doğru bilinirse takvim değişmez. **Durum** (`stageOf`, aralıktan): Yeni (hiç cevaplanmadı), Öğreniliyor
+  (0–11 gün: ilk 4 doğru), İyi (12–59), **Kalıcı (60+: günü geldikçe 8 kez üst üste doğru, yaklaşık 3 ay)**. Kelimeler ve liste
+  satırlarında üç küçük çubuk (`stageMark`; turuncu 1, mavi 2, yeşil 3), kartta adıyla, kelime ekranında altında "Sonraki tekrar:
+  14 Aralık (6 gün sonra)", İstatistik'te dört kutu. "Öğrenildi" yine yalnız elle işaretlenir (kart ⋯, Kelimeler'de seçim);
+  öğrenilen kart tekrar/yeni kart/Quiz havuzlarına girmez ve durum sayılarına girmez.
 - **Tekrar takvimi (2.19):** günü gelmemiş bir kart testte doğru bilinirse aralığı ve günü DEĞİŞMEZ (yalnız sayaçlar artar); yanlışsa eskisi gibi bugüne döner (`srs.applyAnswer`). Önceden aynı gün 5 doğru cevap yeni kelimeyi 36 gün sonraya atıyordu. Testte sorular önce günü gelen, sonra hiç sorulmamış, sonra diğer kartlardan seçilir (`quiz.buildQuestions`).
 
 - **Kelimeler A–Z harf şeridi (2.24, kullanıcının seçimi; `words.js`):** sağ kenarda yalnız kelimesi olan harfler (en az 6 harf
@@ -366,6 +393,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | **Android** (Chrome) | Kurulum: Chrome ⋮ › "Uygulamayı yükle / Ana ekrana ekle"; Chrome teklif ederse uygulamada "Uygulamayı yükle" düğmesi çıkar. Tarayıcı geçmişi korunur (telefonun geri tuşu ekranlar arasında geri gider); uygulamanın ‹ geri düğmesi her iki telefonda da açık sekmenin kendi yığınını kullanır (2.21.1; önce Android'de `history.back()` başka sekmeye düşebiliyordu). Testler: `LK_DEVICE=android` (§9) |
 | Sekme çubuğu ekranın ortasında, altında boş satırlar (2.22.4, kullanıcının ekran görüntüsü, "bazen") | Klavye kapandıktan sonra iOS sayfa ölçüsünü bazen küçük bırakıyor; sabit alt çubuk eski ölçüye göre yerleşiyor, altındaki satırlar `content-visibility` yüzünden çizilmiyor. `main.js` `remeasure()`: iPhone'da odak çıkınca, uygulamaya dönünce ve klavye kapanınca 1 px kaydırıp geri alır, çubuğu yeniden yerleştirir (yazı kutusu odaktaysa dokunmaz). Masaüstünde görülemez; **gerçek iPhone'da denenmedi** |
 | A–Z harf şeridi (2.24) | Şeritte `touch-action: none` ve dokunma olayları (pointer capture): parmakla kayınca sayfa kaymaz, harf değişir. **Gerçek iPhone'da denenmedi** |
+| Kartı kaydırma (2.25) | Kart alanında `touch-action: pan-y` (yukarı-aşağı kaydırma tarayıcıda kalır, yana hareket uygulamaya gelir) ve pointer olayları; ilk 9 px'te yön seçilir (dikeyse kart kayar, yataysa sürüklenir). Kart alanı `overflow-x: hidden` (yana çekilen kart alanı yana kaydırmasın). Kaydırma örnek cümlenin "Dinle" düğmesinin üstünden başlayabilir; kaydırmadan sonra düğme çalışmaz. **Gerçek iPhone'da denenmedi** |
 | Bildirim | Uygulama bildirim **göndermez**. Simge sayısı izin ister ama bildirim atmaz. Günlük hatırlatma için web push gerekir: iPhone'da yalnız ana ekrandaki uygulamada (iOS 16.4+), Android'de Chrome'da çalışır; ama belli saatte göndermek küçük bir sunucu ister (ücretsiz seçenekler var, yine de sunucu = karar kullanıcının) |
 
 Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri bildirimi bekleniyor).
@@ -436,6 +464,9 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
   `autofocus` ver, yoksa iPhone klavyesi açılıp kapanır (2.23 "Yeni kelime ekle").
 - Ekran açılırken `.screen.enter` 0,24 sn `transform` ile 10 px kayar. Bu sırada ekranın içindeki `position: fixed` öğeler ekrana göre
   yerleşir ve o an ölçülen konum 10 px kayık kalır: konumu hareket bitince (`animationend`) yeniden ölç (2.24 A–Z şeridi).
+- Web Animations: `fill` vermeden biten bir hareket, `onfinish` çalışmadan ÖNCE öğeden kalkar; öğe bir kare eski hâline döner ve
+  `getAnimations()` boş görünür. Arkasından `onfinish` ile başka adım gelecekse `fill: 'forwards'` ver (2.25 `flipCard`: kart bir
+  kare eski yüzüyle düz görünüyordu; t27 yük altında bir kez bu yüzden başarısız oldu).
 
 ---
 
@@ -452,6 +483,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.25.0 | Kart çalış: sağa kaydır Biliyorum, sola Bilmiyorum (düğmeler, Geri al, turlar), cevaplar takvime yazılır; Bugün'de "Kartlarla hızlı tekrar" ve "Kelimelerin" (Kalıcı/İyi/Öğreniliyor/Yeni, "Neye göre?"); satırlarda durum çubukları; daha yavaş aralıklar (1, 2, 4, 7, 12, 20, 35, 60…) |
 | 2.24.0 | Bugün'de tek "Bugünkü çalışma" düğmesi (tekrar → yeni kartlar: bak + Quiz → bugünün hikâyesi; günde hedef kadar yeni kart; "Bugünlük tamam", "Biraz daha çalış"), haftanın 7 günü, kart kağıt gibi döner, Kelimeler'de A–Z harf şeridi, Almanca Ä/Ö/Ü A/O/U altında; kart çalışmadan açılan Quiz kart ekranının yerine geçer |
 | 2.23.0 | Liste ekranı: ekleme/çıkarma ⋯ menüsünde (Kartlarımdan ekle, Yeni kelime ekle, seçip çıkar/taşı/sil), × kalktı, "Hikâye yaz"; Quiz soru sayısı hatası (sabit 5) düzeldi, listede %20 (en az 5) ve liste başına hatırlanır; "Baştan oku" yüzdeyi sıfırlar; Kelimeler filtreleri sığar ("Sorulmamış", aç/kapa); ilk kullanım denemesinden iki düzeltme |
 | 2.22.6 | Listeler ve listedeki kelimeler alfabetik; son 3 günde eklenen kelimede küçük nokta |
@@ -484,6 +516,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 0b. **Sadeleştirme (08.12.2026):** kullanıcının seçtiği dört öneri 2.23'te, sonraki dört öneri 2.24'te yapıldı (§4 "08.12.2026
    kararları"; fotoğraftan kelime ekleme bekliyor). Kullanıcı her turda kullanımı kolaylaştıran ve görünümü güzelleştiren, düşünülmüş
    fikirler bekliyor (§3). 2.24 gerçek iPhone'da denenmedi: özellikle harf şeridinde parmakla kaydırma ve kartın dönme hareketi.
+   2.25 (kullanıcının üç isteği, §4) de gerçek telefonda denenmedi: kartı parmakla kaydırma, kaydırırken dikey kaydırma, Geri al.
 1. **Kart kalitesi gerçek Gemini ile ilk kez ölçüldü (2.22.3, §7.1).** Kullanıcı denemeler için ayrı bir ücretsiz anahtar oluşturdu:
    depo dışında `Desktop/LinguaKart/GEMINI_ANAHTAR.txt` (içeriği hiçbir yere yazılmaz, betik okur, ekrana basmaz; kullanıcının
    ücretsiz günlük hakkını harcar, çok istek atmadan önce sor). Sırada: 2.22.3 talimatıyla aynı kelimeleri yeniden üret ve karşılaştır,

@@ -50,7 +50,7 @@ export default async function () {
   // 2.24 Bugünkü çalışma: the story is the last step, after the cards
   t.check('Bugünkü çalışma: önce kartlar, hikâye en son', (await t.eval(`document.querySelector('#home-study').dataset.step`)) === 'look' && await t.exists('#home-plan [data-step="story"]:not(.done)'));
   await t.click('#home-study'); await t.sleep(700);
-  for (let i = 0; i < 4 && !(await t.exists('#study-done')); i++) { await t.click('#study-next'); await t.sleep(250); }
+  for (let i = 0; i < 4 && !(await t.exists('#study-done')); i++) { await t.click('#study-yes'); await t.sleep(300); }
   await t.go('#/kartlar', 900);
   t.check('kartlara bakınca sıradaki adım: “Hikâyeyi yaz”', (await t.eval(`document.querySelector('#home-study').dataset.step`)) === 'story' && /Hikâyeyi yaz/.test(await t.text('#home-study') || '') && await t.exists('#home-plan li.now[data-step="story"]'), await t.text('#home-study'));
   await t.shot('bugunun_hikayesi');

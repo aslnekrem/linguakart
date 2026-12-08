@@ -65,7 +65,7 @@ export default async function () {
   // back to the first profile: its data and language are untouched
   await t.go('#/kartlar', 500); await t.click('#home-who'); await t.sleep(300);
   await t.click('.people-list li:first-child .people-pick'); await t.sleep(2500);
-  t.check('ilk profile dönüldü: 4 kart, İngilizce', (await t.eval(`document.documentElement.dataset.lang`)) === 'en' && (await t.text('#home-cards small')) === '4 kart');
+  t.check('ilk profile dönüldü: 4 kart, İngilizce', (await t.eval(`document.documentElement.dataset.lang`)) === 'en' && (await t.text('#home-cards small')) === 'Bütün kartlar (4)');
   t.check('ilk profilde odak ayrı (İkisi de)', /İkisi de/.test((await (async () => { await t.go('#/ayarlar', 500); return t.text('#set-focus .on'); })()) || ''));
   // delete the second profile (with its data)
   await t.go('#/kartlar', 500); await t.click('#home-who'); await t.sleep(300);

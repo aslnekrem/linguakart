@@ -72,8 +72,8 @@ test('incomplete cards: 4 examples is a warning (still saved), no example is an 
 });
 
 test('spaced repetition', () => {
-  assert.equal(nextInterval(0, true), 1); assert.equal(nextInterval(1, true), 3); assert.equal(nextInterval(3, true), 7);
-  assert.equal(nextInterval(30, false), 0); assert.equal(nextInterval(100, true), 180);
+  assert.equal(nextInterval(0, true), 1); assert.equal(nextInterval(1, true), 2); assert.equal(nextInterval(2, true), 4); // 2.25: slower steps
+  assert.equal(nextInterval(30, false), 0); assert.equal(nextInterval(100, true), 150); assert.equal(nextInterval(150, true), 180); assert.equal(nextInterval(180, true), 180);
   const at = new Date(2026, 10, 22, 10);
   const r1 = applyAnswer(null, 'c1', 'en', true, at);
   assert.equal(r1.due, '2026-11-23'); assert.equal(r1.correct, 1);
@@ -87,7 +87,7 @@ test('spaced repetition', () => {
   assert.equal(w2.lapse, 30);
   const back = applyAnswer(w2, 'c2', 'en', true, at);
   assert.equal(back.interval, 30); assert.equal(back.due, '2026-12-22'); assert.equal(back.lapse, undefined);
-  assert.equal(applyAnswer(back, 'c2', 'en', true, new Date(2026, 11, 22, 9)).interval, 66); // on its day it grows normally again
+  assert.equal(applyAnswer(back, 'c2', 'en', true, new Date(2026, 11, 22, 9)).interval, 35); // on its day it grows normally again (next step)
   const young = applyAnswer({ interval: 1 }, 'c3', 'en', false, at);  // a new card that slipped: starts again at 1 day
   assert.equal(applyAnswer(young, 'c3', 'en', true, at).interval, 1);
 });
@@ -100,7 +100,7 @@ test('2.19: a card asked before its day does not jump ahead', () => {
   assert.equal(r.interval, 1, 'still 1 day (before 2.19: 36 days)'); assert.equal(r.due, '2026-12-07');
   assert.equal(r.count, 5); assert.equal(r.correct, 5);
   const next = applyAnswer(r, 'c1', 'de', true, new Date(2026, 11, 7, 9)); // on its day: grows
-  assert.equal(next.interval, 3); assert.equal(next.due, '2026-12-10');
+  assert.equal(next.interval, 2); assert.equal(next.due, '2026-12-09');
   const slip = applyAnswer(next, 'c1', 'de', false, new Date(2026, 11, 8, 9)); // wrong before its day: back today
   assert.equal(slip.interval, 0); assert.equal(slip.due, '2026-12-08'); assert.equal(slip.wrong, 1);
 });

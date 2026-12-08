@@ -147,6 +147,16 @@ export async function saveReviews(records, quizRecord) {
   for (const r of records) state.reviews.set(r.cardId, r);
   emit('reviews');
 }
+/** 2.25 Kart çalış ("Biliyorum / Bilmiyorum", "Geri al"): one card's record (null = remove it). It counts at once (the
+ *  next card, the round after, Bugün) and is written in order, so an undo right after an answer lands after it. */
+let reviewWrites = Promise.resolve();
+export function setReview(cardId, record) {
+  if (record) state.reviews.set(cardId, record); else state.reviews.delete(cardId);
+  const p = reviewWrites.then(() => db.write([record ? { store: 'reviews', put: record } : { store: 'reviews', del: cardId }]));
+  reviewWrites = p.catch(() => {});
+  emit('reviews');
+  return p;
+}
 export function counts() {
   const today = todayKey();
   let due = 0, fresh = 0, learned = 0;

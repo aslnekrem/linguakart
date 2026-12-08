@@ -4,6 +4,7 @@ import { state, counts } from '../state.js';
 import { header } from '../main.js';
 import { LANGS, LEVELS, displayWord } from '../model.js';
 import * as db from '../db.js';
+import { stageCounts } from '../plan.js';
 
 /** Remembers on which days the user studied or did a quiz (for the streak). */
 export async function logActivity(kind) {
@@ -44,11 +45,14 @@ export async function render() {
   const levels = LEVELS.map(l => ({ label: l, value: state.cards.filter(x => x.level === l).length }));
   const missed = state.cards.map(x => ({ c: x, r: state.reviews.get(x.id) })).filter(x => x.r?.wrong).sort((a, b) => b.r.wrong - a.r.wrong || a.r.correct - b.r.correct).slice(0, 10);
   const last14 = Array.from({ length: 14 }, (_, i) => { const d = addDays(today, -13 + i); return { d, on: !!activity[d] }; });
+  const st = stageCounts({ cards: state.cards, reviews: state.reviews }); // 2.25
   return h('section.screen.stats',
     header('İstatistikler', { backTo: '#/profil', sub: L.name }),
     h('div.stat-grid',
       tile(c.total, 'kart'), tile(c.learned, 'öğrenildi'), tile(c.due, 'tekrar zamanı'), tile(c.fresh, 'hiç sorulmadı'),
       tile(streakOf(activity), 'günlük seri'), tile(state.lists.length, 'liste')),
+    h('h2', 'Kelimelerin durumu'),
+    h('div.stat-grid#stats-stages', tile(st.strong, 'kalıcı'), tile(st.good, 'iyi'), tile(st.learning, 'öğreniliyor'), tile(st.new, 'yeni')),
     h('h2', 'Quiz'),
     h('div.stat-grid',
       tile(q7.length, 'quiz (7 gün)'), tile(pct(sum(q7, 'correct'), sum(q7, 'total')), 'başarı (7 gün)'),

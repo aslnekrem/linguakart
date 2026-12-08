@@ -3,7 +3,8 @@ import { h, icon, toast, sheet, menu, confirmBox, todayKey, trLower, selection, 
 import { state, deleteCard, deleteCards, setLearned, updateCard, listsOf, setCardLists, createList, saveList } from '../state.js';
 import { header, back, go } from '../main.js';
 import { LANGS, LEVELS, EXAMPLE_LEVELS, displayWord, fromExternal } from '../model.js';
-import { cardWithToggle, LABELS } from '../cardview.js';
+import { cardWithToggle, LABELS, stageMark } from '../cardview.js';
+import { stageOf, STAGE_NAME } from '../srs.js';
 
 // 2.23: "Yeni" was mixed up with "Son eklenenler" and the last chip was cut off on the phone (the user). "Yeni" means
 // "never asked in a Quiz" ("Sorulmamış" now); "Son eklenenler" left the row (the dot shows new words) and comes back,
@@ -23,6 +24,8 @@ export function segmented(active) {
 export const isRecent = c => Date.now() - (c.createdAt || 0) < 3 * 864e5;
 export const newDot = () => h('span.new-dot', { role: 'img', 'aria-label': 'son 3 günde eklendi', title: 'Son 3 günde eklendi' });
 export const newCount = cards => { const n = cards.filter(isRecent).length; return n ? [' · ', newDot(), `${n} son eklenen`] : null; }; // the dot's margin is the space
+/** The right side of a word row (Kelimeler, a list): 2.25 how well the word sits (three bars), or ✓ when marked learned; the level. */
+export const rowSide = c => h('div.wr-side', c.learned ? h('span.chip.ok', '✓') : stageMark(stageOf(state.reviews.get(c.id))), c.level ? h('span.chip', c.level) : null);
 
 function matches(card, f, today) {
   const r = state.reviews.get(card.id);
@@ -30,12 +33,15 @@ function matches(card, f, today) {
   if (f === 'new') return !card.learned && !r;
   if (f === 'learned') return card.learned;
   if (f === 'recent') return isRecent(card);
+  if (f.startsWith('st:')) return !card.learned && stageOf(r) === f.slice(3); // 2.25: from Bugün's "Kelimelerin"
   return true;
 }
 const firstMeaning = c => c.meanings.map(m => m.tr).filter(Boolean).slice(0, 2).join('; ');
 
 export function renderList(ctx) {
   if (ctx.query.yeni) lastFilter = 'recent';
+  if (STAGE_NAME[ctx.query.durum]) lastFilter = 'st:' + ctx.query.durum;
+  if (ctx.query.durum === 'learned') lastFilter = 'learned';
   const L = LANGS[state.lang];
   const search = h('input.input.search#words-search', { type: 'search', placeholder: `${L.name} veya Türkçe ara`, value: lastSearch, 'aria-label': 'Kelime ara', autocapitalize: 'off' });
   const filterBar = h('div.filter-chips#words-filters');
@@ -108,7 +114,8 @@ export function renderList(ctx) {
 
   function draw() {
     const q = trLower(search.value.trim()), today = todayKey();
-    filterBar.replaceChildren(...[...(lastFilter === 'recent' ? [RECENT] : []), ...FILTERS].map(([k, label]) => h('button.fchip', { type: 'button', class: k === lastFilter ? 'on' : '', 'aria-pressed': String(k === lastFilter), dataset: { f: k }, onclick: () => { lastFilter = lastFilter === k ? 'all' : k; draw(); } }, label)));
+    const stageChip = lastFilter.startsWith('st:') ? [[lastFilter, STAGE_NAME[lastFilter.slice(3)]]] : []; // shown only while it is on (like "Son eklenenler")
+    filterBar.replaceChildren(...[...(lastFilter === 'recent' ? [RECENT] : []), ...stageChip, ...FILTERS].map(([k, label]) => h('button.fchip', { type: 'button', class: k === lastFilter ? 'on' : '', 'aria-pressed': String(k === lastFilter), dataset: { f: k }, onclick: () => { lastFilter = lastFilter === k ? 'all' : k; draw(); } }, label)));
     rows = state.cards.filter(c => matches(c, lastFilter, today) &&
       (!q || trLower(displayWord(c)).includes(q) || trLower(c.word).includes(q) || c.meanings.some(m => trLower(m.tr).includes(q) || trLower(m.t).includes(q))));
     fill(countEl, `${rows.length} kelime` + (lastFilter !== 'all' || q ? ` (toplam ${state.cards.length})` : ''), lastFilter === 'recent' ? null : newCount(rows));
@@ -122,7 +129,7 @@ export function renderList(ctx) {
       if (first !== letter && !q) { letter = first; const head = h('h3.letter', letter); heads.push(head); frag.push(head); }
       frag.push(h('a.word-row', { href: '#/kelime/' + c.id, dataset: { id: c.id } },
         h('div.wr-main', h('span.wr-word', displayWord(c), isRecent(c) ? newDot() : null), h('span.wr-tr', firstMeaning(c))),
-        h('div.wr-side', c.learned ? h('span.chip.ok', '✓') : null, c.level ? h('span.chip', c.level) : null)));
+        rowSide(c)));
     }
     const typed = search.value.trim();
     if (!rows.length) frag.push(typed && typed.length <= 60
@@ -207,11 +214,21 @@ export function renderDetail(ctx) {
   ctx.onChange(what => { if (what === 'cards' || what === 'lists') ctx.rerender(); });
   // 2.19: only the card (the word is already big on it); study, lists, edit and delete are in the ⋯ menu.
   // 2.22: ‹ and ⋯ inside the card's top row, no header row above it (the user's wish: more room)
+  const r = state.reviews.get(card.id);
   return h('section.screen.detail',
     cardWithToggle(card, {
       lead: h('button.icon-btn#detail-back', { type: 'button', 'aria-label': 'Geri', onclick: () => back('#/kelimeler') }, icon('back')),
       trail: h('button.icon-btn#detail-menu', { type: 'button', 'aria-label': `“${displayWord(card)}” kartının işlemleri`, onclick: () => cardMenu(card) }, icon('more')),
-    }));
+      stage: card.learned ? null : stageOf(r),
+    }),
+    card.learned ? null : h('p.next-review#detail-next', nextReviewText(r)));
+}
+/** 2.25: when the word comes again (under the card on the word screen). */
+function nextReviewText(r) {
+  if (!r) return 'Henüz hiç cevaplanmadı: Bugünkü çalışmada yeni kart olarak gelir.';
+  const today = todayKey(), days = Math.round((Date.parse(r.due) - Date.parse(today)) / 864e5);
+  const date = new Date(r.due + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  return days <= 0 ? 'Tekrar günü geldi.' : `Sonraki tekrar: ${date} (${days === 1 ? 'yarın' : days + ' gün sonra'}).`;
 }
 
 // ---------- Edit ----------
