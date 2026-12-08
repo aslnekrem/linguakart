@@ -41,6 +41,12 @@ export async function start(name, { width = 390, height = 844 } = {}) {
     async holdEl(sel, ms = 700) { const r = await b.eval(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return null; el.scrollIntoView({block:'center'}); const x=el.getBoundingClientRect(); return {x:x.left+x.width/2,y:x.top+x.height/2};})()`); if (!r) return false; await b.hold(r.x, r.y, ms); await b.sleep(350); return true; },
     /** Story settings row -> choice sheet -> option with data-value. */
     async pick(rowSel, value) { await t.click(rowSel); await b.sleep(250); const ok = await t.click(`.sheet .pick-row[data-value="${value}"]`); await b.sleep(250); return ok; },
+    /** 2.22.4 "Tür" sheet: exactly these genres (several = one story that mixes them), then "Tamam". */
+    async genres(...names) {
+      await t.click('#story-genre'); await b.sleep(250); await t.click('.sheet .fchip[data-value="Sürpriz"]');
+      for (const g of names) if (g !== 'Sürpriz') await t.click(`.sheet .fchip[data-value="${g}"]`);
+      const ok = await t.click('#story-genre-done'); await b.sleep(250); return ok;
+    },
     async type(sel, text) { return b.eval(`(()=>{const el=document.querySelector(${JSON.stringify(sel)}); if(!el) return false; el.focus(); el.value=${JSON.stringify(text)}; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); return true;})()`); },
     /** 2.16: there is no paste box any more; '#add-json' / '#story-json' hand a ready card pack / story file to the
      *  app's own preview (the same one the AI result goes through), so the save steps are still tested. */

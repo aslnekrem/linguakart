@@ -131,19 +131,42 @@ export default async function () {
   await t.click('#quiz-close'); await t.sleep(300); await t.click('.sheet .btn.danger, .sheet .btn.primary'); await t.sleep(300);
   // ---------- story create ----------
   await t.go('#/hikayeler', 600); await t.click('#stories-new'); await t.sleep(700); // from the library, as a person does (2.22: × returns there)
-  t.check('hikâye: üç kaynak', (await t.eval(`[...document.querySelectorAll('#story-mode button')].map(b=>b.textContent).join('|')`)) === 'Kelimelerimden|Karışık|Rastgele');
+  t.check('hikâye: kelimeler için üç yol', (await t.eval(`[...document.querySelectorAll('#story-mode button')].map(b=>b.textContent).join('|')`)) === 'Kartlarımdan|Kendim yazayım|Kelimesiz');
+  // 2.22.4: word count with − / +; "Başka kelimeler" stays in place while the words change
+  const chips = () => t.eval(`document.querySelectorAll('#story-words .wchip').length`);
+  const moreTop = () => t.eval(`Math.round(document.querySelector('#story-more').getBoundingClientRect().top + scrollY)`);
+  const n0 = await chips(), top0 = await moreTop();
+  await t.click('#story-count-minus'); await t.click('#story-count-minus');
+  t.check('“−” iki kelime çıkardı (sayı ve kelimeler)', (await chips()) === n0 - 2 && (await t.text('#story-count-value')) === String(n0 - 2), `${n0} -> ${await chips()}`);
+  const top1 = await moreTop();
+  await t.click('#story-count-plus'); await t.click('#story-count-plus');
+  t.check('“+” geri ekledi', (await chips()) === n0 && (await t.text('#story-count-value')) === String(n0), String(await chips()));
+  t.check('“Başka kelimeler” düğmesi yerinden oynamıyor', top0 === top1 && top1 === await moreTop(), `${top0} ${top1}`);
+  // words I type myself (no card needed); typing does not redraw the form, so the keyboard stays open
   await t.click('#story-mode button:nth-child(2)');
-  const mixed = await t.eval(`document.querySelectorAll('#story-words .wchip:not(.add)').length`);
-  t.check('karışık: 6 kelimem + başka kelimeler düğmesi', mixed === 6 && await t.exists('#story-reroll'), String(mixed));
+  await t.type('#story-typed', 'lighthouse, take off\nbrave, take off'); await t.sleep(200);
+  const typedPrompt = await t.storyPrompt();
+  t.check('“Kendim yazayım”: yazdığım kelimeler talimatta, tekrar tek sayılır', /take off/.test(typedPrompt) && /lighthouse/.test(typedPrompt) && /3 kelime/.test(await t.text('#story-typed-count') || '') && !(await t.exists('#story-words')), await t.text('#story-typed-count'));
+  t.check('yazarken kutu yerinde (odak kaybolmadı)', await t.eval(`document.activeElement?.id === 'story-typed'`));
+  await t.eval(`document.activeElement.blur(); scrollTo(0, 0); 1`); await t.shot('hikaye_kendim_yaz');
   await t.pick('#story-level', 'B1');
-  await t.pick('#story-genre', 'Gizem');
+  // several genres at once
+  await t.click('#story-genre'); await t.sleep(250);
+  await t.click('.sheet .fchip[data-value="Polisiye"]'); await t.click('.sheet .fchip[data-value="Gizem"]');
+  await t.click('.sheet .fchip[data-value="Korku"]'); await t.click('.sheet .fchip[data-value="Fantastik"]');
+  t.check('en fazla 3 tür birlikte', (await t.eval(`document.querySelectorAll('.sheet .fchip.on').length`)) === 3 && !(await t.exists('.sheet .fchip.on[data-value="Fantastik"]')));
+  await t.click('.sheet .fchip[data-value="Korku"]'); await t.shot('hikaye_tur_secimi');
+  t.check('tür sayfası: “Polisiye + Gizem” birleşir', /Polisiye \+ Gizem/.test(await t.text('#story-genre-note') || ''), await t.text('#story-genre-note'));
+  await t.click('#story-genre-done'); await t.sleep(250);
+  t.check('satırda iki tür', (await t.text('#story-genre .opt-value')) === 'Polisiye + Gizem', await t.text('#story-genre .opt-value'));
+  t.check('yazılan kelimeler mod değişmeden kaldı', (await t.eval(`document.querySelector('#story-typed')?.value`)) === 'lighthouse, take off\nbrave, take off');
   await t.click('#story-mode button:nth-child(1)'); await t.eval(mockAi('ok'));
   t.check('anahtar varken “Hikâyeyi yaz”', await t.exists('#story-auto'));
   await t.click('#story-auto');
   const opened = await t.waitFor(`/^#\\/oku\\//.test(location.hash) ? 1 : null`, 8000); await t.sleep(1500);
   t.check('hikâye doğrudan kaydedildi ve okuyucu açıldı', !!opened);
   const sp = await t.eval(`(window.__prompts || []).filter(p => /hikâye yaz/.test(p)).pop() || ''`);
-  t.check('seviye, tür ve uzunluk (kelime sayısı) talimatta', /B1 seviyesinde/.test(sp) && /Tür: Gizem/.test(sp) && /Her bölüm TAM \d+ paragraf/.test(sp));
+  t.check('seviye, tür ve uzunluk (kelime sayısı) talimatta', /B1 seviyesinde/.test(sp) && /Tür: Polisiye \+ Gizem \(bu türleri tek bir hikâyede/.test(sp) && /Her bölüm TAM \d+ paragraf/.test(sp));
   // reader: tap a word without a card -> "Kartını yap" adds it at once
   const quiet = await t.eval(`(()=>{const w=[...document.querySelectorAll('.w')].find(x=>x.textContent==='quiet'); if(!w) return null; w.setAttribute('id','w-quiet'); return 1;})()`);
   if (quiet) { await t.holdEl('#w-quiet'); await t.sleep(400); }

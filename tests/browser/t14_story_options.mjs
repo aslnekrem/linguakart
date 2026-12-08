@@ -48,14 +48,19 @@ export default async function () {
   // ---------- compact settings (no AI connected) ----------
   await t.go('#/hikaye-yeni', 800);
   const rows = await t.eval(`[...document.querySelectorAll('#story-options .opt-row')].map(r => r.id)`);
-  t.check('ayarlar tek kartta satır satır (Kelimeler, Seviye, Uzunluk, Tür, Konu)', rows.join(',') === 'story-source,story-level,story-length,story-genre,story-topic', rows.join(','));
+  t.check('hikâye ayarları tek kartta satır satır (Seviye, Uzunluk, Tür, Konu)', rows.join(',') === 'story-level,story-length,story-genre,story-topic', rows.join(','));
+  const wordRows = await t.eval(`[...document.querySelectorAll('#story-word-options .opt-row')].map(r => r.id)`);
+  t.check('kelimeler ayrı kartta: hangi kartlar + kelime sayısı', wordRows.join(',') === 'story-source,story-count', wordRows.join(','));
+  await t.shot('hikaye_form_ust');
+  t.check('kelime yolları tek satır (iPhone genişliğinde)', (await t.eval(`[...document.querySelectorAll('#story-mode button')].every(b => b.getBoundingClientRect().height < 48)`)) === true);
+  t.check('iki başlık: Kelimeler ve Hikâye', (await t.eval(`[...document.querySelectorAll('#story-form > .set-label')].map(e => e.textContent).join('|')`)) === 'Kelimeler|Hikâye');
   t.check('ekranı kaplayan düğme grupları yok', !(await t.exists('#story-genre .fchip')) && !(await t.exists('.segmented#story-level')));
   await t.click('#story-length'); await t.sleep(250);
   const lens = await t.eval(`[...document.querySelectorAll('.sheet .pick-row')].map(r => r.dataset.value)`);
   t.check('bağlantı yokken uzunluklar: kısa, orta, uzun', lens.join(',') === 'short,medium,long', lens.join(','));
   await t.click('.sheet-close'); await t.sleep(200);
   // topics that fit the genre
-  await t.pick('#story-genre', 'İş hayatı');
+  await t.genres('İş hayatı');
   await t.click('#story-topic'); await t.sleep(250);
   const ideas = await t.eval(`[...document.querySelectorAll('#story-topic-ideas .fchip')].map(b => b.textContent)`);
   const { TOPICS } = await t.eval(`import('./js/prompts.js').then(m => ({ TOPICS: m.TOPICS }))`);

@@ -23,9 +23,9 @@ const TOURS = {
     { route: '#/quiz', sel: '.practice-intro, .quiz-custom', text: 'Buradan kısa teste başlayabilirsin. Dörtten az kartın varsa uygulama bir sonraki adımı gösterir.' },
   ] },
   story: { title: 'Hikâye yaz ve oku', icon: 'book', desc: 'Kendi kelimelerinle hikâye yazdır ve oku.', steps: [
-    { route: '#/hikayeler', sel: '#stories-new', text: 'Kendi kelimelerinle, karışık ya da tamamen rastgele bir hikâye yazdırabilirsin.' },
-    { route: '#/hikaye-yeni', sel: '#story-mode', text: 'Kaynağı seç: “Kelimelerimden”, “Karışık” ya da “Rastgele”.' },
-    { route: '#/hikaye-yeni', sel: '#story-level', text: 'Hikâyenin seviyesini seç (A1 en kolay). Uzunluk ve tür de seçebilirsin.' },
+    { route: '#/hikayeler', sel: '#stories-new', text: 'Kartlarındaki kelimelerle, kendi yazdığın kelimelerle ya da kelimesiz bir hikâye yazdırabilirsin.' },
+    { route: '#/hikaye-yeni', sel: '#story-mode', text: 'Kelimeler nereden gelsin: “Kartlarımdan” (bir liste de seçebilirsin), “Kendim yazayım” ya da “Kelimesiz”.' },
+    { route: '#/hikaye-yeni', sel: '#story-level', text: 'Hikâyenin seviyesini seç (A1 en kolay). Uzunluk ve tür de seçebilirsin; en fazla üç türü birleştirebilirsin (ör. Polisiye + Gizem).' },
     { route: '#/hikayeler', sel: '#stories-library', text: 'Kitapların burada. Okurken bir kelimenin üstüne basılı tutunca anlamı açılır; sağ üstteki hoparlörle hikâyeyi sesli dinlersin; sağa-sola kaydırarak sayfa çevirirsin.' },
   ] },
 };

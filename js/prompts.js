@@ -123,8 +123,16 @@ export const TOPICS = {
   'Romantik': ['trende tanışan iki yabancı', 'yanlış numaradan gelen mesaj', 'bir kitapçıda tanışma', 'yıllar sonra karşılaşan iki eski arkadaş', 'dans kursunda ilk ders', 'yağmurda paylaşılan bir şemsiye'],
   'Bilim kurgu': ['Mars’ta ilk sabah', 'zamanda yolculuk yapan bir öğrenci', 'insan gibi düşünen bir robot', 'uzay istasyonunda bir arıza', '2100 yılında bir şehir', 'başka bir gezegenden gelen mesaj'],
   'Masal': ['konuşan bir orman', 'sihirli bir anahtar', 'cesur küçük bir tilki', 'dilek dileyen bir balıkçı', 'uyuyan bir dev', 'yıldızlara ulaşmak isteyen bir kuş'],
+  // 2.22.4
+  'Polisiye': ['kasabada çalınan bir kolye', 'trende işlenen bir suç', 'kayıp bir tanık', 'kuyumcudan kaybolan elmas', 'genç bir dedektifin ilk vakası', 'müzedeki sahte tablo'],
+  'Gerilim': ['gece yarısı çalan telefon', 'takip edildiğini fark eden biri', 'kar fırtınasında mahsur kalan bir otobüs', 'asansörde kalan iki yabancı', 'son treni yakalamak için yarış', 'yanlışlıkla alınan bir çanta'],
+  'Korku': ['terk edilmiş bir otel', 'gece duyulan ayak sesleri', 'eski bir fotoğraftaki yabancı', 'ormandaki kulübe', 'kendi kendine çalan bir müzik kutusu', 'sisli bir köy'],
+  'Fantastik': ['ejderha yumurtası bulan bir çocuk', 'sihirli bir kitapçı', 'başka bir dünyaya açılan kapı', 'konuşan bir kılıç', 'büyü okulunda ilk gün', 'kaybolan bir krallık tacı'],
+  'Dram': ['yıllar sonra eve dönen bir kardeş', 'zor bir karar veren bir doktor', 'kapanmak üzere olan bir kafe', 'yeni bir şehirde yalnızlık', 'bir aile sırrı', 'büyükanneden kalan mektuplar'],
+  'Tarihî': ['Roma’da bir pazar günü', 'ilk demiryolunun açıldığı gün', 'bir ortaçağ kalesinde çalışan bir genç', 'Berlin Duvarı’nın yıkıldığı gece', 'İpek Yolu’nda bir kervan', '1920’lerde bir caz kulübü'],
 };
-export const topicsFor = genre => TOPICS[genre] || Object.values(TOPICS).flat();
+/** Topic ideas for one genre or several ("Polisiye + Gizem"); all ideas when none fits. */
+export const topicsFor = genre => { const own = String(genre || '').split(/\s*\+\s*/).flatMap(g => TOPICS[g] || []); return own.length ? own : Object.values(TOPICS).flat(); };
 export const randomTopic = genre => { const list = topicsFor(genre); return list[Math.floor(Math.random() * list.length)]; };
 
 /** Story length is planned in PAGES (a phone page holds ~85 words), like graded readers: a longer book gets longer
@@ -150,8 +158,16 @@ export function storySize(length, level) {
     total, minutes: Math.max(2, Math.round(total / 90)) };
 }
 
-export const GENRES = ['Günlük hayat', 'İş hayatı', 'Macera', 'Gizem', 'Komik', 'Romantik', 'Bilim kurgu', 'Masal', 'Sürpriz'];
+// 2.22.4: more genres (the user: "insan polisiye okumak isteyebilir") and up to 3 at once, sent as "Polisiye + Gizem"
+export const GENRES = ['Günlük hayat', 'İş hayatı', 'Macera', 'Gizem', 'Polisiye', 'Gerilim', 'Korku', 'Fantastik', 'Bilim kurgu', 'Masal', 'Komik', 'Romantik', 'Dram', 'Tarihî', 'Sürpriz'];
+export const MAX_GENRES = 3;
 const GENRE_GUIDE = {
+  'Polisiye': 'Bir suç ya da gizemli bir olay ve onu çözen biri (dedektif, polis, meraklı biri): ipuçları, şüpheliler, sonda mantıklı bir çözüm.',
+  'Gerilim': 'Merak ve gerilim adım adım artsın: kısa sahneler, zamana karşı yarış, sonda rahatlama.',
+  'Korku': 'Ürkütücü, tekinsiz bir atmosfer ve gizem; kan ve vahşet yok, korku sezdirmeyle kurulsun.',
+  'Fantastik': 'Büyü, hayali yaratıklar ya da başka bir dünya; o dünyanın kuralları tutarlı olsun.',
+  'Dram': 'Karakterlerin duyguları ve ilişkileri ön planda: gerçekçi bir sorun ve karakterin değişimi.',
+  'Tarihî': 'Gerçek bir tarihî dönemde geçsin; dönemin havası ve ayrıntıları doğru ve inandırıcı olsun.',
   'İş hayatı': 'Hikâye bir iş yerinde geçsin: toplantılar, e-postalar, telefon görüşmeleri, müşteriler ve iş arkadaşlarıyla diyaloglar. İş hayatında gerçekten kullanılan, doğal ifadeler seç.',
   'Günlük hayat': 'Gündelik durumlar ve günlük konuşma dili.',
 };
@@ -162,7 +178,16 @@ const LEVEL_GUIDE = {
   B2: 'doğal, akıcı cümleler, çeşitli zamanlar ve yan cümleler, deyimler az miktarda',
   C1: 'zengin ve doğal anlatım, karmaşık yapılar, deyimler ve ince anlam farkları',
 };
-export const pickGenre = g => (!g || g === 'Sürpriz') ? GENRES[Math.floor(Math.random() * (GENRES.length - 1))] : g;
+// "Sürpriz" never lands on Korku (nobody should get a horror story without asking for it)
+const SURPRISE = GENRES.filter(g => g !== 'Sürpriz' && g !== 'Korku');
+export const pickGenre = g => (!g || g === 'Sürpriz') ? SURPRISE[Math.floor(Math.random() * SURPRISE.length)] : g;
+/** "Tür: …" line for one genre or several ("Polisiye + Gizem"), with each genre's guide. */
+function genreLine(genre) {
+  const list = String(genre || '').split(/\s*\+\s*/).filter(Boolean);
+  if (!list.length) return '';
+  const guides = list.map(g => GENRE_GUIDE[g]).filter(Boolean);
+  return `Tür: ${list.join(' + ')}${list.length > 1 ? ' (bu türleri tek bir hikâyede doğal biçimde birleştir)' : ''}${guides.length ? ' — ' + guides.join(' ') : ''}\n`;
+}
 
 export function storyPrompt(lang, { level = 'A2', length = 'medium', words = [], topic = '', genre = '', illustrated = false } = {}) {
   const L = LANGS[lang], size = storySize(length, level);
@@ -170,7 +195,7 @@ export function storyPrompt(lang, { level = 'A2', length = 'medium', words = [],
     ? `Bu kelime ve ifadelerin HEPSİNİ hikâyede doğal biçimde kullan (çekimli biçimler olabilir):\n${words.join(', ')}\n`
     : 'Kelime listesi yok; seviyeye uygun, günlük hayatta işe yarayan kelimeler kullan.\n';
   return `${L.name} öğrenen biri için ${level} seviyesinde bir hikâye yaz. Hikâye ${L.name} olsun.
-${genre ? `Tür: ${genre}${GENRE_GUIDE[genre] ? ' — ' + GENRE_GUIDE[genre] : ''}\n` : ''}${topicLine(topic, genre)}${wordPart}
+${genreLine(genre)}${topicLine(topic, genre)}${wordPart}
 Uzunluk: TAM ${size.chapters} bölüm. Her bölüm TAM ${size.paragraphs} paragraf olsun, her paragrafta 3–4 cümle (bölüm başına yaklaşık ${size.perChapter} kelime, toplam yaklaşık ${size.total}). Paragrafları ve bölümleri kısa kesme; seviye kolaysa cümleler kısa olur ama paragraf sayısı aynı kalır.
 Dil seviyesi: ${LEVEL_GUIDE[level] || LEVEL_GUIDE.B1}.
 Hikâye sürükleyici olsun: belirgin karakterler, kısa diyaloglar, bir başı, ortası ve sonu, sonda küçük bir sürpriz.
@@ -197,7 +222,7 @@ function topicLine(topic, genre) {
 export function storyPlanPrompt(lang, { level = 'A2', length = 'xlong', words = [], topic = '', genre = '', illustrated = false } = {}) {
   const L = LANGS[lang], size = storySize(length, level);
   return `${L.name} öğrenen biri için ${level} seviyesinde UZUN bir hikâyenin PLANINI hazırla. Hikâyenin metnini yazma, yalnız planı yaz.
-${genre ? `Tür: ${genre}${GENRE_GUIDE[genre] ? ' — ' + GENRE_GUIDE[genre] : ''}\n` : ''}${topicLine(topic, genre)}${words.length ? `Hikâyede şu kelimeler geçecek: ${words.join(', ')}\n` : ''}
+${genreLine(genre)}${topicLine(topic, genre)}${words.length ? `Hikâyede şu kelimeler geçecek: ${words.join(', ')}\n` : ''}
 Plan TAM ${size.chapters} bölüm olsun. Hikâye uzun soluklu ve sürükleyici olsun: belirgin karakterler, gelişen bir olay örgüsü, ara gerilimler, beklenmedik gelişmeler ve tatmin edici bir son. Bölümler birbirini tekrar etmesin.
 
 Yanıtın YALNIZCA tek bir \`\`\`json kod bloğu olsun.

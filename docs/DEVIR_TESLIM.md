@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.22.3** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.22.4** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -228,10 +228,20 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 
 ### 7.5 Hikâyeler ve okuyucu
 - Uzunluk sayfayla: Kısa 5 s/3 bölüm, Orta 15/5, Uzun 40/10 (parça parça), Çok uzun 100/18. Paragraf sayısıyla istenir.
-- **Kelime seçimi (2.20, "Kelimelerimden"):** grup (liste, tekrar zamanı gelenler…) bütün havuzdur; hikâye uzunluğa göre 8/12/16/20
-  kelime alır. Otomatik: `smartPick` (önce tekrar zamanı gelenler, sonra hiçbir hikâyede geçmeyenler, sonra hiç sorulmamışlar;
-  "Son eklediklerim" en yeniden). "Başka kelimeler" sıradakileri getirir; "Listeden seç"/"Kendin seç" aramalı seçim sayfası
-  (en fazla 25). × ile çıkarmak elle seçim sayılır.
+- **Form (2.22.4, kullanıcı "Karışık"ı anlamadı; listeden, elle yazılan kelimelerden hikâye, − / + ile kelime sayısı, sabit duran
+  "Başka kelimeler" ve birden çok tür istedi):** iki bölüm. **Kelimeler:** üç yol — "Kartlarımdan" (Hangi kartlar: Son eklediklerim,
+  Tüm kartlarım (karışık) = eski "Karışık", Tekrar zamanı gelenler, Henüz Quiz'e girmeyenler, Yanlış yaptıklarım, her liste),
+  "Kendim yazayım" (metin kutusu, `parseWordInput`, kart gerekmez, en fazla 25; yazarken form yeniden çizilmez → klavye kapanmaz),
+  "Kelimesiz" (eski "Rastgele"). **Hikâye:** Seviye, Uzunluk, Tür, Konu, Resimler. Eski `?mod=karisik` / `?mod=rastgele` hâlâ çalışır.
+- **Kelime seçimi (2.20; 2.22.4 sayı):** grup bütün havuzdur; hikâye varsayılan olarak uzunluğa göre 8/12/16/20 kelime alır,
+  "Kelime sayısı" − / + ile 1–25 (havuzdan çok değil). Otomatik: `smartPick` (önce tekrar zamanı gelenler, sonra hiçbir hikâyede
+  geçmeyenler, sonra hiç sorulmamışlar; "Son eklediklerim" en yeniden). "+" sıradaki bir kelimeyi ekler, "−" sonuncuyu çıkarır.
+  "Başka kelimeler" ve "Kendin seç"/"Listeden seç" kelimelerin ÜSTÜNDE durur (önceden kelimelerle birlikte yer değiştiriyordu).
+  × ile çıkarmak elle seçim sayılır.
+- **Tür (2.22.4):** 15 tür (yeni: Polisiye, Gerilim, Korku, Fantastik, Dram, Tarihî), en fazla 3'ü birlikte (`MAX_GENRES`); çipli seçim
+  sayfası, her dokunuş hemen uygulanır. Tür metni "Polisiye + Gizem" biçiminde tek dize kalır (ai.js ve uzun hikâyenin devamı
+  değişmedi); talimatta "bu türleri tek bir hikâyede doğal biçimde birleştir" + her türün kılavuzu; konu fikirleri türlerin birleşimi.
+  "Sürpriz" Korku seçmez (istemeyene korku çıkmasın).
 - Talimat: "Dil kusursuz olsun… kelimeyi yalnız gerçek anlamıyla kullan"; sözlükteki Türkçe karşılık o hikâyedeki anlam.
 - Resimler: Resimsiz / Birkaç / Her bölüme (ücretsiz, ~30 sn/resim). Okuyucu: basılı tut → anlam, "Cümleyi çevir", "Kartını yap".
 - Bugünün hikâyesi, anlama soruları, "Hikâyeyi tamamla".
@@ -282,6 +292,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Simge sayısı | Yalnız ana ekrandaki uygulamada, bildirim izniyle, uygulama açıkken yazılabilir |
 | Uygulama simgesi değişince | Ekranlar kendiliğinden güncellenir; **ana ekran simgesi iPhone'da yalnız uygulama silinip yeniden eklenince** değişir. Ana ekrandaki uygulamanın verileri Safari'den ayrıdır; silmek kartları da silebilir → önce Profil › Yedekleme › yedek indir, yeniden ekleyince yedekten geri yükle; yapay zekâ anahtarı yedekte yoktur, yeniden yapıştırılır. Android Chrome simgeyi kendisi günceller (bir gün kadar sürebilir) |
 | **Android** (Chrome) | Kurulum: Chrome ⋮ › "Uygulamayı yükle / Ana ekrana ekle"; Chrome teklif ederse uygulamada "Uygulamayı yükle" düğmesi çıkar. Tarayıcı geçmişi korunur (telefonun geri tuşu ekranlar arasında geri gider); uygulamanın ‹ geri düğmesi her iki telefonda da açık sekmenin kendi yığınını kullanır (2.21.1; önce Android'de `history.back()` başka sekmeye düşebiliyordu). Testler: `LK_DEVICE=android` (§9) |
+| Sekme çubuğu ekranın ortasında, altında boş satırlar (2.22.4, kullanıcının ekran görüntüsü, "bazen") | Klavye kapandıktan sonra iOS sayfa ölçüsünü bazen küçük bırakıyor; sabit alt çubuk eski ölçüye göre yerleşiyor, altındaki satırlar `content-visibility` yüzünden çizilmiyor. `main.js` `remeasure()`: iPhone'da odak çıkınca, uygulamaya dönünce ve klavye kapanınca 1 px kaydırıp geri alır, çubuğu yeniden yerleştirir (yazı kutusu odaktaysa dokunmaz). Masaüstünde görülemez; **gerçek iPhone'da denenmedi** |
 | Bildirim | Uygulama bildirim **göndermez**. Simge sayısı izin ister ama bildirim atmaz. Günlük hatırlatma için web push gerekir: iPhone'da yalnız ana ekrandaki uygulamada (iOS 16.4+), Android'de Chrome'da çalışır; ama belli saatte göndermek küçük bir sunucu ister (ücretsiz seçenekler var, yine de sunucu = karar kullanıcının) |
 
 Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri bildirimi bekleniyor).
@@ -360,6 +371,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.22.4 | Hikâye formu: Kartlarımdan / Kendim yazayım / Kelimesiz, − / + kelime sayısı, sabit "Başka kelimeler", 6 yeni tür ve en fazla 3 tür birlikte; iPhone'da sekme çubuğunun ortada kalması (klavye sonrası) için yeniden ölçüm |
 | 2.22.3 | Gerçek Gemini ölçümü: çeviriler Flash-Lite ile ikinci kez denetlenir, tek artikel, aile kontrolü, yanlış silinen örnekler düzeldi, Gemini süre sınırı 6 dk, kart kuralları 8 |
 | 2.22.2 | Kartlar kaydedilmeden önce denetlenir (`tidyCard`), kart kuralları 7: uydurma anlam yok, doğal biçimler, öz-denetim |
 | 2.22.1 | Önekli fiil ayrı kelime (talimat + kaydetmeden önce denetim), kart kuralları 6 |
@@ -381,7 +393,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
    ~20 istek, Pasifik gece yarısı = Türkiye 11:00 yenilenir) — araç hazır: `node tools/kart-denetim.mjs de Schloss Gericht`
    (uygulamanın kendi kart yolu + çeviri denetimi; anahtarı depo dışındaki dosyadan okur, yazdırmaz); (b) yeni bir kişinin ilk kullanımını baştan sona düşün/dene (hoş geldin,
    anahtar rehberi, ilk kelime ekleme, günlük sınır dolunca ne görür, bekleme listesi, okuyucu, test); (c) Android modu tam test
-   (`LK_DEVICE=android`, 2.22.3'te çalıştırılmadı); (d) kullanıcı iPhone'da dener.
+   (`LK_DEVICE=android`; 2.22.4'te 586/586 geçti); (d) kullanıcı iPhone'da dener (2.22.4: sekme çubuğu düzeltmesi ve yeni hikâye formu).
 1. **Kart kalitesi gerçek Gemini ile ilk kez ölçüldü (2.22.3, §7.1).** Kullanıcı denemeler için ayrı bir ücretsiz anahtar oluşturdu:
    depo dışında `Desktop/LinguaKart/GEMINI_ANAHTAR.txt` (içeriği hiçbir yere yazılmaz, betik okur, ekrana basmaz; kullanıcının
    ücretsiz günlük hakkını harcar, çok istek atmadan önce sor). Sırada: 2.22.3 talimatıyla aynı kelimeleri yeniden üret ve karşılaştır,

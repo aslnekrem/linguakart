@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { parseWordInput } from '../js/input.js';
 import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal, keepOwnVerb, usesOtherVerb, tidyCard, mentionsWord, applyTurkishFixes } from '../js/model.js';
 import { nextInterval, applyAnswer } from '../js/srs.js';
-import { cardPrompt, storyPrompt, reviewPrompt } from '../js/prompts.js';
+import { cardPrompt, storyPrompt, reviewPrompt, GENRES, MAX_GENRES, topicsFor, pickGenre, TOPICS } from '../js/prompts.js';
 import { enUnitToPosition } from '../js/migrate.js';
 import { quotaDay } from '../js/ai.js';
 
@@ -228,4 +228,26 @@ test('old English reading position (sentence unit) -> chapter + paragraph', () =
   assert.deepEqual(enUnitToPosition(chapters, 2), { chapter: 0, para: 2 });
   assert.deepEqual(enUnitToPosition(chapters, 3), { chapter: 1, para: 0 });
   assert.deepEqual(enUnitToPosition(chapters, 5), { chapter: 2, para: 1 });
+});
+
+test('2.22.4: more genres, several in one story', () => {
+  for (const g of ['Gizem', 'Polisiye', 'Gerilim', 'Korku', 'Fantastik', 'Dram', 'Tarihî']) assert.ok(GENRES.includes(g), g);
+  assert.equal(GENRES.at(-1), 'Sürpriz');
+  assert.equal(MAX_GENRES, 3);
+  // every real genre has topic ideas; two genres give the ideas of both
+  for (const g of GENRES.filter(g => g !== 'Sürpriz')) assert.ok((TOPICS[g] || []).length >= 6, g);
+  const both = topicsFor('Polisiye + Gizem');
+  assert.equal(both.length, TOPICS.Polisiye.length + TOPICS.Gizem.length);
+  assert.ok(TOPICS.Polisiye.every(t => both.includes(t)) && TOPICS.Gizem.every(t => both.includes(t)));
+  assert.ok(topicsFor('').length > 50); // no genre: every idea
+  // the prompt names both and asks for one story that mixes them, with each genre's guide
+  const p = storyPrompt('en', { level: 'B1', length: 'short', words: ['clue'], topic: '', genre: 'Polisiye + Gizem' });
+  assert.match(p, /Tür: Polisiye \+ Gizem \(bu türleri tek bir hikâyede doğal biçimde birleştir\) — /);
+  assert.match(p, /ipuçları/);
+  const one = storyPrompt('en', { level: 'B1', length: 'short', words: [], topic: '', genre: 'Korku' });
+  assert.match(one, /Tür: Korku — /); assert.doesNotMatch(one, /birleştir/); assert.match(one, /kan ve vahşet yok/);
+  // "Sürpriz" never rolls horror (someone may not want it unasked) and never rolls "Sürpriz" itself
+  const rolled = new Set(Array.from({ length: 400 }, () => pickGenre('Sürpriz')));
+  assert.ok(!rolled.has('Korku') && !rolled.has('Sürpriz') && rolled.size >= 10, [...rolled].join(','));
+  assert.equal(pickGenre('Polisiye + Gizem'), 'Polisiye + Gizem');
 });

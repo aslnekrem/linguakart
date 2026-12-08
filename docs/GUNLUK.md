@@ -12,6 +12,20 @@ Biçim:
 
 ---
 
+## 2026-12-08 · Claude · 2.22.4
+- **Kullanıcının bulduğu hata (ekran görüntüsü, "bazen"):** Kelimeler ekranında alttaki sekme çubuğu ekranın ortasında, altında boş
+  satırlar. Neden: klavye kapandıktan sonra iOS sayfa ölçüsünü bazen küçük bırakıyor. `js/main.js` `remeasure()` (yalnız iPhone):
+  odak çıkınca, uygulamaya dönünce, klavye kapanınca yeniden ölçtürür (DEVIR_TESLIM §8). **Gerçek iPhone'da denenmedi.**
+- **Kullanıcı:** "Karışık ne?", listeden ve kendi yazdığı kelimelerden hikâye, − / + ile kelime sayısı, yer değiştiren "Başka
+  kelimeler", yeni türler (gizem, fantastik, korku, polisiye, gerilim) ve birden çok tür. Hikâye formu yeniden yazıldı
+  (`js/screens/stories.js` `renderCreate`, `genreSheet`): Kelimeler (Kartlarımdan / Kendim yazayım / Kelimesiz, Hangi kartlar, Kelime
+  sayısı) + Hikâye (Seviye, Uzunluk, Tür, Konu, Resimler). `js/prompts.js`: 15 tür, `MAX_GENRES = 3`, `genreLine`, `topicsFor`
+  birleşim, Sürpriz Korku seçmez. Ayrıntı DEVIR_TESLIM §7.5. Rehber metinleri (`guide.js`) güncellendi.
+- **Testler:** mantık 27/27 geçti (yeni: türler). Tarayıcı iPhone tam set: 26 dosyada 585/585 geçti (t09: − / +, sabit "Başka
+  kelimeler", "Kendim yazayım", 3 tür sınırı, "Polisiye + Gizem" talimatta; t14: iki bölüm). Android modu (`LK_DEVICE=android`) tam set: 26 dosyada 586/586 geçti.
+  Telefonda denenmedi. Gerçek Gemini ile çoklu tür hikâyesi yazdırılmadı.
+- **Açık:** kullanıcı iPhone'da sekme çubuğunu ve yeni formu dener.
+
 ## 2026-12-07 · Claude · 2.22.3
 - **Kullanıcı:** "kelime kartı hataları canımı sıkıyor". Kullanıcı denemeler için ayrı ücretsiz Gemini anahtarı oluşturdu (depo dışı
   `GEMINI_ANAHTAR.txt`); uygulamanın kendi talimatıyla 30 gerçek kart üretildi ve tek tek okundu (DEVIR_TESLIM §7.1 "2.22.3").

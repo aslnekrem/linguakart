@@ -57,7 +57,7 @@ async function main(t) {
   // ---------- illustrated story (German, work life, short) ----------
   await t.go('#/hikaye-yeni', 900);
   await t.pick('#story-length', 'short');
-  await t.pick('#story-genre', 'İş hayatı');
+  await t.genres('İş hayatı');
   await t.pick('#story-pictures', 'all');
   t0 = Date.now(); await t.click('#story-auto');
   const opened = await t.waitFor(`location.hash.startsWith('#/oku/') ? 1 : null`, 480000); await t.sleep(2500);

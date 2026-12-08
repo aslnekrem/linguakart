@@ -23,7 +23,7 @@ export default async function () {
   t.check('hikâye talimatında kelimelerim var', ['journey', 'brave', 'lighthouse', 'whisper'].every(w => prompt.includes(w)), prompt.slice(0, 160));
   await t.click('#story-mode button:nth-child(3)');
   const random = await t.storyPrompt();
-  t.check('rastgele modda kelime listesi yok, konu var', /Kelime listesi yok/.test(random) && /Konu:/.test(random));
+  t.check('“Kelimesiz”de kelime listesi yok, konu var', /Kelime listesi yok/.test(random) && /Konu:/.test(random));
   await t.click('#story-mode button:nth-child(1)');
   const story = { schema: 'linguakart.story.v1', language: 'en', title: 'The Brave Journey', level: 'A2', description: 'Kısa bir yolculuk.',
     glossary: { journey: ['yolculuk', 'noun'], brave: ['cesur', 'adjective'], lighthouse: ['deniz feneri', 'noun'] },

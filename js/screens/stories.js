@@ -3,7 +3,8 @@ import { h, icon, toast, sheet, menu, confirmBox, download, uid, todayKey, fill,
 import { state, cardsOfList } from '../state.js';
 import { header, go } from '../main.js';
 import { LANGS, LEVELS, parseStory, storyToExternal, displayWord, extractJson } from '../model.js';
-import { storyPrompt, topicsFor, STORY_LENGTHS, storySize, GENRES, pickGenre, PAGE_WORDS } from '../prompts.js';
+import { storyPrompt, topicsFor, STORY_LENGTHS, storySize, GENRES, MAX_GENRES, pickGenre, PAGE_WORDS } from '../prompts.js';
+import { parseWordInput } from '../input.js';
 import { illustrate, pictureChapters, imageKey, FEW } from '../pictures.js';
 import * as ai from '../ai.js';
 import { openKeyGuide } from './keyguide.js';
@@ -163,28 +164,30 @@ export async function renderLibrary(ctx) {
     header('Hikâyeler', { right: selectBtn }),
     lastBook ? h('a.banner#stories-continue', { href: '#/oku/' + lastBook.id }, h('div', h('strong', 'Kaldığın yerden devam et'), h('p', lastBook.title)), icon('chevron')) : null,
     h('div.tiles.one',
-      h('a.tile#stories-new', { href: '#/hikaye-yeni' }, icon('star'), h('span', 'Hikâye oluştur'), h('small', 'Kelimelerimden, karışık, rastgele'))),
+      h('a.tile#stories-new', { href: '#/hikaye-yeni' }, icon('star'), h('span', 'Hikâye oluştur'), h('small', 'Kartlarımdan, yazdıklarımla, kelimesiz'))),
     h('div.section-head', h('h2', 'Kitaplığım'), h('small.muted', `${books.length} kitap`)),
     libBox, bar,
     await db.getMeta(sampleBook(state.lang).hiddenKey) ? h('button.link', { type: 'button', onclick: async () => { await db.setMeta(sampleBook(state.lang).hiddenKey, false); ctx.rerender(); } }, 'Örnek kitabı (' + sampleBook(state.lang).title + ') geri getir') : null);
 }
 
 // ---------- New story ----------
-// One compact card of settings (Kelimeler, Seviye, Uzunluk, Tür, Konu, Resimler). Each row shows its value and opens
-// a small choice sheet, so the screen stays short.
-const MODES = [['mine', 'Kelimelerimden'], ['mixed', 'Karışık'], ['random', 'Rastgele']];
+// 2.22.4: the user found "Karışık" unclear and wanted stories from a list, from words typed by hand, a word count to
+// choose (− / +) and several genres at once. Now two parts: 1) Kelimeler — from my cards (a group or a list, how many,
+// which ones), words I type, or none; 2) Hikâye — level, length, genres, topic, pictures. Each row shows its value and
+// opens a small sheet, so the screen stays short.
+const MODES = [['mine', 'Kartlarımdan'], ['typed', 'Kendim yazayım'], ['none', 'Kelimesiz']];
 const MODE_HINT = {
-  mine: 'Seçtiğin kelimelerin hepsi hikâyede geçer.',
-  mixed: 'Kelimelerinden rastgele birkaçı hikâyede geçer.',
-  random: 'Kelimeler sürpriz; seviyene uygun.',
+  mine: 'Kartlarındaki kelimelerden seçilir; hepsi hikâyede geçer.',
+  typed: 'İstediğin kelimeleri yaz; kartın olması gerekmez. Hepsi hikâyede geçer.',
+  none: 'Kelime seçmezsin; yapay zekâ seviyene uygun kelimelerle yazar.',
 };
 const LEVEL_NAMES = { A1: 'Başlangıç', A2: 'Temel', B1: 'Orta', B2: 'İyi', C1: 'İleri' };
 const PICTURES = { none: 'Resimsiz', few: 'Birkaç resim', all: 'Her bölüme resim' };
-let draft = { mode: 'mine', source: 'recent', level: '', length: 'medium', topic: '', genre: null, rolledGenre: null, chosen: null, manual: false, mixed: null, pictures: 'none' };
+let draft = { mode: 'mine', source: 'recent', count: null, chosen: null, manual: false, typed: '', level: '', length: 'medium', topic: '', genres: null, rolledGenre: null, pictures: 'none' };
 
-// 2.20: how many of my words a story uses (a long book has room for more), and how they are chosen from a group
-// (a list may hold 500 words): automatically — words whose review day has come first, then words no story has used
-// yet, then never-asked ones — or by hand from the whole group.
+// 2.20: how many of my words a story uses by default (a long book has room for more; 2.22.4: − / + changes it), and how
+// they are chosen from a group (a list may hold 500 words): automatically — words whose review day has come first, then
+// words no story has used yet, then never-asked ones — or by hand from the whole group.
 const WORDS_FOR = { short: 8, medium: 12, long: 16, xlong: 20 };
 const MAX_PICK = 25;
 /** ids of `n` cards of `pool`, best first; `avoid` (the words shown now) go last, so "Başka kelimeler" brings new ones. */
@@ -281,77 +284,108 @@ const sizeText = (length, level) => {
   return { s, words: STORY_LENGTHS[length]?.parts ? `yaklaşık ${low}–${s.pages} sayfa` : `yaklaşık ${s.pages} sayfa`, minutes: Math.max(2, Math.round(s.pages * 0.9 * PAGE_WORDS / 90)) };
 };
 
+/** Tür (2.22.4): one genre or up to MAX_GENRES together ("Polisiye + Gizem"), or Sürpriz. Each tap is applied at once. */
+function genreSheet(current, onChange) {
+  const chosen = new Set(current.filter(g => g !== 'Sürpriz'));
+  sheet(close => {
+    const grid = h('div.chips-wrap.genre-grid#story-genre-list');
+    const note = h('p.hint#story-genre-note');
+    const paint = () => {
+      note.textContent = chosen.size > 1 ? `Tek hikâyede birleşir: ${[...chosen].join(' + ')}` : chosen.size ? '' : 'Sürpriz: her hikâyede başka bir tür.';
+      grid.replaceChildren(...GENRES.map(g => {
+        const on = g === 'Sürpriz' ? !chosen.size : chosen.has(g);
+        return h('button.fchip', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), dataset: { value: g }, onclick: () => {
+          if (g === 'Sürpriz') chosen.clear();
+          else if (chosen.has(g)) chosen.delete(g);
+          else if (chosen.size >= MAX_GENRES) { toast(`En fazla ${MAX_GENRES} tür birlikte seçilir.`, 'info'); return; }
+          else chosen.add(g);
+          paint(); onChange(chosen.size ? [...chosen] : ['Sürpriz']);
+        } }, g);
+      }));
+    };
+    paint();
+    return h('div.col#story-genre-sheet', h('p.muted', `Bir tür seç ya da en fazla ${MAX_GENRES} türü birleştir (ör. Polisiye + Gizem).`), grid, note,
+      h('button.btn.primary.full#story-genre-done', { type: 'button', onclick: () => close() }, 'Tamam'));
+  }, { title: 'Tür' });
+}
+
 export async function renderCreate(ctx) {
   const L = LANGS[state.lang];
-  if (ctx.query.mod === 'rastgele') draft.mode = 'random';
-  if (ctx.query.mod === 'karisik') draft.mode = 'mixed';
-  if (!draft.genre) draft.genre = focus() === 'work' ? 'İş hayatı' : 'Sürpriz';
+  if (ctx.query.mod === 'rastgele') draft.mode = 'none';
+  if (ctx.query.mod === 'karisik') { draft.mode = 'mine'; draft.source = 'all'; draft.chosen = null; }
+  if (!draft.genres) draft.genres = [focus() === 'work' ? 'İş hayatı' : 'Sürpriz'];
   if (!STORY_LENGTHS[draft.length]) draft.length = 'medium';
   const today = todayKey();
   const usedInStory = new Set((await db.all('books', state.lang)).flatMap(b => b.wordIds || []));
   const active = () => state.cards.filter(c => !c.learned);
-  // each group is the whole pool; the story takes WORDS_FOR[length] of it (2.20)
+  // each group is the whole pool; the story takes some of it (2.20; the count can be changed, 2.22.4)
   const sources = {
     recent: ['Son eklediklerim', () => [...state.cards].sort((a, b) => b.createdAt - a.createdAt).slice(0, 40)],
+    all: ['Tüm kartlarım (karışık)', () => state.cards],
     due: ['Tekrar zamanı gelenler', () => active().filter(c => { const r = state.reviews.get(c.id); return r && r.due <= today; })],
     fresh: ['Henüz Quiz’e girmeyenler', () => active().filter(c => !state.reviews.get(c.id))],
     wrong: ['Yanlış yaptıklarım', () => active().filter(c => state.reviews.get(c.id)?.lastWrong)],
     ...Object.fromEntries(state.lists.map(l => ['list:' + l.id, ['Liste: ' + l.name, () => cardsOfList(l)]])),
   };
   if (!sources[draft.source]) { draft.source = 'recent'; draft.chosen = null; draft.manual = false; }
-  const mixPick = () => shuffle(active().length ? active() : state.cards).slice(0, 6).map(c => c.id);
-  const box = h('div#story-form');
-  const want = () => WORDS_FOR[draft.length] || 12;
-  const autoPick = (avoid = new Set()) => {
-    const pool = sources[draft.source][1]();
-    return draft.source === 'recent' && !avoid.size ? pool.slice(0, want()).map(c => c.id) // the newest words, newest first
-      : smartPick(pool, want(), { usedInStory, avoid, today });
+  const pool = () => sources[draft.source][1]();
+  const target = p => Math.max(1, Math.min(draft.count ?? WORDS_FOR[draft.length] ?? 12, MAX_PICK, p.length));
+  const autoPick = (n, avoid = new Set()) => {
+    const p = pool();
+    return draft.source === 'recent' && !avoid.size ? p.slice(0, n).map(c => c.id) // the newest words, newest first
+      : smartPick(p, n, { usedInStory, avoid, today });
   };
   const chosenCards = () => {
-    if (draft.mode === 'random') return [];
-    if (draft.mode === 'mixed') { if (!draft.mixed) draft.mixed = mixPick(); return draft.mixed.map(id => state.byId.get(id)).filter(Boolean); }
-    const inPool = new Set(sources[draft.source][1]().map(c => c.id));
-    if (!draft.chosen || (!draft.manual && draft.chosenFor !== draft.length)) { draft.chosen = autoPick(); draft.manual = false; draft.chosenFor = draft.length; }
+    if (draft.mode !== 'mine') return [];
+    const p = pool(), inPool = new Set(p.map(c => c.id));
+    if (!draft.chosen) { draft.chosen = autoPick(target(p)); draft.manual = false; }
     return draft.chosen.filter(id => inPool.has(id)).map(id => state.byId.get(id)).filter(Boolean);
   };
+  const typedWords = () => parseWordInput(draft.typed, state.lang).entries;
+  const box = h('div#story-form');
   let running = null, pictures = null;
   function draw() {
     const lengths = Object.entries(STORY_LENGTHS).filter(([, v]) => ai.hasKey() || !v.needsAi); // very long is written in many parts: needs the connected AI
     if (!lengths.some(([k]) => k === draft.length)) draft.length = 'long';
-    const cards = chosenCards(), picked = cards.map(displayWord), ids = cards.map(c => c.id);
-    const pool = draft.mode === 'mine' ? sources[draft.source][1]() : [];
+    const p = draft.mode === 'mine' ? pool() : [];
+    const cards = chosenCards(), ids = cards.map(c => c.id);
     if (!draft.level) { const lv = state.cards.map(c => c.level).filter(Boolean).sort(); draft.level = lv[Math.floor(lv.length / 2)] || 'A2'; if (draft.level > 'B2') draft.level = 'B2'; }
-    if (draft.genre === 'Sürpriz' && !draft.rolledGenre) draft.rolledGenre = pickGenre('Sürpriz');
-    const genre = draft.genre === 'Sürpriz' ? draft.rolledGenre : draft.genre;
-    const opts = { level: draft.level, length: draft.length, words: picked, topic: draft.topic, genre };
-    lastPrompt = storyPrompt(state.lang, opts); lastWords = picked; lastIds = ids;
+    const surprise = draft.genres.includes('Sürpriz');
+    if (surprise && !draft.rolledGenre) draft.rolledGenre = pickGenre('Sürpriz');
+    const genre = surprise ? draft.rolledGenre : draft.genres.join(' + ');
+    // the words are read when the button is pressed: typing does not redraw the form (the keyboard stays open)
+    const words = () => draft.mode === 'mine' ? cards.map(displayWord) : draft.mode === 'typed' ? typedWords().slice(0, MAX_PICK) : [];
+    const opts = () => ({ level: draft.level, length: draft.length, words: words(), topic: draft.topic, genre });
+    const remember = () => { lastPrompt = storyPrompt(state.lang, opts()); lastWords = words(); lastIds = draft.mode === 'mine' ? ids : []; };
+    remember();
     const chip = (label, on, onclick) => h('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), onclick }, label);
     const progress = h('p.hint#story-progress', { 'aria-live': 'polite' });
-    const canWrite = draft.mode === 'random' || picked.length > 0;
+    const canWrite = () => draft.mode === 'none' || words().length > 0;
     const len = STORY_LENGTHS[draft.length], size = sizeText(draft.length, draft.level);
     const wantPictures = ai.hasKey() && draft.pictures !== 'none';
     const pictureCount = wantPictures ? pictureChapters(len.chapters, draft.pictures).length : 0;
 
     // one button: write -> (pictures) -> save and open. While pictures load it becomes "Resimleri bekleme":
     // the story is then saved with the pictures made so far.
-    const autoBtn = h('button.btn.primary.big#story-auto', { type: 'button', disabled: ai.hasKey() && !canWrite, onclick: async () => {
+    const autoBtn = h('button.btn.primary.big#story-auto', { type: 'button', disabled: ai.hasKey() && !canWrite(), onclick: async () => {
       if (!ai.hasKey()) { openKeyGuide({ back: 'hikaye-yeni' }); return; }
       if (pictures) { pictures.abort('cancel'); return; }
       if (running) { running.abort('cancel'); return; }
+      const o = opts(), picked = o.words, pickedIds = draft.mode === 'mine' ? ids : [];
       running = new AbortController(); autoBtn.replaceChildren('Durdur'); autoBtn.classList.add('busy');
       const onRetry = () => { progress.textContent = 'Cevap bozuk geldi; yeniden yazılıyor…'; };
       progress.textContent = 'Hikâye yazılıyor… (genelde 15–60 saniye)';
       try {
         let parsed, incomplete = false; const notes = [];
         if (len.parts) {
-          const r = await ai.writeLongStory(state.lang, { ...opts, illustrated: wantPictures }, { signal: running.signal, onRetry, onProgress: longProgress(progress) });
+          const r = await ai.writeLongStory(state.lang, { ...o, illustrated: wantPictures }, { signal: running.signal, onRetry, onProgress: longProgress(progress) });
           parsed = parseStory(r.text, state.lang); parsed.characters = JSON.parse(r.text).characters || ''; incomplete = r.incomplete;
           if (r.continuation) parsed.book.continuation = r.continuation;
         } else {
-          parsed = await ai.generateParsed(storyPrompt(state.lang, { ...opts, illustrated: wantPictures }), text => {
-            const p = parseStory(text, state.lang);
-            try { p.characters = String(extractJson(text).characters || '').slice(0, 300); } catch (_) {}
-            return p;
+          parsed = await ai.generateParsed(storyPrompt(state.lang, { ...o, illustrated: wantPictures }), text => {
+            const ps = parseStory(text, state.lang);
+            try { ps.characters = String(extractJson(text).characters || '').slice(0, 300); } catch (_) {}
+            return ps;
           }, { signal: running.signal, onRetry, onWait: s => { progress.textContent = `Yapay zekâ şu an yoğun; ${s} saniye bekleyip yeniden deniyor…`; } });
         }
         if (wantPictures) {
@@ -364,8 +398,8 @@ export async function renderCreate(ctx) {
         }
         progress.textContent = '';
         if (incomplete) notes.unshift(`Yapay zekâ şu an çok yoğun; yazılan ${parsed.book.chapters.length} bölüm kaydedildi. Kalanı için kitaplıkta kitabın menüsünden “Hikâyeyi tamamla”.`);
-        if (ai.reviewFirst()) { previewAndSave(parsed, picked, ids); if (notes.length) toast(notes.join(' '), 'info', 7000); }
-        else await saveDirect(parsed, picked, ids, notes);
+        if (ai.reviewFirst()) { previewAndSave(parsed, picked, pickedIds); if (notes.length) toast(notes.join(' '), 'info', 7000); }
+        else await saveDirect(parsed, picked, pickedIds, notes);
       }
       catch (e) { progress.textContent = ''; aiErrorToast(e); }
       finally { running = null; pictures = null; autoBtn.classList.remove('busy'); autoBtn.replaceChildren(icon('spark'), 'Hikâye oluştur'); }
@@ -374,32 +408,63 @@ export async function renderCreate(ctx) {
 
     const row = (id, label, value, onclick) => h('button.opt-row', { type: 'button', id, onclick }, h('span.opt-label', label), h('span.opt-value', value), icon('chevron'));
     const set = (k, v) => { draft[k] = v; draw(); };
+
+    // ---- 1. Kelimeler ----
+    let wordPart = null;
+    if (draft.mode === 'mine') {
+      const n = cards.length, most = Math.min(MAX_PICK, p.length);
+      const more = () => { const have = new Set(ids), rest = p.filter(c => !have.has(c.id));
+        return draft.source === 'recent' ? rest.slice(0, 1).map(c => c.id) : smartPick(rest, 1, { usedInStory, today }); };
+      const stepper = h('div.opt-row.count-row#story-count', h('span.opt-label', 'Kelime sayısı'),
+        h('span.stepper',
+          h('button.step#story-count-minus', { type: 'button', 'aria-label': 'Bir kelime az', disabled: n <= 1, onclick: () => { draft.chosen = ids.slice(0, -1); draft.count = draft.chosen.length; draw(); } }, '−'),
+          h('strong#story-count-value', String(n)),
+          h('button.step#story-count-plus', { type: 'button', 'aria-label': 'Bir kelime fazla', disabled: n >= most, onclick: () => { draft.chosen = [...ids, ...more()]; draft.count = draft.chosen.length; draw(); } }, '+')));
+      wordPart = [
+        h('div.opt-list#story-word-options',
+          row('story-source', 'Hangi kartlar', `${sources[draft.source][0]} · ${p.length}`, () =>
+            pickSheet('Hangi kartlardan?', Object.entries(sources).map(([k, [label, get]]) => [k, label, `${get().length} kelime`]), draft.source,
+              v => { draft.chosen = null; draft.manual = false; set('source', v); }, { note: 'Listelerin de burada. Hikâyede geçecek kelimeler bu kartlardan seçilir.' })),
+          p.length ? stepper : null),
+        // the two buttons stay in the same place above the words (before, "Başka kelimeler" moved with them)
+        p.length ? h('div.row.story-pick-row',
+          h('button.btn.small.ghost#story-more', { type: 'button', disabled: n > 0 && p.length <= n, onclick: () => {
+            if (!n) draft.count = null; draft.chosen = autoPick(n || target(p), new Set(ids)); draft.manual = false; draw(); } }, icon('shuffle'), 'Başka kelimeler'),
+          h('button.btn.small.ghost#story-pick', { type: 'button', onclick: () => pickWordsSheet(p, ids, list => { draft.chosen = list; draft.count = list.length; draft.manual = true; draw(); }) },
+            icon('list'), draft.source.startsWith('list:') ? 'Listeden seç' : 'Kendin seç')) : null,
+        n ? h('div.word-chips#story-words', cards.map(c => h('span.wchip', h('span', displayWord(c)), h('button', { type: 'button', 'aria-label': displayWord(c) + ' çıkar', onclick: () => {
+            draft.chosen = ids.filter(x => x !== c.id); draft.count = draft.chosen.length; draft.manual = true; draw(); } }, '×'))))
+          : p.length ? h('p.warn#story-none-chosen', 'Hiç kelime seçili değil: “+” ya da “Başka kelimeler”e bas.')
+          : h('p.warn', state.cards.length ? 'Bu grupta kelime yok; başka kartlar seç, kelimeleri kendin yaz ya da “Kelimesiz”i dene.' : 'Henüz kartın yok. Kelimeleri kendin yazabilir ya da “Kelimesiz” hikâye yazdırabilirsin.'),
+        n ? h('p.hint#story-pick-hint', draft.manual ? `Senin seçtiğin ${n} kelime (${p.length} kelimeden).`
+          : draft.source === 'recent' ? `En son eklediğin ${n} kelime.` : `Akıllı seçim: önce tekrar zamanı gelenler ve hikâyelerde henüz geçmeyenler (${p.length} kelimeden ${n}).`) : null];
+    } else if (draft.mode === 'typed') {
+      const count = h('p.hint#story-typed-count');
+      const paintCount = () => {
+        const all = typedWords();
+        count.textContent = !all.length ? 'Virgülle ya da alt alta yaz.' : all.length > MAX_PICK ? `${all.length} kelime: ilk ${MAX_PICK} tanesi kullanılır.` : `${all.length} kelime hikâyede geçecek.`;
+      };
+      const area = h('textarea.input#story-typed', { rows: 3, placeholder: state.lang === 'de' ? 'ör. der Bahnhof, sich verspäten, pünktlich' : 'ör. airport, look forward to, on time',
+        autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', oninput: e => { draft.typed = e.target.value; paintCount(); remember(); autoBtn.disabled = ai.hasKey() && !canWrite(); } });
+      area.value = draft.typed;
+      paintCount();
+      wordPart = [area, count];
+    }
+
     fill(box,
-      h('div.segmented#story-mode', MODES.map(([k, label]) => chip(label, draft.mode === k, () => {
-        draft.mode = k; if (k === 'mixed') draft.mixed = mixPick(); draw();
-      }))),
+      h('p.set-label', 'Kelimeler'),
+      h('div.segmented#story-mode', MODES.map(([k, label]) => chip(label, draft.mode === k, () => { draft.mode = k; draw(); }))),
       h('p.hint#story-mode-hint', MODE_HINT[draft.mode]),
-      draft.mode !== 'random' ? (picked.length
-        ? h('div.word-chips#story-words', cards.map(c => h('span.wchip', h('span', displayWord(c)), h('button', { type: 'button', 'aria-label': displayWord(c) + ' çıkar', onclick: () => {
-            if (draft.mode === 'mixed') draft.mixed = draft.mixed.filter(x => x !== c.id); else { draft.chosen = ids.filter(x => x !== c.id); draft.manual = true; }
-            draw(); } }, '×'))),
-          draft.mode === 'mixed' ? h('button.wchip.add#story-reroll', { type: 'button', onclick: () => { draft.mixed = mixPick(); draw(); } }, icon('shuffle'), 'Başka kelimeler') : null)
-        : h('p.warn', state.cards.length ? 'Bu grupta kelime yok; başka bir grup seç veya “Rastgele”yi dene.' : 'Henüz kartın yok. “Rastgele” hikâye yazdırabilirsin.')) : null,
-      draft.mode === 'mine' && pool.length ? h('div.row.story-pick-row',
-        pool.length > picked.length ? h('button.btn.small.ghost#story-more', { type: 'button', onclick: () => { draft.chosen = autoPick(new Set(ids)); draft.manual = false; draft.chosenFor = draft.length; draw(); } }, icon('shuffle'), 'Başka kelimeler') : null,
-        h('button.btn.small.ghost#story-pick', { type: 'button', onclick: () => pickWordsSheet(pool, ids, list => { draft.chosen = list; draft.manual = true; draw(); }) },
-          icon('list'), draft.source.startsWith('list:') ? 'Listeden seç' : 'Kendin seç')) : null,
-      draft.mode === 'mine' && pool.length ? h('p.hint#story-pick-hint', draft.manual ? `Senin seçtiğin ${picked.length} kelime (${pool.length} kelimeden).`
-        : draft.source === 'recent' ? `En son eklediğin ${picked.length} kelime.` : `Akıllı seçim: önce tekrar zamanı gelenler ve hikâyelerde henüz geçmeyenler (${pool.length} kelimeden ${picked.length}).`) : null,
+      wordPart,
+      h('p.set-label', 'Hikâye'),
       h('div.opt-list#story-options',
-        draft.mode === 'mine' ? row('story-source', 'Kelimeler', `${sources[draft.source][0]} · ${sources[draft.source][1]().length}`, () =>
-          pickSheet('Hangi kelimeler?', Object.entries(sources).map(([k, [label, get]]) => [k, label, `${get().length} kelime`]), draft.source, v => { draft.chosen = null; draft.manual = false; set('source', v); })) : null,
         row('story-level', 'Seviye', `${draft.level} · ${LEVEL_NAMES[draft.level] || ''}`, () =>
           pickSheet('Seviye', LEVELS.slice(0, 5).map(l => [l, `${l} · ${LEVEL_NAMES[l]}`, l === 'A1' ? 'çok kısa, basit cümleler' : l === 'A2' ? 'kısa cümleler, günlük kelimeler' : l === 'B1' ? 'orta uzunlukta cümleler' : l === 'B2' ? 'akıcı, doğal anlatım' : 'zengin, ayrıntılı anlatım']), draft.level, v => set('level', v))),
         row('story-length', 'Uzunluk', `${len.label} · ${len.chapters} bölüm`, () =>
-          pickSheet('Uzunluk', lengths.map(([k, v]) => { const z = sizeText(k, draft.level); return [k, `${v.label} · ${v.chapters} bölüm`, `${z.words} · ${z.minutes} dakikalık okuma${v.parts ? ' · bölüm bölüm yazılır, birkaç dakika sürer' : ''}`]; }), draft.length, v => set('length', v))),
-        row('story-genre', 'Tür', draft.genre === 'Sürpriz' ? `Sürpriz (${genre})` : draft.genre, () =>
-          pickSheet('Tür', GENRES.map(g => [g, g]), draft.genre, v => { draft.rolledGenre = null; draft.topic = ''; set('genre', v); })),
+          pickSheet('Uzunluk', lengths.map(([k, v]) => { const z = sizeText(k, draft.level); return [k, `${v.label} · ${v.chapters} bölüm`, `${z.words} · ${z.minutes} dakikalık okuma${v.parts ? ' · bölüm bölüm yazılır, birkaç dakika sürer' : ''}`]; }), draft.length,
+            v => { if (draft.count == null) draft.chosen = null; set('length', v); })), // the default word count follows the length
+        row('story-genre', 'Tür', surprise ? `Sürpriz (${genre})` : genre, () =>
+          genreSheet(draft.genres, list => { draft.genres = list; draft.rolledGenre = null; draft.topic = ''; draw(); })),
         row('story-topic', 'Konu', draft.topic || 'Yapay zekâ seçsin', () => topicSheet(genre, draft.topic, v => set('topic', v))),
         ai.hasKey() ? row('story-pictures', 'Resimler', PICTURES[draft.pictures] + (wantPictures ? ` · ${pictureCount}` : ''), () =>
           pickSheet('Resimler', [['none', PICTURES.none, 'hikâye hemen açılır'],

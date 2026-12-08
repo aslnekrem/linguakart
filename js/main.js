@@ -30,7 +30,7 @@ import { initUpdates } from './updates.js';
 import { renewOldCards } from './quickadd.js';
 import { platform } from './screens/install.js';
 
-export const VERSION = '2.22.3';
+export const VERSION = '2.22.4';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -85,6 +85,27 @@ function parse(hash) {
 // screens (and out of the reader in the middle of a page turn). There the app keeps ONE history entry and goes back
 // with its own list of screens (the ‹ buttons). Android keeps the history: its Back button should go back a screen.
 const ownHistory = platform() === 'ios';
+// 2.22.4: iPhone sometimes keeps measuring the screen as if the keyboard were still open after it closed (or when the
+// app comes back from the background): the tab bar then floats in the middle of the screen and the rows below it stay
+// blank (the user's screenshot of Kelimeler, 08.12.2026). A one-pixel scroll and a nudge of the bar make Safari measure
+// the screen again. Nothing happens while a text box has the focus (then the keyboard is really open).
+function remeasure() {
+  const a = document.activeElement;
+  if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  const x = window.scrollX, y = window.scrollY;
+  window.scrollTo(x, y > 0 ? y - 1 : y + 1); window.scrollTo(x, y);
+  const bar = document.getElementById('tabbar');
+  if (bar) { bar.style.bottom = '1px'; requestAnimationFrame(() => { bar.style.bottom = ''; }); }
+}
+if (ownHistory) {
+  const soon = () => { setTimeout(remeasure, 100); setTimeout(remeasure, 500); };
+  document.addEventListener('focusout', soon);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
+  window.addEventListener('pageshow', soon);
+  // only when the visible area grows a lot (the keyboard went away), not while Safari's bars shrink during a scroll
+  let lastH = window.visualViewport?.height || 0;
+  window.visualViewport?.addEventListener('resize', () => { const vh = window.visualViewport.height; if (vh > lastH + 120) setTimeout(remeasure, 80); lastH = vh; });
+}
 let replacing = false; // go(…, {replace}): the new screen takes the place of the current one in the list for ‹ (2.22)
 export function go(hash, { replace = false } = {}) {
   if (!hash.startsWith('#')) hash = '#/' + hash;
