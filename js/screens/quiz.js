@@ -166,6 +166,8 @@ export function buildQuestions(cards, dir, count, types = ['choice']) {
 export function renderPlay(ctx) {
   const pool = ctx.query.pool || 'all', dir = DIRS[ctx.query.dir] ? ctx.query.dir : 'mix', n = Math.max(1, Math.min(500, parseInt(ctx.query.n, 10) || 10));
   const home = ctx.query.from || pool; // "Yeni Quiz" returns to this group (2.23: before, always to "Tüm kelimelerim")
+  // 2.24: the cards of "Bugünkü çalışma" come as ids: — their own name instead of "Seçili kelimeler"
+  const title = { tekrar: 'Tekrar zamanı gelenler', yeni: 'Bugünün yeni kartları' }[ctx.query.ad] || poolLabel(pool);
   const types = (ctx.query.types ? ctx.query.types.split(',') : typesFor(state.lang)).filter(t => typesFor(state.lang).includes(t));
   const typesParam = (types.length ? types : ['choice']).join(',');
   const L = LANGS[state.lang];
@@ -297,6 +299,6 @@ export function renderPlay(ctx) {
   document.addEventListener('keydown', onKey); ctx.onLeave(() => document.removeEventListener('keydown', onKey));
   drawQuestion();
   return h('section.quiz.fs',
-    h('div.fs-top', closeBtn, h('div.fs-title', h('span', poolLabel(pool)), progressText), h('span.spacer')),
+    h('div.fs-top', closeBtn, h('div.fs-title', h('span', title), progressText), h('span.spacer')),
     bar, body, bottom);
 }

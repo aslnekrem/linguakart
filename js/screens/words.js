@@ -48,6 +48,43 @@ export function renderList(ctx) {
   const screen = h('section.screen.words');
   const sel = selection(listEl, '.word-row[data-id]', drawBar);
 
+  // 2.24: A–Z strip on the right edge (the user's wish): only the letters that have words; tap one, or slide the finger
+  // over the strip like in the iPhone's Contacts. The letter shows large in the middle while the finger is on it.
+  const az = h('nav.az#words-az', { hidden: true, 'aria-label': 'Harfe git' });
+  const bubble = h('div.az-bubble', { 'aria-hidden': 'true' });
+  let heads = [], lit = null, fade = 0;
+  function drawAz() {
+    const show = heads.length >= 6 && !tools.hidden;
+    az.hidden = !show; screen.classList.toggle('has-az', show);
+    az.replaceChildren(...(show ? [h('div.az-in', heads.map(el => h('b', { role: 'button', 'aria-label': el.textContent + ' harfine git', dataset: { l: el.textContent } }, el.textContent)))] : []));
+    azSoon();
+  }
+  // the strip starts where the list starts (not over the search box and the filters) and stays under them when scrolled
+  let azRaf = 0;
+  const azPlace = () => { azRaf = 0; if (!az.hidden) az.style.top = Math.round(Math.max(listEl.getBoundingClientRect().top, tools.getBoundingClientRect().bottom) + 4) + 'px'; };
+  const azSoon = () => { if (!azRaf) azRaf = requestAnimationFrame(azPlace); };
+  window.addEventListener('scroll', azSoon, { passive: true }); window.addEventListener('resize', azSoon);
+  screen.addEventListener('animationend', azSoon); // the screen slides in 10 px: measure again when it stands still
+  ctx.onLeave(() => { window.removeEventListener('scroll', azSoon); window.removeEventListener('resize', azSoon); });
+  function letterAt(y) {
+    const all = [...az.querySelectorAll('b')];
+    for (const b of all) { const r = b.getBoundingClientRect(); if (y < r.bottom) return b; }
+    return all[all.length - 1];
+  }
+  function jump(b) {
+    const head = b && heads.find(x => x.textContent === b.dataset.l);
+    if (!head) return;
+    lit?.classList.remove('on'); lit = b; b.classList.add('on');
+    bubble.textContent = b.dataset.l; bubble.classList.add('show'); clearTimeout(fade);
+    const place = () => window.scrollTo(0, Math.max(0, head.getBoundingClientRect().top + window.scrollY - tools.offsetHeight));
+    place(); requestAnimationFrame(() => { place(); requestAnimationFrame(place); }); // rows far away are drawn only when seen
+  }
+  const release = () => { fade = setTimeout(() => { bubble.classList.remove('show'); lit?.classList.remove('on'); lit = null; }, 450); };
+  az.addEventListener('pointerdown', e => { e.preventDefault(); az.setPointerCapture?.(e.pointerId); jump(letterAt(e.clientY)); });
+  az.addEventListener('pointermove', e => { if (az.hasPointerCapture?.(e.pointerId)) { const b = letterAt(e.clientY); if (b !== lit) jump(b); } });
+  az.addEventListener('pointerup', release); az.addEventListener('pointercancel', release);
+  az.addEventListener('click', e => { const b = e.target.closest('b'); if (b && e.detail === 0) { jump(b); release(); } }); // keyboard / screen reader
+
   function drawBar() {
     selectBtn.textContent = sel.on ? 'Vazgeç' : 'Seç';
     selectBtn.hidden = !state.cards.length; tools.hidden = !state.cards.length;
@@ -77,9 +114,12 @@ export function renderList(ctx) {
     fill(countEl, `${rows.length} kelime` + (lastFilter !== 'all' || q ? ` (toplam ${state.cards.length})` : ''), lastFilter === 'recent' ? null : newCount(rows));
     let letter = '';
     const frag = [];
+    heads = [];
     for (const c of rows) {
-      const first = (c.word[0] || '#').toLocaleUpperCase(state.lang);
-      if (first !== letter && !q) { letter = first; frag.push(h('h3.letter', letter)); }
+      // 2.24: by the base letter, as in a dictionary (German Ä, Ö, Ü under A, O, U: before, "Ärger" opened its own Ä
+      // between two A groups, because the list is sorted that way)
+      const ch = (c.word[0] || '#').toLocaleUpperCase(state.lang).normalize('NFD')[0], first = /\p{L}/u.test(ch) ? ch : '#';
+      if (first !== letter && !q) { letter = first; const head = h('h3.letter', letter); heads.push(head); frag.push(head); }
       frag.push(h('a.word-row', { href: '#/kelime/' + c.id, dataset: { id: c.id } },
         h('div.wr-main', h('span.wr-word', displayWord(c), isRecent(c) ? newDot() : null), h('span.wr-tr', firstMeaning(c))),
         h('div.wr-side', c.learned ? h('span.chip.ok', '✓') : null, c.level ? h('span.chip', c.level) : null)));
@@ -92,6 +132,7 @@ export function renderList(ctx) {
         ? h('p', 'Bu filtreye uyan kelime yok.')
         : [h('p', 'Henüz kelime yok.'), h('a.btn.primary', { href: '#/ekle' }, 'Kelime ekle')]));
     listEl.replaceChildren(...frag);
+    drawAz();
     for (const id of [...sel.ids]) if (!state.byId.has(id)) sel.ids.delete(id);
     sel.paint(); drawBar();
   }
@@ -104,7 +145,7 @@ export function renderList(ctx) {
     tools,
     listEl,
     state.cards.length > 1 ? h('p.hint.center.sel-tip', 'İpucu: bir kelimeye basılı tutarak da seçebilirsin (toplu silme, listeye ekleme).') : null,
-    bar].filter(Boolean));
+    bar, az, bubble].filter(Boolean));
   return screen;
 }
 

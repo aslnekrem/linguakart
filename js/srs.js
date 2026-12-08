@@ -35,6 +35,8 @@ export function applyAnswer(old, cardId, lang, correct, at = new Date()) {
     rating: correct ? 'good' : 'again',
     lastWrong: correct ? (old?.lastWrong || null) : at.toISOString(),
     ...(lapse ? { lapse } : {}),
+    // 2.24: the day a card was asked for the first time ("Bugünkü çalışma" counts today's new cards with it)
+    ...(!old ? { first: at.toISOString() } : old.first ? { first: old.first } : {}),
   };
 }
 

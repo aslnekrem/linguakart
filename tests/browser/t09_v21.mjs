@@ -104,7 +104,7 @@ export default async function () {
   // ---------- Bugün (with cards) ----------
   await t.go('#/kartlar', 800);
   t.check('Bugün: hedef halkası ve çalış düğmesi', await t.exists('#home-goal') && await t.exists('#home-study'));
-  t.check('Bugün: 10 yeni kart', /10 yeni kart/.test(await t.text('#home-title') || ''), await t.text('#home-title'));
+  t.check('Bugün: “Bugünkü çalışma”, sırada 10 yeni kart', (await t.text('#home-title')) === 'Bugünkü çalışma' && /Sırada 10 yeni kart/.test(await t.text('#home-sub') || '') && /Yeni kartlara bak/.test(await t.text('#home-study') || ''), await t.text('#home-sub'));
   await t.shot('bugun_dolu');
   // ---------- quiz types ----------
   await t.go('#/quiz');

@@ -1,6 +1,12 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.24.0', title: 'Bugünkü çalışma', items: [
+    'Bugün ekranında tek büyük düğme var; sırayı uygulama seçer: önce tekrar günü gelen kartlar, sonra yeni kartlar (önce bakarsın, sonra kısa bir Quiz), en son bugünün hikâyesi. Üstteki küçük adımlarda nerede olduğunu görürsün.',
+    'Günde en çok günlük hedefin kadar yeni kart gelir (Ayarlar’da, başta 10). Hepsi bitince “Biraz daha çalış” ile devam edebilirsin.',
+    'Haftanın 7 günü: çalıştığın günler dolu yuvarlak.',
+    'Kartı çevirince kağıt gibi döner.',
+    'Kelimeler ekranının sağında A–Z harf şeridi: bir harfe dokun ya da parmağını şeridin üstünde kaydır. Almanca Ä, Ö, Ü artık A, O, U altında.'] },
   { version: '2.23.0', title: 'Daha sade listeler, düzgün Quiz', items: [
     'Bir listede kelime eklemek ve çıkarmak sağ üstteki ⋯ menüsünde: “Kartlarımdan ekle” ile var olan kartlarını işaretleyip eklersin; “Yeni kelime ekle” ile yazarsın. Satırlardaki × işaretleri kalktı; “Kelimeleri çıkar veya sil” ile istediğin kelimeleri işaretleyip listeden çıkarır, başka listeye taşır ya da silersin.',
     'Listede yeni “Hikâye yaz” düğmesi: hikâye ekranı o liste seçili açılır, “Hikâye oluştur”a basman yeter.',

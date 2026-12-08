@@ -1,10 +1,12 @@
-// Bugün (home): today's goal, one big "study" button, quick actions, continue reading. Top right: language chip + profile.
-import { h, icon, todayKey, toast } from '../ui.js';
+// Bugün (home): the daily goal ring and ONE "Bugünkü çalışma" button that walks through today's plan (js/plan.js:
+// reviews → new cards → today's story), the week as seven circles, two small tiles, continue reading, my lists.
+// Top right: language chip + profile.
+import { h, icon, todayKey, addDays, toast } from '../ui.js';
 import { state, counts } from '../state.js';
 import { switchLang, go } from '../main.js';
 import { LANGS } from '../model.js';
 import { streakOf } from './stats.js';
-import { progressOf, dailyWords, dailyStoryId, writeDailyStory } from './stories.js';
+import { progressOf, dailyStoryId, writeDailyStory } from './stories.js';
 import * as db from '../db.js';
 import * as P from '../profiles.js';
 import { settings } from '../settings.js';
@@ -14,17 +16,27 @@ import { sampleBook } from '../migrate.js';
 import { avatar, profileSheet } from './people.js';
 import { hasKey as aiConnected } from '../ai.js';
 import { aiErrorToast, maybeRetryPending } from '../quickadd.js';
+import { todayPlan, nextReview } from '../plan.js';
 
-/** Cards per day (Ayarlar › Günlük hedef). */
+/** Cards per day (Ayarlar › Günlük hedef). Also the number of new cards a day in "Bugünkü çalışma". */
 export const dailyGoal = () => settings().goal || 10;
 
-/** Viewing and answering the same card count once. Review dates still come from quizzes. */
-export async function answeredToday(today = todayKey()) {
+/** Cards looked at today in Kart çalış. */
+async function seenToday(today = todayKey()) {
   const study = await db.getMeta('studyDay:' + state.lang);
-  const ids = new Set(study?.day === today ? study.ids : []);
+  return study?.day === today && Array.isArray(study.ids) ? study.ids : [];
+}
+/** Viewing and answering the same card count once. Review dates still come from quizzes. */
+const countToday = (seen, today) => {
+  const ids = new Set(seen);
   for (const r of state.reviews.values()) if (r.last && todayKey(new Date(r.last)) === today) ids.add(r.cardId);
   return ids.size;
-}
+};
+export async function answeredToday(today = todayKey()) { return countToday(await seenToday(today), today); }
+
+// "Biraz daha çalış" after the plan is done: today's number of new cards grows by one more daily goal
+const extraKey = () => 'planExtra:' + state.lang;
+async function extraToday(today) { const e = await db.getMeta(extraKey(), null); return e?.day === today ? e.n || 0 : 0; }
 
 async function otherCount(lang) {
   if (lang === state.lang) return state.cards.length;
@@ -34,7 +46,7 @@ async function otherCount(lang) {
 export async function render(ctx) {
   ctx.onChange(() => ctx.rerender());
   maybeRetryPending(); // words that waited for Gemini's daily limit: prepared quietly on a later day
-  const c = counts(), L = LANGS[state.lang];
+  const c = counts(), L = LANGS[state.lang], today = todayKey();
   const [activity, reading, books, enN, deN] = await Promise.all([
     db.getMeta('activity:' + state.lang, {}), db.all('reading', state.lang), db.all('books', state.lang), otherCount('en'), otherCount('de')]);
   const n = { en: enN, de: deN }, other = state.lang === 'en' ? 'de' : 'en';
@@ -62,30 +74,88 @@ export async function render(ctx) {
     return screen;
   }
 
-  const goal = dailyGoal(), done = await answeredToday(), pct = Math.min(100, Math.round(done / goal * 100)), streak = streakOf(activity);
-  const studyHref = c.total < 4 ? '#/calis?src=all' : c.due ? '#/quiz-oyna?pool=due&n=10' : c.fresh ? '#/calis?src=new' : '#/quiz-oyna?pool=all&n=10';
-  const title = c.due ? `${c.due} kart tekrar bekliyor` : c.fresh ? `${c.fresh} yeni kart seni bekliyor` : 'Bugünlük tekrar yok';
-  const sub = c.total < 4 ? 'Kelimeyi dinle, örneği oku ve anlamını hatırla.' : c.due ? 'Kısa bir tekrar Quiz’i ile hafızanı tazele.' : c.fresh ? 'Kartlara göz at, sonra Quiz ile pekiştir.' : 'Yine de kısa bir Quiz iyi gelir.';
+  const goal = dailyGoal(), [seen, extra] = await Promise.all([seenToday(today), extraToday(today)]);
+  const plan = todayPlan({ cards: state.cards, reviews: state.reviews, seen, newPerDay: goal + extra, today });
+  const done = countToday(seen, today), pct = Math.min(100, Math.round(done / goal * 100));
+
+  // today's story: the last step, only with the AI connected (it writes the story)
+  let story = null;
+  if (aiConnected()) {
+    const id = await dailyStoryId(), book = id && books.find(b => b.id === id);
+    const p = book ? progressOf(book, reading.find(r => r.bookId === book.id)) : 0;
+    story = { book, p, state: !book ? 'write' : p >= 100 ? 'done' : 'read' };
+  }
+  const step = plan.step || (story && story.state !== 'done' ? 'story' : null);
+
+  // the three steps as small pills: done ones get a tick, the next one is lit
+  const pills = [];
+  if (plan.small) pills.push(['look', 'Kartlar', !plan.step, plan.fresh.left]);
+  else pills.push(['review', 'Tekrar', !plan.review.left, plan.review.left], ['new', 'Yeni', !plan.fresh.left, plan.fresh.left]);
+  if (story) pills.push(['story', 'Hikâye', story.state === 'done', 0]);
+  const nowPill = step === 'look' && !plan.small ? 'new' : step === 'quiz' ? 'new' : step;
+  const planEl = h('ol.plan#home-plan', { 'aria-label': 'Bugünkü çalışmanın adımları' }, pills.map(([key, label, ok, k], i) =>
+    h('li', { class: ok ? 'done' : key === nowPill ? 'now' : '', dataset: { step: key } },
+      h('span.plan-dot', ok ? icon('check') : String(i + 1)), h('span', label), !ok && k ? h('small', String(k)) : null)));
+
+  const lookHref = () => `#/calis?src=${encodeURIComponent('ids:' + plan.fresh.look.join(','))}` + (plan.small ? '' : `&quiz=${encodeURIComponent('ids:' + plan.fresh.ids.join(','))}`);
+  const quizHref = (ids, ad, from) => `#/quiz-oyna?pool=${encodeURIComponent('ids:' + ids.join(','))}&n=${ids.length}&from=${from}&ad=${ad}`;
+  const left = plan.review.left, shortTitle = t => (t.length > 34 ? t.slice(0, 33) + '…' : t);
+  const S = {
+    review: { ico: 'repeat', label: 'Tekrara başla', badge: plan.review.ids.length, href: quizHref(plan.review.ids, 'tekrar', 'due'),
+      sub: left > plan.review.ids.length ? `Önce tekrar: günü gelen ${left} kart, ${plan.review.ids.length}’şer soruluyor.` : `Önce tekrar: günü gelen ${left} kart.` },
+    look: { ico: 'book', label: plan.small ? 'Kartlara bak' : 'Yeni kartlara bak', badge: plan.fresh.look.length, href: lookHref(),
+      sub: plan.small ? 'Kelimeyi dinle, örneği oku ve anlamını hatırla.' : `Sırada ${plan.fresh.left} yeni kart: önce bak, sonra kısa bir Quiz.` },
+    quiz: { ico: 'quiz', label: 'Quiz’e başla', badge: plan.fresh.ids.length, href: quizHref(plan.fresh.ids, 'yeni', 'new'),
+      sub: `${plan.fresh.left} yeni karta baktın. Şimdi kısa bir Quiz.` },
+    story: story?.state === 'read'
+      ? { ico: 'book', label: 'Hikâyeyi oku', badge: story.p ? `%${story.p}` : '', href: '#/oku/' + story.book.id, sub: `Son adım: “${shortTitle(story.book.title)}”` }
+      : { ico: 'spark', label: 'Hikâyeyi yaz', run: (btn, sub) => writeStory(btn, sub), sub: 'Son adım: bugünün kelimeleriyle kısa bir hikâye.' },
+  };
+  const next = nextReview({ cards: state.cards, reviews: state.reviews, today });
+  const doneSub = plan.small ? 'Kelime ekledikçe çalışacak kartın artar.'
+    : next ? (next.days === 1 ? `Yarın ${next.count} kartın tekrar günü.` : `Sıradaki tekrar ${next.days} gün sonra (${next.count} kart).`)
+    : 'Yeni kelime ekledikçe burada çalışırsın.';
+  const cur = step ? S[step] : plan.small
+    ? { ico: 'plus', label: 'Kelime ekle', href: '#/ekle', sub: doneSub }
+    : { ico: 'plus', label: 'Biraz daha çalış', run: () => more(), sub: doneSub };
+
+  const sub = h('p#home-sub', cur.sub);
+  const label = h('span', cur.label);
+  const btn = h('button.btn.light.big#home-study', { type: 'button', dataset: { step: step || 'done' },
+    onclick: () => (cur.run ? cur.run(btn, sub, label) : go(cur.href)) }, icon(cur.ico), label, cur.badge ? h('span.badge', String(cur.badge)) : null);
+
+  async function writeStory() {
+    if (btn.disabled) return;
+    btn.disabled = true; btn.classList.add('busy'); label.textContent = 'Hikâye yazılıyor…'; sub.textContent = 'Genelde 15–30 saniye sürer.';
+    try { const bookId = await writeDailyStory(); toast('Bugünün hikâyesi hazır, iyi okumalar.'); go('#/oku/' + bookId); }
+    catch (e) { btn.disabled = false; btn.classList.remove('busy'); label.textContent = cur.label; sub.textContent = cur.sub; aiErrorToast(e); }
+  }
+  // after today's plan: more new cards when some wait, otherwise a short Quiz over all cards
+  async function more() {
+    if (plan.waiting) {
+      await db.setMeta(extraKey(), { day: today, n: extra + goal });
+      const p = todayPlan({ cards: state.cards, reviews: state.reviews, seen, newPerDay: goal + extra + goal, today });
+      if (p.step === 'look') return go(`#/calis?src=${encodeURIComponent('ids:' + p.fresh.look.join(','))}&quiz=${encodeURIComponent('ids:' + p.fresh.ids.join(','))}`);
+      if (p.step === 'quiz') return go(quizHref(p.fresh.ids, 'yeni', 'new'));
+    }
+    go('#/quiz-oyna?pool=all&n=10');
+  }
+
   screen.append(
     h('div.hero#home-hero',
       h('div.hero-row',
         h('a.ring#home-goal', { href: '#/ayarlar', style: { '--p': pct }, 'aria-label': `Günlük hedef: ${done} / ${goal}. Hedefi Ayarlar’dan değiştir.` },
           h('span', `${Math.min(done, 999)}/${goal}`, h('small', 'bugün'))),
-        h('div', h('h2#home-title', title), h('p', sub))),
-      h('div.hero-meta',
-        h('span#home-streak', icon('flame'), streak ? `${streak} gün seri` : 'Seriyi bugün başlat'),
-        h('span', icon('check'), `${c.learned} öğrenildi`)),
-      h('a.btn.light.big#home-study', { href: studyHref }, icon(c.due ? 'repeat' : 'book'), c.total < 4 ? 'Kartları çalış' : c.due ? 'Tekrara başla' : c.fresh ? 'Yeni kartlara bak' : 'Quiz yap',
-        h('span.badge', String(c.due || c.fresh || Math.min(10, c.total))))),
-    h('div.actions',
-      action('#/calis?src=all', 'book', 'Kart çalış', `${c.total - c.learned || c.total} kart`, 'home-cards'),
-      action('#/quiz', 'quiz', 'Quiz', c.total < 4 ? '4 kartla açılır' : 'Kısa test', 'home-quiz'),
-      action('#/hikaye-yeni', 'spark', 'Hikâye oluştur', 'Kelimelerinden', 'home-story')));
+        h('div', h('h2#home-title', step ? 'Bugünkü çalışma' : 'Bugünlük tamam'), sub)),
+      planEl, btn),
+    weekCard(activity, today));
+  if (c.total >= 4) screen.append(h('div.actions.two',
+    action('#/calis?src=all', 'book', 'Kartlar', `${c.total} kart`, 'home-cards'),
+    action('#/quiz', 'quiz', 'Quiz', 'Kendin seç', 'home-quiz')));
 
-  if (aiConnected()) screen.append(await dailyCard(books, reading));
   const last = reading.filter(r => books.some(b => b.id === r.bookId)).sort((a, b) => b.updatedAt - a.updatedAt)[0];
   const lastBook = last && books.find(b => b.id === last.bookId);
-  if (lastBook) {
+  if (lastBook && !(step === 'story' && lastBook.id === story?.book?.id)) { // today's story is already the big button
     const p = progressOf(lastBook, last);
     if (p < 100) screen.append(h('a.continue#home-continue', { href: '#/oku/' + lastBook.id },
       h('span.book-cover', h('span', lastBook.title.slice(0, 1))),
@@ -98,23 +168,17 @@ export async function render(ctx) {
   return screen;
 }
 
-/** "Bugünün hikâyesi": one tap writes a short story with today's words; once written it opens that story. */
-async function dailyCard(books, reading) {
-  const id = await dailyStoryId(), book = id && books.find(b => b.id === id);
-  if (book) {
-    const p = progressOf(book, reading.find(r => r.bookId === book.id));
-    return h('a.daily#home-daily', { href: '#/oku/' + book.id }, icon('book'),
-      h('span', h('strong', p >= 100 ? 'Bugünün hikâyesini okudun' : 'Bugünün hikâyesi hazır'), h('small', book.title + (p && p < 100 ? ` · %${p} okundu` : ''))), icon('chevron'));
-  }
-  const { cards, due } = dailyWords();
-  const sub = h('small', due ? `${Math.min(due, cards.length)} tekrar kelimenle kısa bir hikâye` : 'Kelimelerinle kısa bir hikâye');
-  const btn = h('button.daily#home-daily', { type: 'button', onclick: async () => {
-    if (btn.disabled) return;
-    btn.disabled = true; btn.classList.add('busy'); sub.textContent = 'Yazılıyor… (genelde 15–30 saniye)';
-    try { const bookId = await writeDailyStory(); toast('Bugünün hikâyesi hazır, iyi okumalar.'); go('#/oku/' + bookId); }
-    catch (e) { btn.disabled = false; btn.classList.remove('busy'); sub.textContent = 'Yeniden dene'; aiErrorToast(e); }
-  } }, icon('spark'), h('span', h('strong', 'Bugünün hikâyesi'), sub), icon('chevron'));
-  return btn;
+const WEEKDAYS = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pa'];
+/** 2.24: this week (Monday to Sunday) as seven circles, filled on the days something was studied or read. */
+function weekCard(activity, today) {
+  const start = addDays(today, -((new Date().getDay() + 6) % 7)), streak = streakOf(activity);
+  const days = WEEKDAYS.map((name, i) => ({ name, day: addDays(start, i) }));
+  const doneDays = days.filter(d => activity[d.day]).length;
+  return h('a.week#home-week', { href: '#/istatistik', 'aria-label': `Bu hafta ${doneDays} gün çalıştın. ${streak ? streak + ' gün seri.' : ''} İstatistikler` },
+    h('div.week-head', h('strong', 'Bu hafta'),
+      h('span#home-streak', icon('flame'), streak ? `${streak} gün seri` : 'Seriyi bugün başlat')),
+    h('div.week-days', days.map(d => h('span.wd', { class: [activity[d.day] ? 'on' : '', d.day === today ? 'today' : '', d.day > today ? 'later' : ''].filter(Boolean).join(' '), dataset: { day: d.day } },
+      h('i', activity[d.day] ? icon('check') : null), h('small', d.name)))));
 }
 
 const action = (href, ico, title, sub, id) => h('a.action', { href, id }, icon(ico), h('span', title, h('small', sub)));

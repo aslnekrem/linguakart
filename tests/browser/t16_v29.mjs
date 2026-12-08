@@ -44,16 +44,21 @@ export default async function () {
 
   // ---------- Bugünün hikâyesi ----------
   await t.go('#/kartlar', 600);
-  t.check('yapay zekâ bağlı değilken “Bugünün hikâyesi” yok', !(await t.exists('#home-daily')));
+  t.check('yapay zekâ bağlı değilken Bugünkü çalışmada hikâye adımı yok', !(await t.exists('#home-plan [data-step="story"]')) && await t.exists('#home-plan [data-step="look"]'));
   await t.eval(`localStorage.setItem('lk2.ai', JSON.stringify({provider:'gemini', key:'AIzaTESTKEY12345678901234', models:['gemini-3.5-flash-lite']}))`);
   await t.go('#/kelimeler', 300); await t.go('#/kartlar', 800); await t.eval(mock);
-  t.check('Bugün: “Bugünün hikâyesi · 1 tekrar kelimenle…”', /Bugünün hikâyesi/.test(await t.text('#home-daily') || '') && /1 tekrar kelimenle/.test(await t.text('#home-daily') || ''), await t.text('#home-daily'));
+  // 2.24 Bugünkü çalışma: the story is the last step, after the cards
+  t.check('Bugünkü çalışma: önce kartlar, hikâye en son', (await t.eval(`document.querySelector('#home-study').dataset.step`)) === 'look' && await t.exists('#home-plan [data-step="story"]:not(.done)'));
+  await t.click('#home-study'); await t.sleep(700);
+  for (let i = 0; i < 4 && !(await t.exists('#study-done')); i++) { await t.click('#study-next'); await t.sleep(250); }
+  await t.go('#/kartlar', 900);
+  t.check('kartlara bakınca sıradaki adım: “Hikâyeyi yaz”', (await t.eval(`document.querySelector('#home-study').dataset.step`)) === 'story' && /Hikâyeyi yaz/.test(await t.text('#home-study') || '') && await t.exists('#home-plan li.now[data-step="story"]'), await t.text('#home-study'));
   await t.shot('bugunun_hikayesi');
-  await t.click('#home-daily');
+  await t.click('#home-study');
   const opened = await t.waitFor(`location.hash.startsWith('#/oku/') ? 1 : null`, 10000); await t.sleep(1200);
   const g = await t.eval('window.__g');
   const sp = g.find(p => /hikâye yaz/.test(p)) || '';
-  t.check('tek dokunuşla kısa hikâye yazılıp açıldı; önce tekrar zamanı gelen kelime', !!opened && /TAM 3 bölüm/.test(sp) && /invoice, /.test(sp), (sp.match(/HEPSİNİ[^\n]*\n([^\n]+)/) || [])[1]);
+  t.check('tek dokunuşla kısa hikâye yazılıp açıldı; önce bugün sorulan kelime', !!opened && /TAM 3 bölüm/.test(sp) && /invoice, /.test(sp), (sp.match(/HEPSİNİ[^\n]*\n([^\n]+)/) || [])[1]);
 
   // ---------- comprehension questions at the end ----------
   const total = await t.eval(`document.getElementById('reader').lkReader.total`);
@@ -86,7 +91,12 @@ export default async function () {
 
   // back on Bugün: today's story is ready (opens the same book)
   await t.go('#/kartlar', 900);
-  const href = await t.eval(`document.querySelector('a#home-daily')?.getAttribute('href') || ''`);
-  t.check('Bugün: “Bugünün hikâyesi hazır/okudun” aynı kitabı açar', /Bugünün hikâyesi/.test(await t.text('#home-daily') || '') && href === '#/oku/' + saved.id, `${await t.text('#home-daily')} · ${href}`);
+  t.check('Bugün: hikâye sonuna kadar okununca adım tamam, “Bugünlük tamam”', await t.exists('#home-plan li.done[data-step="story"]') && (await t.text('#home-title')) === 'Bugünlük tamam', await t.text('#home-title'));
+  // half read: the button opens the same book
+  await t.eval(`(async()=>{ const db = await import('./js/db.js'); const r = (await db.all('reading', 'en')).find(x => x.bookId === '${saved.id}'); await db.put('reading', { ...r, finished: false, maxPct: 40, page: 1 }); })()`);
+  await t.go('#/kelimeler', 300); await t.go('#/kartlar', 900);
+  t.check('yarım kalan hikâye: “Hikâyeyi oku” aynı kitabı açar', /Hikâyeyi oku/.test(await t.text('#home-study') || '') && !(await t.exists('#home-continue')), await t.text('#home-study'));
+  await t.click('#home-study'); await t.sleep(900);
+  t.check('…ve açılan kitap bugünün hikâyesi', (await t.eval('location.hash')) === '#/oku/' + saved.id, await t.eval('location.hash'));
   return t.done();
 }

@@ -120,13 +120,29 @@ export function setFlipped(el, on) {
   el.classList.toggle('show-tr', on && !below);
 }
 
+/** 2.24: the card turns over like a sheet of paper (the user's wish): a quarter turn, the other side, the last quarter.
+ *  With "Reduce Motion" (iPhone: Ayarlar › Erişilebilirlik › Hareket) it simply changes. Tapping again during the turn
+ *  finishes the first one at once. */
+const turning = new WeakMap();
+export function flipCard(el, on) {
+  turning.get(el)?.();
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!el.animate || still) return setFlipped(el, on);
+  const turn = (from, to, easing) => el.animate([{ transform: `perspective(1200px) rotateY(${from}deg)` }, { transform: `perspective(1200px) rotateY(${to}deg)` }], { duration: 150, easing });
+  const first = turn(0, 90, 'ease-in');
+  let swapped = false;
+  const swap = () => { if (swapped) return; swapped = true; turning.delete(el); first.cancel(); setFlipped(el, on); };
+  turning.set(el, swap);
+  first.onfinish = () => { if (swapped) return; swap(); turn(-90, 0, 'ease-out'); };
+}
+
 /** A card with its own small "Çevir" switch (word detail, reader, settings preview). lead / trail: more buttons in the
  *  same top row inside the card (2.22: the word screen's ‹ and ⋯, so the screen needs no header row). */
 export function cardWithToggle(card, { lead = null, trail = null } = {}) {
   let on = false;
   const label = h('span', 'Çevir');
   const btn = h('button.btn.small.ghost.cv-toggle#cv-toggle', { type: 'button', 'aria-pressed': 'false', onclick: () => {
-    on = !on; setFlipped(view, on); btn.setAttribute('aria-pressed', String(on)); label.textContent = on ? 'Orijinal' : 'Çevir';
+    on = !on; flipCard(view, on); btn.setAttribute('aria-pressed', String(on)); label.textContent = on ? 'Orijinal' : 'Çevir';
   } }, icon('flip'), label);
   const view = cardView(card, { actions: h('div.cv-bar', lead, h('span.cv-bar-gap'), btn, trail) });
   return view;

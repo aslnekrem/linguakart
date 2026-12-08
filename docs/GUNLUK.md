@@ -12,6 +12,33 @@ Biçim:
 
 ---
 
+## 2026-12-08 · Claude · 2.24.0
+- **Kullanıcı (2.23 sonrası fikir listesinden seçti):** "evet" Bugün'de tek "Bugünkü çalışma" düğmesi (sırayı uygulama seçer: önce
+  tekrar, sonra yeni kartlar, en son hikâye); "çok güzel olur" kart çevrilirken kağıt gibi dönme; "çok iyi olur" Bugün'de haftanın
+  7 günü; "mükemmel olur" Kelimeler'de A–Z harf şeridi. Fotoğraftan kelime ekleme: "iyi fikir ama şimdilik beklesin". Quiz'de en az 5,
+  en çok 30: "uygun". Biliyorum/Bilmiyorum, hoş geldini kısaltma, Listeler'de ilerleme çubuğu seçilmedi. Ayrıca öğrenme mantığını
+  (ne zaman öğrenilmiş sayılır, tekrar ne zaman gelir) sade anlatmamı istedi: sohbette anlatıldı, özeti DEVIR_TESLIM §7.6.
+- **Yapılan:** yeni `js/plan.js` (saf: `todayPlan`, `nextReview`, `firstDay`; `tests/plan.test.mjs`). `home.js` yeniden: halka +
+  "Bugünkü çalışma"/"Bugünlük tamam", adımlar (`#home-plan`), tek düğme (`#home-study`, `data-step` review/look/quiz/story/done),
+  hafta kartı (`#home-week`), 4+ kartta yalnız "Kartlar" ve "Quiz" kutuları; `#home-daily`, "Kart çalış", "Hikâye oluştur" kalktı;
+  "Biraz daha çalış" (`planExtra:<dil>`). `srs.js` kayda `first` (ilk soruluş). `study.js` `ids:` destesi, `?quiz=ids:…`,
+  "Şimdi Quiz yap" (`#study-quiz`) Quiz'i kart ekranının yerine açar, `flipCard`. `cardview.js` `flipCard` (Web Animations, "Hareketi
+  azalt"ta yok; kelime ekranındaki "Çevir" de döner). `quiz.js` `ad=tekrar|yeni` başlığı. `stories.js` `dailyWords(seen)`: bugünün
+  kelimeleri önce. `words.js` A–Z şeridi (`#words-az`, pointer olayları, harf balonu), harf grupları temel harfe göre (Ä → A).
+  `guide.js` metinleri. CSS: `.plan`, `.week/.wd`, `.actions.two`, `.az`; kullanılmayan `.daily`, `.hero-meta` silindi.
+- **Gezinti (tarayıcıda iPhone 375×667, ekran görüntüleriyle):** 16 kartla tekrar → Quiz → yeni kartlar → dönme → Quiz → "Bugünlük
+  tamam"; 3 kartla ilk gün; sahte yapay zekâyla hikâye adımı (yazılıyor, oku %50, okununca ✓); koyu tema; "Biraz daha çalış";
+  Kelimeler'de şerit (üstte ve kayınca) ve M'ye atlama; Almanca Ä/Ö/Ü. **Gezintide bulunup düzeltilenler:** "Yarın 1 kartın tekrar günü"
+  bugün yanlış cevaplananları saymıyordu (yarın onlar da gelir); şerit listenin en üstündeyken filtre düğmelerinin ucunu örtüyordu
+  (artık listenin başından başlar); ekran açılış hareketi yüzünden şerit 10 px kayık duruyordu (§11); "Bugünün hikâyesini oku" düğmesi
+  dar ekranda iki satıra taşıyordu ("Hikâyeyi oku").
+- **Testler:** mantık 32/32 geçti (yeni `plan.test.mjs`: sıra, günlük yeni kart sayısı, 4'ten az kart, ilk soruluş günü).
+  Tarayıcı iPhone tam set: 27 dosyada 658 geçti, 0 başarısız (yeni t27: 26 kontrol — tekrar, yeni kartlar, dönme ve "Hareketi azalt",
+  Bugünlük tamam, Biraz daha çalış, hafta, A–Z şeridi, Almanca Ä; t08, t09, t16 yeni Bugün'e göre değişti). Android modu (t02, t07,
+  t08, t09, t12, t16, t27): 216/216 geçti; Android tam set çalıştırılmadı. Gerçek telefonda denenmedi.
+- **Açık kalan:** gerçek iPhone'da denenmedi (özellikle şeritte parmakla kaydırma, kartın dönmesi, yeni Bugün akışı). Bugün yanlış
+  cevaplanan kartlar aynı gün plana yeniden girmez (Quiz sonundaki "Yanlışları tekrar et" var); yarın ilk sırada gelir.
+
 ## 2026-12-08 · Claude · 2.23.0
 - **Kullanıcı:** (1) liste ekranındaki "Ekle" kutusunu kastetmemiş: var olan kartlardan eklemek istiyor; ekleme de ⋯ içinde olabilir;
   satırlardaki × gereksiz, ⋯ içine "sil": işaretleyip silmek. (2) "Hikâye yaz" düğmesi, (3) Kelimeler filtreleri, (4) ilk kullanımı

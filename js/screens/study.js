@@ -1,8 +1,8 @@
 // Kart çalış — full screen flash cards. Prev / Flip / Next at the bottom, swipe, keyboard.
 import { h, icon, todayKey, toast } from '../ui.js';
 import { state, cardsOfList } from '../state.js';
-import { back } from '../main.js';
-import { cardView, setFlipped } from '../cardview.js';
+import { back, go } from '../main.js';
+import { cardView, flipCard } from '../cardview.js';
 import { recordStudy } from '../db.js';
 import { cardMenu } from './words.js';
 import { stop as stopSpeech, speak } from '../speech.js';
@@ -17,13 +17,14 @@ export function buildDeck(src) {
   const rank = c => { const r = state.reviews.get(c.id); return r && r.due <= today ? 0 : !r ? 1 : 2; };
   const byRank = cards => [...cards].sort((a, b) => rank(a) - rank(b) || b.createdAt - a.createdAt);
   if (src.startsWith('card:')) { const c = state.byId.get(src.slice(5)); return c ? [c] : []; }
+  if (src.startsWith('ids:')) return src.slice(4).split(',').map(id => state.byId.get(id)).filter(Boolean); // 2.24: today's new cards (Bugünkü çalışma)
   if (src.startsWith('list:')) { const l = state.lists.find(x => x.id === src.slice(5)); return l ? byRank(cardsOfList(l)) : []; }
   const active = state.cards.filter(c => !c.learned);
   if (src === 'due') return active.filter(c => { const r = state.reviews.get(c.id); return r && r.due <= today; });
   if (src === 'new') return active.filter(c => !state.reviews.get(c.id)).sort((a, b) => b.createdAt - a.createdAt);
   return byRank(active.length ? active : state.cards);
 }
-const srcLabel = src => src.startsWith('list:') ? (state.lists.find(l => l.id === src.slice(5))?.name || 'Liste')
+const srcLabel = src => src.startsWith('list:') ? (state.lists.find(l => l.id === src.slice(5))?.name || 'Liste') : src.startsWith('ids:') ? 'Bugünün yeni kartları'
   : { all: 'Tüm kartlar', due: 'Tekrar zamanı gelenler', new: 'Yeni kartlar' }[src] || 'Kart';
 
 export function render(ctx) {
@@ -64,17 +65,24 @@ export function render(ctx) {
     positions.set(src, i);
     if (settings().autoSpeak) speak(displayWord(card), card.lang);
   }
-  function flip() { flipped = !flipped; const v = stage.firstElementChild; if (v) setFlipped(v, flipped); flipBtn.setAttribute('aria-pressed', String(flipped)); }
+  function flip() { flipped = !flipped; const v = stage.firstElementChild; if (v) flipCard(v, flipped); flipBtn.setAttribute('aria-pressed', String(flipped)); }
   function move(d) {
     if (done) return;
     if (d > 0 && i === deck.length - 1) return finish();
     const n = i + d; if (n < 0 || n >= deck.length) return;
     i = n; flipped = false; draw(d);
   }
+  // 2.24: the Quiz takes the place of this screen, so closing the Quiz goes back to where the cards were opened (Bugün,
+  // the list), not to the first card again. Bugünkü çalışma passes its new cards: quiz=ids:… (the Quiz on them at once).
+  function quizHref() {
+    const q = ctx.query.quiz;
+    if (q && q.startsWith('ids:')) return `#/quiz-oyna?pool=${encodeURIComponent(q)}&n=${q.slice(4).split(',').length}&from=new&ad=yeni`;
+    return src.startsWith('list:') ? `#/quiz?pool=${src}` : '#/quiz';
+  }
   function finish() {
     done = true; positions.delete(src);
     stage.replaceChildren(h('div.empty.finish#study-done', h('h2', 'Tebrikler!'), h('p', `${deck.length} kartın hepsine baktın.`),
-      state.cards.length >= 4 ? h('a.btn.primary', { href: src.startsWith('list:') ? `#/quiz?pool=${src}` : '#/quiz' }, icon('quiz'), 'Şimdi Quiz yap') : h('a.btn.primary', { href: '#/ekle' }, 'Kelime ekle'),
+      state.cards.length >= 4 ? h('button.btn.primary#study-quiz', { type: 'button', onclick: () => go(quizHref(), { replace: true }) }, icon('quiz'), 'Şimdi Quiz yap') : h('a.btn.primary', { href: '#/ekle' }, 'Kelime ekle'),
       h('button.btn.ghost', { type: 'button', onclick: () => { done = false; controls.hidden = false; i = 0; flipped = false; draw(); } }, 'Baştan çalış'),
       h('button.btn.ghost', { type: 'button', onclick: close }, 'Kapat')));
     controls.hidden = true; progress.textContent = '';

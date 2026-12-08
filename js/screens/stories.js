@@ -488,20 +488,26 @@ export async function renderCreate(ctx) {
   return h('section.screen.story-new', header('Yeni hikâye', { backTo: '#/hikayeler', sub: `${L.name} hikâye` }), box);
 }
 
-// ---------- Bugünün hikâyesi: one tap, a short story with the words due today ----------
+// ---------- Bugünün hikâyesi: the last step of "Bugünkü çalışma" (2.24), a short story with today's words ----------
 const dailyKey = () => `dailyStory:${state.lang}:${todayKey()}`;
 /** Words for today's story: due for review first, then never practised, then the newest (at most 8). */
-export function dailyWords() {
+export function dailyWords(seen = []) {
   const today = todayKey(), active = state.cards.filter(c => !c.learned);
+  // 2.24: the story is the last step of "Bugünkü çalışma", so it takes today's words first (missed ones first)
+  const missed = r => (r.rating === 'again' ? 0 : 1);
+  const studied = state.cards.filter(c => { const r = state.reviews.get(c.id); return r?.last && todayKey(new Date(r.last)) === today; })
+    .sort((a, b) => missed(state.reviews.get(a.id)) - missed(state.reviews.get(b.id)));
+  const looked = seen.map(id => state.byId.get(id)).filter(Boolean);
   const due = active.filter(c => { const r = state.reviews.get(c.id); return r && r.due <= today; });
   const fresh = active.filter(c => !state.reviews.get(c.id));
   const recent = [...state.cards].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  return { cards: [...new Set([...due, ...fresh, ...recent])].slice(0, 8), due: due.length };
+  return { cards: [...new Set([...studied, ...looked, ...due, ...fresh, ...recent])].slice(0, 8), due: due.length, today: studied.length };
 }
 export const dailyStoryId = () => db.getMeta(dailyKey(), null);
 /** Writes today's short story (level: the last one chosen for stories, else the middle level of my cards) and saves it. */
 export async function writeDailyStory({ signal } = {}) {
-  const { cards } = dailyWords(), words = cards.map(displayWord), ids = cards.map(c => c.id);
+  const study = await db.getMeta('studyDay:' + state.lang);
+  const { cards } = dailyWords(study?.day === todayKey() && Array.isArray(study.ids) ? study.ids : []), words = cards.map(displayWord), ids = cards.map(c => c.id);
   let level = draft.level;
   if (!level) { const lv = state.cards.map(c => c.level).filter(Boolean).sort(); level = lv[Math.floor(lv.length / 2)] || 'A2'; if (level > 'B2') level = 'B2'; }
   const genre = focus() === 'work' ? 'İş hayatı' : pickGenre('Sürpriz');

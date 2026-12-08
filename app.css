@@ -247,6 +247,17 @@ h3.cv-label { font-size: 1em; margin: 0 0 2px; }
 .word-list { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .word-list:empty { display: none; }
 .letter { font-size: 13px; color: var(--muted); padding: 10px 14px 4px; background: var(--surface-2); }
+/* 2.24 A–Z strip on the right edge of Kelimeler (the user's wish): tap or slide to jump to a letter */
+.az { position: fixed; z-index: 30; right: max(2px, calc((100vw - 680px) / 2 + 2px)); top: calc(var(--safe-top) + 150px); bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 10px);
+  width: 26px; display: flex; flex-direction: column; touch-action: none; -webkit-user-select: none; user-select: none; }
+.az[hidden] { display: none; }
+.az-in { display: flex; flex-direction: column; max-height: 100%; padding: 4px 0; border-radius: 13px; background: color-mix(in srgb, var(--surface) 82%, transparent); }
+.az b { flex: 0 1 18px; min-height: 0; display: grid; place-items: center; font-size: 11px; line-height: 1; font-weight: 800; color: var(--accent-ink); overflow: hidden; }
+.az b.on { color: var(--on-accent); background: var(--accent); border-radius: 50%; }
+.has-az .word-list { margin-right: 26px; }
+.az-bubble { position: fixed; z-index: 60; left: 50%; top: 42%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 22px; display: grid; place-items: center;
+  font-size: 38px; font-weight: 800; color: var(--on-accent); background: var(--accent); box-shadow: var(--shadow-lg); pointer-events: none; opacity: 0; transition: opacity .2s; }
+.az-bubble.show { opacity: .94; transition: none; }
 .word-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); text-align: left; width: 100%; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 58px; }
 .word-row:last-child { border-bottom: 0; }
 .word-row.sel { background: var(--accent-2); }
@@ -459,14 +470,38 @@ h3.cv-label { font-size: 1em; margin: 0 0 2px; }
 .hero p { opacity: .9; font-size: 14.5px; margin-top: 3px; }
 .hero .btn.light { background: #fff; color: #1d1f33; border-color: #fff; }
 .hero .btn.light .badge { background: var(--accent-2); color: var(--accent-ink); }
-.hero-meta { display: flex; gap: 8px; flex-wrap: wrap; }
-.hero-meta > span { display: inline-flex; align-items: center; gap: 5px; background: rgba(255, 255, 255, .16); border-radius: 999px; padding: 4px 10px 4px 7px; font-size: 13px; font-weight: 650; }
-.hero-meta .ico { width: 17px; height: 17px; }
+/* 2.24 Bugünkü çalışma: the steps (Tekrar › Yeni › Hikâye) as pills, the next one lit; the week as seven circles */
+.plan { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.plan li { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 5px 9px 5px 5px; border-radius: 999px; background: rgba(255, 255, 255, .13); font-size: 13.5px; font-weight: 650; white-space: nowrap; }
+.plan li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+.plan li small { margin-left: auto; font-size: 12.5px; font-weight: 800; }
+.plan-dot { width: 21px; height: 21px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; background: rgba(255, 255, 255, .22); }
+.plan-dot .ico { width: 13px; height: 13px; }
+.plan li.now { background: rgba(255, 255, 255, .3); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .9); }
+.plan li.done { opacity: .8; }
+.plan li.done .plan-dot { background: #fff; color: var(--accent-ink); }
+.hero .btn.busy { opacity: .85; cursor: progress; }
+.week { display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--text); }
+.week-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; padding: 0 2px; }
+.week-head span { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.week-head .ico { width: 16px; height: 16px; color: #f97316; }
+.week-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; justify-items: center; }
+.wd { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.wd i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); box-shadow: inset 0 0 0 2px transparent; }
+.wd i .ico { width: 18px; height: 18px; }
+.wd.on i { background: var(--accent); color: var(--on-accent); }
+.wd.today i { box-shadow: inset 0 0 0 2px var(--accent); }
+.wd.today.on i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.wd.later i { opacity: .5; }
+.wd small { font-size: 11.5px; color: var(--muted); font-weight: 650; }
+.wd.today small { color: var(--accent-ink); font-weight: 800; }
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .action { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line);
   box-shadow: var(--shadow); color: var(--text); font-weight: 700; min-height: 92px; cursor: pointer; text-align: left; }
 .action .ico { width: 34px; height: 34px; padding: 7px; border-radius: 11px; background: var(--accent-2); color: var(--accent-ink); }
 .action small { display: block; color: var(--muted); font-weight: 500; font-size: 12.5px; margin-top: 1px; }
+.actions.two { grid-template-columns: repeat(2, 1fr); }
+.actions.two .action { min-height: 0; flex-direction: row; align-items: center; gap: 10px; padding: 12px; }
 .continue { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); color: var(--text); box-shadow: var(--shadow); }
 .continue .book-cover { width: 46px; height: 62px; flex: none; }
 .continue > div { flex: 1; min-width: 0; }
@@ -690,14 +725,7 @@ input.switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2p
    messages appear just below the top bar */
 body:has(#reader) #toasts { top: calc(var(--safe-top) + 62px); }
 
-/* ---------- 2.9: today's story, comprehension questions ---------- */
-.daily { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: var(--radius); border: 1.5px solid var(--accent); background: var(--accent-2); color: var(--accent-ink); text-align: left; cursor: pointer; }
-.daily > .ico:first-child { width: 26px; height: 26px; }
-.daily > span:not(.ico) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.daily > .ico:last-child { width: 18px; height: 18px; color: var(--muted); }
-.daily strong { font-size: 16.5px; }
-.daily small { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.daily.busy { opacity: .75; cursor: progress; }
+/* ---------- 2.9: comprehension questions (today's story moved into Bugünkü çalışma in 2.24) ---------- */
 .qz { display: flex; flex-direction: column; gap: 12px; }
 .qz-q { font-size: 19px; line-height: 1.35; }
 .qz-tr { color: var(--text-2); background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }

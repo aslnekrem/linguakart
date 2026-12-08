@@ -13,7 +13,7 @@ export default async function () {
   await t.b.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   await t.eval(`location.hash='#/kartlar'; location.reload()`); await t.sleep(3000);
   t.check('internetsiz açıldı', (await t.text('h1')) === 'Bugün');
-  t.check('kartlar internetsiz görünüyor', (await t.text('#home-cards small')) === '2 kart');
+  t.check('kartlar internetsiz görünüyor', /· 2 kart$/.test(await t.eval(`document.querySelector('#home-lang').title`)) && (await t.text('#home-study .badge')) === '2');
   await t.go('#/hikayeler', 1500); await t.click('.book-row .book-cover');
   t.check('örnek kitap internetsiz açılıyor (resimleriyle)', !!(await t.waitFor(`document.getElementById('reader')?.lkReader?.total > 1 && [...document.querySelectorAll('.rd-figure img')].some(i=>i.naturalWidth>0) ? 1 : null`, 5000)));
   await t.b.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
