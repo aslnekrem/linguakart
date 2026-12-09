@@ -9,7 +9,9 @@ import { LANGS, parseCardPack, displayWord, cardKey } from '../model.js';
 import { parseWordInput, looksLikeSentence, MAX_ENTRIES } from '../input.js';
 import { cardPrompt } from '../prompts.js';
 import * as ai from '../ai.js';
-import { autoAddWords, remainingWords, resultSheet, aiErrorToast, queueForTomorrow, prepareWaiting, waitingForQuota, cardFinder } from '../quickadd.js';
+import { remainingWords, aiErrorToast, queueForTomorrow, waitingForQuota, cardFinder } from '../quickadd.js';
+import { startJob, currentJob, jobActive } from '../addjob.js';
+import { jobPanel } from '../jobview.js';
 import { openKeyGuide } from './keyguide.js';
 import { cardView } from '../cardview.js';
 import { pkey, focus } from '../profiles.js';
@@ -19,8 +21,7 @@ const readDraft = () => { try { return localStorage.getItem(draftKey()) || ''; }
 const writeDraft = v => { try { v ? localStorage.setItem(draftKey(), v) : localStorage.removeItem(draftKey()); } catch (_) {} };
 // 2.23 "ör.": without it a new person took the grey words for words already typed in
 const PLACEHOLDER = { en: 'ör. look forward to\nresilient\nrun out of', de: 'ör. auf jeden Fall\nder See\nsich freuen' };
-const ROUND = 40;     // words saved together: a long list keeps what is done when it stops halfway
-const SHOW_CHIPS = 60; // a long list shows its first words and "+N"
+const SHOW_CHIPS = 24; // a long list shows its first words and "+N kelime daha" (2.26: was 60, a wall of chips)
 // the list chosen under the box (per person and language), so the next round of a long list goes there too
 const listKey = () => pkey('lk2.addList.' + state.lang);
 const readList = () => { try { const id = localStorage.getItem(listKey()) || ''; return state.lists.some(l => l.id === id) ? id : ''; } catch (_) { return ''; } };
@@ -81,7 +82,7 @@ export function render(ctx) {
   const listName = () => state.lists.find(l => l.id === listId)?.name || '';
 
   // ----- connected: one button -----
-  const progress = h('p.hint#add-progress', { 'aria-live': 'polite' });
+  const progress = h('p.hint#add-progress', { 'aria-live': 'polite' }); // only for "Eklemeden önce göster"
   let running = null;
   const autoBtn = h('button.btn.primary.big.full#add-auto', { type: 'button', onclick: async () => {
     if (!ai.hasKey()) { openKeyGuide({ back: 'ekle' }); return; }
@@ -95,6 +96,16 @@ export function render(ctx) {
       if (!freshWords.length) { toast(`${n} kelime “${listName()}” listesine eklendi.`); drawListSel(); return; }
     }
     if (!freshWords.length) { ta.focus(); return; }
+    // 2.26: the cards are made by the word job, outside this screen (addjob.js): the words leave the box at once and the
+    // box at the top shows the progress; leaving the screen (or the app) does not stop it
+    if (!ai.reviewFirst()) {
+      const words = [...freshWords];
+      await startJob(words.map(w => ({ w, l: listId || '' })));
+      retryWords = []; dropFromBox(words); update(); drawWaiting();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    // "Eklemeden önce göster": the cards are shown before saving (this screen waits for them)
     running = new AbortController();
     autoBtn.classList.add('busy'); autoBtn.replaceChildren('Durdur');
     const words = [...freshWords], chosen = listId || null;
@@ -106,45 +117,16 @@ export function render(ctx) {
         : `${prettyModel(p.model) || prov.short} hazırlıyor… ${p.done}/${words.length} · ${secs} sn`;
     };
     const ticker = setInterval(() => { if (running && progress.textContent) paint(); }, 1000); // stops once the line is cleared
-    const progressFrom = offset => (i, n, phase, x) => {
-      if (phase === 'ask') p.model = x; else if (phase === 'wait') p.waitUntil = Date.now() + x * 1000; else p.done = Math.min(words.length, offset + i * ai.CHUNK);
+    const onProgress = (i, n, phase, x) => {
+      if (phase === 'ask') p.model = x; else if (phase === 'wait') p.waitUntil = Date.now() + x * 1000; else p.done = Math.min(words.length, i * ai.CHUNK);
       paint();
     };
     paint();
     try {
-      if (ai.reviewFirst()) {
-        const onProgress = progressFrom(0);
-        const text = await ai.prepareCards(L.code, words, { signal: running.signal, onProgress, context: pendingContext(words) });
-        if (state.lang !== L.code || !ta.isConnected) return;
-        progress.textContent = '';
-        openPreview(text, words, remaining => { retryWords = remaining; dropFromBox(words.filter(w => !remaining.includes(w))); update(); }, () => autoBtn.click(), chosen || '');
-        return;
-      }
-      const total = { saved: [], existing: [], invalid: [], missing: [] };
-      let stop = null;
-      for (let k = 0; k < words.length; k += ROUND) {
-        const round = words.slice(k, k + ROUND);
-        const onProgress = progressFrom(k);
-        try {
-          const r = await autoAddWords(round, { signal: running.signal, onProgress, listId: chosen });
-          for (const key of Object.keys(total)) total[key].push(...r[key]);
-          dropFromBox(round.filter(w => !r.missing.includes(w))); update(); // the box shrinks round by round
-        } catch (e) { stop = { e, rest: words.slice(k) }; break; }
-      }
+      const text = await ai.prepareCards(L.code, words, { signal: running.signal, onProgress, context: pendingContext(words) });
+      if (state.lang !== L.code || !ta.isConnected) return;
       progress.textContent = '';
-      retryWords = total.missing; update(); drawRecent(); drawListSel();
-      const result = { ...total, listName: chosen ? listName() : '' };
-      if (stop?.e.code === 'quota-day') {
-        // the words are not lost: they wait (with their list) and are prepared automatically on a later day
-        await queueForTomorrow(stop.rest, {}, chosen);
-        dropFromBox(stop.rest); update();
-        toast(`Gemini’nin bugünkü ücretsiz sınırı doldu.${total.saved.length ? ` ${total.saved.length} kart eklendi.` : ''} ${stop.rest.length} kelime bekleme listesine alındı; yarın uygulamayı açınca kendiliğinden hazırlanır${chosen ? ` ve “${listName()}” listesine girer` : ''}.`, 'info', 9000);
-        return;
-      }
-      if (stop?.e.code === 'cancel') { toast(total.saved.length ? `Durduruldu. ${total.saved.length} kart eklendi; kalan kelimeler kutuda.` : 'Durduruldu. Hiçbir şey eklenmedi.', 'info', 5000); return; }
-      if (stop) { if (total.saved.length) resultSheet(result); aiErrorToast(stop.e); return; }
-      if (total.saved.length && !total.missing.length && !total.invalid.length && total.saved.length <= 3 && !chosen) toast(`Eklendi: ${total.saved.map(displayWord).join(', ')}`);
-      else resultSheet(result, { onRetry: () => autoBtn.click() });
+      openPreview(text, words, remaining => { retryWords = remaining; dropFromBox(words.filter(w => !remaining.includes(w))); update(); }, () => autoBtn.click(), chosen || '');
     } catch (e) {
       progress.textContent = '';
       if (state.lang !== L.code) return;
@@ -177,15 +159,16 @@ export function render(ctx) {
 
   // "verspäten" when "sich verspäten" exists (2.20), German nouns with their article
   const sameWord = (c, w) => { const x = w.toLowerCase(); return displayWord(c).toLowerCase() === x || c.word.toLowerCase() === x || c.word.toLowerCase() === 'sich ' + x; };
+  let allChips = false;
   function update() {
     writeDraft(ta.value);
     const { entries, overflow } = parseWordInput(ta.value, state.lang);
     const cardOf = cardFinder();
     const found = entries.map(w => [w, cardOf(w)]);
-    fill(chips, ...found.slice(0, SHOW_CHIPS).map(([w, card]) => h('span.wchip', { class: card ? 'exists' : looksLikeSentence(w) ? 'warn' : '' },
+    fill(chips, ...found.slice(0, allChips ? found.length : SHOW_CHIPS).map(([w, card]) => h('span.wchip', { class: card ? 'exists' : looksLikeSentence(w) ? 'warn' : '' },
       card ? h('a', { href: '#/kelime/' + card.id, title: 'Bu kelimenin kartı var' }, w, h('small', ' · var')) : h('span', w),
       h('button', { type: 'button', 'aria-label': w + ' kelimesini çıkar', onclick: () => { dropFromBox([w]); update(); } }, '×'))),
-      entries.length > SHOW_CHIPS ? h('span.wchip.more#add-chips-more', `+${entries.length - SHOW_CHIPS} kelime`) : null);
+      entries.length > SHOW_CHIPS && !allChips ? h('button.wchip.more#add-chips-more', { type: 'button', onclick: () => { allChips = true; update(); } }, `+${entries.length - SHOW_CHIPS} kelime daha`) : null);
     freshWords = found.filter(([, c]) => !c).map(([w]) => w);
     knownCards = [...new Set(found.map(([, c]) => c).filter(Boolean))];
     const known = entries.length - freshWords.length;
@@ -200,12 +183,16 @@ export function render(ctx) {
   clearBox = remaining => { retryWords = remaining; dropFromBox(boxWords.filter(w => !remaining.includes(w))); update(); };
   update(); drawRecent();
   // 2.22: words waiting for a card (from books, or for the daily limit) are shown here, where words are added (was on Bugün)
-  const pendingLink = state.pending.length && !ctx.query.hazirla ? waitingBanner(() => { addLines(state.pending.map(p => p.word)); update(); ctx.rerender(); }, () => ctx.rerender()) : null;
+  const waitBox = h('div.add-waiting-box');
+  const drawWaiting = () => fill(waitBox, state.pending.length && !ctx.query.hazirla && !jobActive(currentJob())
+    ? waitingBanner(() => { addLines(state.pending.map(p => p.word)); update(); ctx.rerender(); }, () => drawWaiting()) : null);
+  drawWaiting();
+  const job = jobPanel(ctx, { onEnd: () => { drawRecent(); drawListSel(); drawWaiting(); update(); } });
   const head = header('Kelime ekle', { backTo: '#/kartlar', sub: `${L.name} koleksiyonuna` });
 
   return h(auto ? 'section.screen.add.add-auto' : 'section.screen.add',
-    head,
-    h('div.step.add-box#add-step1', ta, chips, info, pendingLink,
+    head, job,
+    h('div.step.add-box#add-step1', ta, chips, info, waitBox,
       auto ? h('label.field.add-list-row', h('span', 'Listeye de ekle'), listSel) : null,
       autoBtn, progress,
       h('p.hint.center#add-hint', auto ? `Anlamları, biçimleri, kalıpları, örnek cümleleri ve çevirileri ${prov.short} hazırlar. Uzun bir listeyi de yapıştırabilirsin.`
@@ -220,13 +207,9 @@ function waitingBanner(toBox, done) {
   if (!ai.hasKey()) return h('button.banner#add-waiting', { type: 'button', onclick: toBox }, h('div', h('strong', `${n} kelime kart bekliyor`), h('p', words)), icon('plus'));
   const quota = waitingForQuota().length, label = quota ? 'Şimdi dene' : 'Kartlarını yap';
   const btn = h('button.btn.primary.small#add-waiting-make', { type: 'button', onclick: async () => {
-    btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Hazırlanıyor…';
-    try { resultSheet(await prepareWaiting(state.pending.slice(0, 80))); done(); }
-    catch (e) {
-      btn.disabled = false; btn.classList.remove('busy'); btn.textContent = label;
-      if (e.code === 'quota-day') { await queueForTomorrow(state.pending.map(p => p.word)); toast('Gemini’nin bugünkü ücretsiz sınırı doldu; kelimeler bekliyor, yarın uygulamayı açınca kendiliğinden hazırlanır.', 'info', 7000); }
-      else aiErrorToast(e);
-    }
+    btn.disabled = true;
+    await startJob(state.pending.map(p => ({ w: p.word, l: p.listId && state.lists.some(l => l.id === p.listId) ? p.listId : '' })));
+    done(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } }, label);
   return h('div.banner#add-waiting', h('div', h('strong', `${n} kelime kart bekliyor`),
     h('p', quota ? `Gemini’nin günlük ücretsiz sınırı dolmuştu; ertesi gün uygulamayı açınca kendiliğinden hazırlanır. (${words})` : words)), btn);

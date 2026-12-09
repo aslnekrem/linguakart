@@ -1,6 +1,12 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.26.0', title: 'Kelime ekleme artık yarıda kaybolmuyor', items: [
+    'Kelime eklerken başka ekranlara geçebilirsin; kartlar arka planda hazırlanmaya devam eder. Sekmelerin üstündeki küçük çubuk ne kadarının bittiğini gösterir; dokununca ayrıntılar açılır.',
+    'Her 5 kelime hazır olunca hemen kaydedilir. Bir sorun çıkarsa hazır olanlar gitmez, kalan kelimeler bekler; internet koparsa kendiliğinden yeniden denenir, uygulama kapanırsa açınca devam eder.',
+    'Sonuç (kaç kart eklendi, hangileri olmadı) sen × ile kapatana kadar ekranda kalır. Bildirimler artık ekranın altında.',
+    'Bir listede “Seç” ile kelimeleri işaretleyip başka bir listeye kopyalayabilir ya da taşıyabilirsin. ⋯ › “Yeni kelime ekle” birkaç kelimeyi birden alır (her satıra bir tane) ve klavyenin üstünde açılır.',
+    'Listeler ekranında her listenin yanında yuvarlak oynat düğmesi: bütün listeyi karışık sırayla “Biliyorum / Bilmiyorum” diye çalışırsın.'] },
   { version: '2.25.0', title: 'Kaydırarak kart çalış', items: [
     'Kart çalışırken karta dokununca çevrilir. Biliyorsan sağa, bilmiyorsan sola kaydır (ya da alttaki düğmeler). Bilmediklerin turun sonunda yine gelir; “Geri al” son cevabı geri alır.',
     'Bu cevaplar da Quiz gibi tekrar takvimine yazılır. Bugün ekranında tekrar günü gelen kartlar için yeni “Kartlarla hızlı tekrar” düğmesi var; bir listede “Kart çalış” da aynı şekilde çalışır.',

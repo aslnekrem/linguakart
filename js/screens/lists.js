@@ -6,7 +6,8 @@ import { header, go } from '../main.js';
 import { displayWord } from '../model.js';
 import { parseWordInput } from '../input.js';
 import * as ai from '../ai.js';
-import { autoAddWords, cardFinder, queueForTomorrow, aiErrorToast, resultSheet } from '../quickadd.js';
+import { cardFinder, queueForTomorrow, aiErrorToast } from '../quickadd.js';
+import { startJob } from '../addjob.js';
 import { previewCards } from './add.js';
 import { openKeyGuide } from './keyguide.js';
 import { segmented, isRecent, newDot, newCount, rowSide } from './words.js';
@@ -42,7 +43,10 @@ export function renderLists(ctx) {
   const bar = h('div.action-bar#lists-actions', { hidden: true });
   const selectBtn = state.lists.length ? h('button.btn.small.ghost#lists-select', { type: 'button', onclick: () => (sel.on ? sel.stop() : sel.start()) }, 'Seç') : null;
   const newBtn = h('button.btn.primary.full#lists-new', { type: 'button', onclick: () => nameSheet('Yeni liste', '', async n => { const l = await createList(n); toast(`“${l.name}” oluşturuldu.`); }) }, icon('plus'), 'Yeni liste');
-  const box = h('div.card-list#lists-box', state.lists.map(l => h('a.list-row', { href: '#/liste/' + l.id, dataset: { id: l.id } }, h('div', h('strong', l.name), h('small', `${cardsOfList(l).length} kart`)), icon('chevron'))));
+  const play = l => h('span.list-play', { role: 'button', tabindex: 0, 'aria-label': `“${l.name}” listesini kartlarla çalış`, dataset: { play: l.id },
+    onclick: e => { e.preventDefault(); e.stopPropagation(); go(`#/calis?src=list:${l.id}`); } }, icon('play'));
+  const box = h('div.card-list#lists-box', state.lists.map(l => { const n = cardsOfList(l).length;
+    return h('a.list-row', { href: '#/liste/' + l.id, dataset: { id: l.id } }, h('div', h('strong', l.name), h('small', `${n} kart`)), n ? play(l) : null, icon('chevron')); }));
   const screen = h('section.screen.lists',
     header('Kelimeler', { right: selectBtn }),
     segmented('lists'),
@@ -88,7 +92,7 @@ function paintJob(id) {
 }
 const putBack = (id, words) => {
   const have = drafts.get(id) || '';
-  drafts.set(id, [have.trim(), ...words].filter(Boolean).join(', '));
+  drafts.set(id, [have.trim(), ...words].filter(Boolean).join('\n'));
 };
 
 /** Typed words: cards that exist join now, new words get a card (in line behind a running one). */
@@ -108,6 +112,14 @@ async function addToThisList(id, raw) {
     }
   }
   if (!ai.hasKey()) { putBack(id, fresh); waitingForKey = id; openKeyGuide({ back: 'liste/' + id }); return; }
+  // 2.26: the cards are made by the word job (addjob.js): it goes on when the person leaves the list, each card goes
+  // into the list as soon as it is ready, and the bar above the tabs shows how far it is
+  if (!ai.reviewFirst()) {
+    await startJob(fresh.map(w => ({ w, l: id })));
+    toast(fresh.length === 1 ? `“${fresh[0]}” hazırlanıyor; hazır olunca bu listeye girer.` : `${fresh.length} kelime hazırlanıyor; hazır oldukça bu listeye girer.`, 'info', 4500);
+    return;
+  }
+  // "Eklemeden önce göster": the same preview as Kelime ekle, already set to this list
   let job = jobs.get(id);
   if (job) { job.queue.push(...fresh.filter(w => !job.queue.includes(w))); paintJob(id); return; }
   job = { ctrl: new AbortController(), queue: [...fresh], text: '' };
@@ -125,14 +137,8 @@ async function addToThisList(id, raw) {
       const onProgress = (i, n, phase, x) => { if (phase === 'ask') p.model = x; else if (phase === 'wait') p.waitUntil = Date.now() + x * 1000; paint(); };
       const ticker = setInterval(paint, 1000); paint();
       try {
-        if (ai.reviewFirst()) { // "Eklemeden önce göster": the same preview as Kelime ekle, already set to this list
-          const text = await ai.prepareCards(lang, batch, { signal: job.ctrl.signal, onProgress, context: pendingContext(batch) });
-          if (state.lang === lang) previewCards(text, batch, id);
-          continue;
-        }
-        const r = await autoAddWords(batch, { signal: job.ctrl.signal, onProgress, listId: id });
-        if (r.saved.length && !r.missing.length && !r.invalid.length && r.saved.length <= 3) toast(`Listeye eklendi: ${r.saved.map(displayWord).join(', ')}`);
-        else resultSheet({ ...r, listName: list()?.name || '' });
+        const text = await ai.prepareCards(lang, batch, { signal: job.ctrl.signal, onProgress, context: pendingContext(batch) });
+        if (state.lang === lang) previewCards(text, batch, id);
       } catch (e) {
         const rest = [...batch, ...job.queue.splice(0)];
         if (e.code === 'quota-day') {
@@ -144,26 +150,32 @@ async function addToThisList(id, raw) {
   } finally { jobs.delete(id); paintJob(id); }
 }
 
-/** "Yeni kelime ekle": one box; Enter or "Ekle" closes it and the word is prepared on the list screen. */
+/** "Yeni kelime ekle": a box for several words, one per line (2.26, the user: "en azından aklıma gelen beş taneyi
+ *  ekleyebilmeliyim"; before: one line). "Ekle" closes it; the words are prepared while the person goes on. */
 function newWordSheet(id) {
   let input;
   sheet(close => {
     // autofocus: the sheet focuses it again a frame later (otherwise it moves the focus to × and the iPhone keyboard closes)
-    input = h('input.input#list-add-input', { type: 'text', dataset: { list: id }, 'aria-label': 'Bu listeye kelime ekle', value: drafts.get(id) || '', autofocus: true,
-      placeholder: state.lang === 'de' ? 'ör. der Bahnhof' : 'ör. look forward to',
-      autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done' });
+    input = h('textarea.input.word-input#list-add-input', { rows: 5, dataset: { list: id }, 'aria-label': 'Bu listeye kelimeler ekle', autofocus: true,
+      placeholder: state.lang === 'de' ? 'Her satıra bir kelime\nder Bahnhof\nsich freuen' : 'Her satıra bir kelime\nlook forward to\nresilient',
+      autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'enter' });
+    input.value = drafts.get(id) || '';
+    const addBtn = h('button.btn.primary#list-add-go', { type: 'button' });
+    const count = () => parseWordInput(input.value, state.lang).entries.length;
+    const paint = () => { const n = count(); addBtn.replaceChildren(icon('plus'), n > 1 ? `${Math.min(n, 40)} kelimeyi ekle` : 'Ekle'); };
     const submit = () => {
       const raw = input.value.trim();
       if (!raw) { input.focus(); return; }
       drafts.delete(id); close(); addToThisList(id, raw);
     };
-    input.addEventListener('input', () => drafts.set(id, input.value));
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    addBtn.addEventListener('click', submit);
+    input.addEventListener('input', () => { drafts.set(id, input.value); paint(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
+    paint();
     return h('div.col', input,
-      h('p.hint', 'Kartı varsa hemen bu listeye girer; yoksa yapay zekâ kartını hazırlar. Virgülle birkaç kelime yazabilirsin.'),
-      h('div.row-end', h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
-        h('button.btn.primary#list-add-go', { type: 'button', onclick: submit }, icon('plus'), 'Ekle')));
-  }, { title: 'Yeni kelime ekle' });
+      h('p.hint', 'Her satıra bir kelime (en fazla 40). Kartı olan hemen bu listeye girer; yenilerinin kartını yapay zekâ hazırlar.'),
+      h('div.row-end', h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'), addBtn));
+  }, { title: 'Yeni kelimeler ekle' });
   input.focus(); // in the tap itself: the iPhone keyboard opens at once
 }
 
@@ -201,26 +213,30 @@ function pickCardsSheet(id) {
   }, { title: 'Kartlarımdan ekle', wide: true });
 }
 
-/** "Başka listeye": the chosen words leave this list and go into another (or a new) one. */
-function moveSheet(fromId, ids, done) {
+/** "Kopyala" / "Taşı" (2.26, the user: "bir kelimeyi bir listeden başka bir listeye aktarmak istiyorum … kolay bir yolu
+ *  olmalı"): the other lists as rows, one tap and it is done; or a new list by name. Copy: the words stay here too.
+ *  Move: they leave this list. The cards themselves never change. */
+export function copyMoveSheet(fromId, ids, move, done = () => {}) {
   const others = state.lists.filter(l => l.id !== fromId);
-  let choice = others[0]?.id || '__new';
   sheet(close => {
-    const nameIn = h('input.input#list-move-name', { placeholder: 'Yeni listenin adı', maxlength: 60, hidden: choice !== '__new' });
-    const select = h('select.input#list-move-to', { onchange: e => { choice = e.target.value; nameIn.hidden = choice !== '__new'; if (!nameIn.hidden) nameIn.focus(); } },
-      others.map(l => h('option', { value: l.id }, l.name)), h('option', { value: '__new', selected: choice === '__new' }, '+ Yeni liste'));
-    return h('div.col', h('p', `${ids.length} kelime seçtiğin listeye taşınır. Kartların kendisi değişmez.`), select, nameIn,
-      h('div.row-end', h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
-        h('button.btn.primary#list-move-ok', { type: 'button', onclick: async () => {
-          try {
-            const made = choice === '__new' ? await createList(nameIn.value) : null;
-            const to = state.lists.find(l => l.id === (made?.id || choice)), from = state.lists.find(l => l.id === fromId), out = new Set(ids);
-            await saveList({ ...to, cardIds: [...new Set([...to.cardIds, ...ids])] });
-            if (from) await saveList({ ...from, cardIds: from.cardIds.filter(x => !out.has(x)) });
-            close(); toast(`${ids.length} kelime “${to.name}” listesine taşındı.`); done();
-          } catch (e) { toast(e.message, 'error'); }
-        } }, 'Taşı')));
-  }, { title: 'Başka listeye taşı' });
+    const put = async target => {
+      const to = state.lists.find(l => l.id === target.id), from = state.lists.find(l => l.id === fromId), out = new Set(ids);
+      await saveList({ ...to, cardIds: [...new Set([...to.cardIds, ...ids])] });
+      if (move && from) await saveList({ ...state.lists.find(l => l.id === fromId), cardIds: from.cardIds.filter(x => !out.has(x)) });
+      close();
+      toast(move ? `${ids.length} kelime “${to.name}” listesine taşındı.` : `${ids.length} kelime “${to.name}” listesine kopyalandı; bu listede de duruyor.`, 'ok', 3500);
+      done();
+    };
+    const nameIn = h('input.input#list-target-name', { placeholder: 'Yeni listenin adı', maxlength: 60, autocomplete: 'off' });
+    const create = async () => { try { await put(await createList(nameIn.value)); } catch (e) { toast(e.message, 'error'); } };
+    nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); create(); } });
+    return h('div.col',
+      h('p.muted', move ? `${ids.length} kelime dokunduğun listeye geçer, bu listeden çıkar.` : `${ids.length} kelime dokunduğun listeye de eklenir, bu listede de kalır.`),
+      others.length ? h('div.card-list.target-lists#list-targets', others.map(l => h('button.list-row', { type: 'button', dataset: { target: l.id }, onclick: () => put(l) },
+        h('div', h('strong', l.name), h('small', `${cardsOfList(l).length} kart`)), icon('chevron')))) : null,
+      h('p.target-new-label', others.length ? 'ya da yeni bir liste:' : 'Yeni bir liste:'),
+      h('div.target-new', nameIn, h('button.btn.primary#list-target-create', { type: 'button', onclick: create }, 'Oluştur')));
+  }, { title: move ? 'Hangi listeye taşınsın?' : 'Hangi listeye kopyalansın?' });
 }
 
 export function renderList(ctx) {
@@ -230,7 +246,7 @@ export function renderList(ctx) {
   const more = () => menu([
     state.cards.length ? { label: 'Kartlarımdan ekle', icon: 'list', onclick: () => pickCardsSheet(id) } : null,
     { label: 'Yeni kelime ekle', icon: 'plus', onclick: () => newWordSheet(id) },
-    cur().cardIds.length ? { label: 'Kelimeleri çıkar veya sil', icon: 'check', onclick: () => sel.start() } : null,
+    cur().cardIds.length ? { label: 'Kelimeleri seç (kopyala, taşı, çıkar)', icon: 'check', onclick: () => sel.start() } : null,
     { label: 'Adını değiştir', icon: 'edit', onclick: () => nameSheet('Listenin adı', cur().name, async n => {
       n = String(n).trim(); if (!n) throw new Error('Liste adı boş olamaz.');
       if (state.lists.some(x => x.id !== id && x.name.toLocaleLowerCase('tr') === n.toLocaleLowerCase('tr'))) throw new Error('Bu adda bir liste zaten var.');
@@ -247,7 +263,9 @@ export function renderList(ctx) {
   ], cur().name);
   const menuBtn = h('button.icon-btn#list-menu', { type: 'button', 'aria-label': 'Liste işlemleri', onclick: more }, icon('more'));
   const doneBtn = h('button.btn.small.ghost#list-sel-done', { type: 'button', hidden: true, onclick: () => sel.stop() }, 'Vazgeç');
-  const head = header(list.name, { backTo: '#/listeler', sub: ' ', right: h('span.head-btns', doneBtn, menuBtn) });
+  // 2.26: "Seç" in sight (was only in ⋯): tick words, then Kopyala / Taşı / Çıkar / Sil
+  const selBtn = h('button.btn.small.ghost#list-select', { type: 'button', onclick: () => sel.start() }, 'Seç');
+  const head = header(list.name, { backTo: '#/listeler', sub: ' ', right: h('span.head-btns', selBtn, doneBtn, menuBtn) });
   const progress = h('div.hint.list-add-progress#list-add-progress', { 'aria-live': 'polite', dataset: { list: id } });
   const actions = h('div.list-part'), rowsEl = h('div.word-list#list-words'), empty = h('div.list-part');
   const bar = h('div.action-bar#list-sel-bar', { hidden: true });
@@ -255,13 +273,14 @@ export function renderList(ctx) {
   // 2.23: no × on every row any more; "Kelimeleri çıkar veya sil" in ⋯ (or a long press on a word) ticks words
   const sel = selection(rowsEl, '.word-row[data-id]', drawBar);
   function drawBar() {
-    menuBtn.hidden = sel.on; doneBtn.hidden = !sel.on;
+    menuBtn.hidden = sel.on; doneBtn.hidden = !sel.on; selBtn.hidden = sel.on || !cur()?.cardIds.length;
     bar.hidden = !sel.on; screen.classList.toggle('has-bar', sel.on);
     if (!sel.on) return;
     const ids = () => [...sel.ids].filter(x => cur()?.cardIds.includes(x));
     bar.replaceChildren(...selectionBar(sel, { noun: 'kart', allIds: () => cardsOfList(cur()).map(c => c.id), actions: [
-      { id: 'list-sel-move', icon: 'list', label: 'Başka listeye', onclick: () => moveSheet(id, ids(), () => sel.stop()) },
-      { id: 'list-sel-remove', icon: 'close', label: 'Listeden çıkar', onclick: async () => {
+      { id: 'list-sel-copy', icon: 'copy', label: 'Kopyala', onclick: () => copyMoveSheet(id, ids(), false, () => sel.stop()) },
+      { id: 'list-sel-move', icon: 'swap', label: 'Taşı', onclick: () => copyMoveSheet(id, ids(), true, () => sel.stop()) },
+      { id: 'list-sel-remove', icon: 'close', label: 'Çıkar', onclick: async () => {
         const out = new Set(ids());
         await saveList({ ...cur(), cardIds: cur().cardIds.filter(x => !out.has(x)) });
         toast(out.size === 1 ? 'Kelime listeden çıkarıldı; kartı Kelimeler’de duruyor.' : `${out.size} kelime listeden çıkarıldı; kartları Kelimeler’de duruyor.`); sel.stop();
@@ -278,7 +297,7 @@ export function renderList(ctx) {
     const l = cur(), cards = cardsOfList(l);
     fill(head.querySelector('.sub'), `${cards.length} kart`, newCount(cards));
     fill(actions, cards.length ? h('div.list-actions',
-      h('a.btn.primary#list-study', { href: `#/calis?src=list:${id}` }, icon('book'), h('span', 'Kart çalış')),
+      h('a.btn.primary#list-study', { href: `#/calis?src=list:${id}` }, icon('play'), h('span', 'Kart çalış')),
       h('a.btn.ghost#list-quiz', { href: `#/quiz?pool=list:${id}` }, icon('quiz'), h('span', 'Quiz')),
       h('a.btn.ghost#list-story', { href: `#/hikaye-yeni?liste=${id}` }, icon('spark'), h('span', 'Hikâye yaz'))) : null);
     fill(rowsEl, cards.map(c => h('a.word-row', { href: '#/kelime/' + c.id, dataset: { id: c.id } },

@@ -364,9 +364,11 @@ export async function reviewTurkish(lang, cards, signal) {
   } finally { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); }
 }
 
+/** Tests: every wait is shortened (scale 0.01 = a hundred times faster). */
+export const timing = { scale: 1 };
 const pause = (ms, signal) => new Promise((resolve, reject) => {
   if (signal?.aborted) { reject(new AiError('İptal edildi.', 'cancel')); return; }
-  const t = setTimeout(resolve, ms);
+  const t = setTimeout(resolve, ms * timing.scale);
   signal?.addEventListener('abort', () => { clearTimeout(t); reject(new AiError('İptal edildi.', 'cancel')); }, { once: true });
 });
 async function patiently(fn, { signal, onWait } = {}) {

@@ -77,8 +77,9 @@ export default async function () {
   // ---------- a broken (non-JSON) answer is asked again once ----------
   await t.go('#/ekle', 700); await t.eval(mock); await t.eval('window.__breakOnce = true');
   await t.type('#add-words', 'stakeholder'); await t.sleep(150); await t.click('#add-auto');
-  const fixed = await t.waitFor(`/^Eklendi:/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
+  const fixed = await t.waitFor(`/1 kart eklendi/.test(document.querySelector('#add-result')?.textContent || '') ? 1 : null`, 8000);
   t.check('bozuk cevap gelince bir kez yeniden istenir, kelime eklenir', !!fixed && (await t.eval('window.__g.length')) === 2 && (await t.db('cards', 'en')).some(c => c.word === 'stakeholder'), String(await t.eval('window.__g.length')));
+  await t.click('#add-result-close');
   // ---------- illustrated story: real pictures from the free image service (mocked) ----------
   await t.go('#/hikayeler', 600); await t.click('#stories-new'); await t.sleep(700); await t.eval(mock); await t.eval(`window.__img = []; window.__imgMode = 'ok'`); // from the library (2.22: × returns there)
   t.check('bağlıyken sohbetle yazma bölümü yok (sade)', !(await t.exists('#story-prompt')) && !(await t.exists('#story-gpt-alt')));

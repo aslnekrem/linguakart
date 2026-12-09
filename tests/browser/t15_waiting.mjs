@@ -21,10 +21,11 @@ export default async function () {
   await t.eval(`localStorage.setItem('lk2.ai', JSON.stringify({provider:'gemini', key:'AIzaTESTKEY12345678901234', models:['gemini-3.5-flash-lite']}))`);
   await t.go('#/ekle', 700); await t.eval(mock); await t.eval(`window.__mode = 'day'`);
   await t.type('#add-words', 'kettle\nteapot'); await t.sleep(200); await t.click('#add-auto');
-  const msg = await t.waitFor(`/bekleme listesine alındı/.test(document.querySelector('#toasts')?.textContent || '') ? document.querySelector('#toasts').textContent : null`, 8000);
+  const msg = await t.waitFor(`/yarın uygulamayı açınca kendiliğinden hazırlanır/.test(document.querySelector('#add-result-quota')?.textContent || '') ? document.querySelector('#add-result').textContent : null`, 8000);
   const pending = await t.eval(`import('./js/state.js').then(m => m.state.pending.map(p => p.word + ':' + p.source).join(','))`);
   t.check('günlük sınır dolunca kelimeler bekleme listesine alınır', !!msg && pending === 'kettle:quota,teapot:quota' && (await t.eval(`document.querySelector('#add-words').value`)) === '', `${pending} · ${msg}`);
-  t.check('hiçbir kart eklenmedi', (await t.db('cards', 'en')).length === 0);
+  t.check('hiçbir kart eklenmedi; sonuç “Günlük sınır doldu”', (await t.db('cards', 'en')).length === 0 && /Günlük sınır doldu/.test(await t.text('#add-result .job-title') || ''), await t.text('#add-result .job-title'));
+  await t.click('#add-result-close');
 
   // Bugün: the waiting words are shown; on the same day nothing is retried
   await t.go('#/kartlar', 900);

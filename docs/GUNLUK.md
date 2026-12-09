@@ -12,6 +12,30 @@ Biçim:
 
 ---
 
+## 2026-12-09 · Claude · 2.26.0
+- **Kullanıcı (2.25 sonrası, 5 iPhone ekran görüntüsüyle):** en önemlisi kelime ekleme: zaman alıyor; "eklendi" penceresi
+  kendiliğinden kaybolmasın, × ile kapansın; bazen eklenmiyor ama ilerleme kayboluyor ("10/48'di sonra kayboldu"); başka ekrana
+  geçip dönünce süreç "hiç talep gönderilmemiş gibi"; o sırada üstte kırmızı şerit. "Kalıcı çözümler". Ayrıca: listeler arasında
+  kopyala/taşı, liste ⋯ "Yeni kelime ekle" klavyenin altında ve tek kelime ("en az 5"), listede oynat düğmesi (karışık
+  Biliyorum/Bilmiyorum), yeni fikirler, ekran görüntüsünde yine ortada kalan sekme çubuğu.
+- **Kök nedenler:** iş Ekle ekranının içindeydi (ekrandan çıkınca görünmez, ikinci dokunuş yeni iş; iPhone uygulamayı kapatınca
+  hepsi gider); 40'lık turda bir paket hata verince turun bütün kartları atılıyordu (10/48 sonra kayboldu); sonuç kendiliğinden
+  kapanan bir pencereydi. Kırmızı şerit: üstte çıkan kırmızı hata bildirimi, iOS 26 durum çubuğunu ona göre boyuyor.
+- **Yapılan:** yeni `js/addjob.js` (tek, ekranlardan bağımsız, kalıcı iş; 5'erli paketler hazır oldukça kaydedilir; geçici hatada
+  20 sn / 1 dk / 3 dk sonra ve uygulama açılınca/ağ gelince kendiliğinden; günlük sınırda yarına; başka hatada durur, kalanlar
+  bekler) ve `js/jobview.js` (Ekle'de üst kutu, sonuç × ile kapanana kadar, Geri al, Yeniden dene; diğer ekranlarda sekmelerin
+  üstünde çubuk `#jobbar`). `add.js` ve `lists.js` işi kullanır (önizleme açıksa eski yol). `ui.js`: bildirimler altta veya açık
+  pencerenin içinde, `fitLayer` (pencere klavyenin üstünde). `lists.js`: "Seç" düğmesi, Kopyala/Taşı (`copyMoveSheet`, tek
+  dokunuş, yeni liste), çok satırlı "Yeni kelimeler ekle" (en fazla 40), Listeler'de oynat (`.list-play`). `study.js`: liste
+  destesi karışık (`shuffle`). `ai.timing.scale` (testte beklemeleri kısaltır). CSS: iPhone ana ekranda alt çubuklar `100lvh`'ye
+  göre, iPhone'da `.word-row` `content-visibility: visible`; iş çubuğu varken alt boşluk (tam ekranda yok).
+- **Gezinti (tarayıcıda iPhone 390×844, ekran görüntüleriyle):** hazırlanıyor kutusu, başka sekmede çubuk, sonuç, hata (eklenenler +
+  bekleyenler), liste penceresi 5 kelime, seçim, kopyala penceresi, oynat düğmeleri. Ana ekran kuralları koşulsuz eklenip ölçüldü:
+  çubuklar normal yerlerinde (alt çubuk 769–844 / 844). Bulunup düzeltilen: durmuş iş aynı kelimelerle yeniden başlamıyordu; iş
+  çubuğu tam ekran sayfalara alt boşluk ekliyordu; kopyala penceresinin ve seçim çubuğunun üstüne bildirim biniyordu.
+- **Testler:** mantık 35/35 geçti. Tarayıcı iPhone tam set (29 dosya): 729 geçti, 1 başarısız (t02 menü maddesinin eski adını arıyordu; test düzeltildi, t02 tek başına 48/48 geçti). Android (t02, t09, t20, t24, t28, t29): 247/247 geçti; Android tam set çalıştırılmadı. Yeni `t29_job226` (37 kontrol); güncellenen t02, t09, t11, t15, t22, t24, t25. **Gerçek telefonda denenmedi.**
+- **Açık:** okuyucudan kart yapma hâlâ eski yolla (DEVIR §13 0c). Önerilen fikirler DEVIR §4'te (karar bekliyor).
+
 ## 2026-12-09 · Claude · 2.25.0
 - **Kullanıcı (2.24 sonrası):** "hızlı bir kart çalışma … kart çıkıyor, çevir diyoruz … biliyorsak bir tarafa bilmiyorsak diğer
   tarafa kaydırsak … bütün kelimeleri hızlıca tekrar etmiş oluruz", listede, bütün kelimelerde ve Bugün'de tekrar günü gelenler

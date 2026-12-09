@@ -65,8 +65,8 @@ export default async function () {
   await t.type('#add-words', WORDS.join('\n')); await t.sleep(200);
   t.check('“10 kelimeyi ekle”', /10 kelimeyi ekle/.test(await t.text('#add-auto') || ''));
   await t.click('#add-auto');
-  const res = await t.waitFor(`document.querySelector('#add-result') ? document.querySelector('.sheet h2, .sheet-title')?.textContent || 'ok' : null`, 8000);
-  t.check('kartlar doğrudan eklendi (özet gösterildi)', !!res && (await t.db('cards', 'en')).length === 10, String(res));
+  const res = await t.waitFor(`document.querySelector('#add-result') ? document.querySelector('#add-result .job-title')?.textContent || 'ok' : null`, 8000);
+  t.check('kartlar doğrudan eklendi (sonuç kutusu: “10 kart eklendi”)', res === '10 kart eklendi' && (await t.db('cards', 'en')).length === 10, String(res));
   const all = await t.eval('window.__ai'), calls = all.filter(c => !/\[check/.test(c));
   // 2.21: 5 words a request, two requests at once; both may meet the missing model first
   t.check('5’erli parçalar (aynı anda) + model yedeği', calls.filter(c => c.startsWith('gemini-3.5-flash-lite')).length === 2 && calls.length <= 4 && calls[0].startsWith('gemini-3.8-flash') && calls.slice(-1)[0].startsWith('gemini-3.5-flash-lite'), JSON.stringify(calls));
@@ -76,7 +76,7 @@ export default async function () {
   t.check('çalışan model öne alındı', (await t.eval(`JSON.parse(localStorage.getItem('lk2.ai')).models[0]`)) === 'gemini-3.5-flash-lite');
   t.check('kutu boşaldı, son eklenenler görünüyor', (await t.eval(`document.querySelector('#add-words').value`)) === '' && /Son eklenenler/.test(await t.text('#add-recent') || ''));
   await t.shot('ekle_bagli');
-  await t.click('#add-result-ok');
+  await t.click('#add-result-close');
   // undo
   await t.type('#add-words', 'kettle\nanchor\nribbon\ncandle'); await t.sleep(150); await t.click('#add-auto');
   await t.waitFor(`document.querySelector('#add-undo') ? 1 : null`, 8000);
@@ -92,14 +92,16 @@ export default async function () {
   // quota error is explained, nothing saved
   await t.go('#/ekle'); await t.eval(mockAi('quota'));
   await t.type('#add-words', 'kettle'); await t.sleep(200); await t.click('#add-auto');
-  const waiting = await t.waitFor(`/yoğun; [0-9]+ sn sonra yeniden deniyor/.test(document.querySelector('#add-progress')?.textContent || '') ? 1 : null`, 6000);
+  const waiting = await t.waitFor(`/yoğun; [0-9]+ sn sonra yeniden deniyor/.test(document.querySelector('#add-job-sub')?.textContent || '') ? 1 : null`, 6000);
   t.check('dakikalık sınırda bekleyip yeniden dener (ekranda yazar)', !!waiting);
-  await t.click('#add-auto'); await t.sleep(400);
-  t.check('“Durdur” ile vazgeçilir, hiçbir şey eklenmez', /Durduruldu/.test(await t.text('#toasts') || '') && !(await t.db('cards', 'en')).some(c => c.word === 'kettle'));
+  await t.click('#add-job-stop'); await t.sleep(400);
+  t.check('“Durdur” ile vazgeçilir, hiçbir şey eklenmez (kutuda “Durduruldu”)', /Durduruldu/.test(await t.text('#add-job') || '') && !(await t.db('cards', 'en')).some(c => c.word === 'kettle'), await t.text('#add-job'));
+  await t.click('#add-result-close');
   await t.go('#/kartlar', 300); await t.go('#/ekle'); await t.eval(mockAi('quota-day'));
   await t.type('#add-words', 'kettle'); await t.sleep(200); await t.click('#add-auto');
-  const quota = await t.waitFor(`[...document.querySelectorAll('#toasts *')].map(x=>x.textContent).join(' ').match(/bugünkü ücretsiz sınırı doldu/)?.[0]`, 6000);
+  const quota = await t.waitFor(`/bugünkü ücretsiz sınırı doldu/.test(document.querySelector('#add-result-quota')?.textContent || '') ? 1 : null`, 6000);
   t.check('günlük sınır dolunca hemen anlaşılır mesaj', !!quota);
+  await t.click('#add-result-close');
   await t.type('#add-words', '');
   // ---------- Bugün (with cards) ----------
   await t.go('#/kartlar', 800);

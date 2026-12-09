@@ -897,3 +897,87 @@ body:has(#reader) #toasts { top: calc(var(--safe-top) + 62px); }
 @media (max-width: 360px) { #study-flip span:not(.ico) { display: none; } }
 #stats-stages { grid-template-columns: repeat(4, 1fr); }
 .study-stage { overflow-x: hidden; } /* 2.25: the card slid aside must not make the stage scroll sideways */
+
+/* ---------- 2.26: the word job (box on Ekle, bar above the tabs), toasts above the tabs, sheets above the keyboard,
+   copy / move to a list, ▶ on lists, iPhone bars hung from the screen's real height ---------- */
+/* toasts above the tab bar: a coloured bar at the top tinted the iPhone status bar (the red strip) */
+#toasts { top: auto; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 14px); }
+body.fullscreen #toasts { bottom: calc(var(--safe-bottom) + 104px); }
+body.has-jobbar #toasts { bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 88px); }
+body:has(.screen.has-bar) #toasts { bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 150px); } /* not over Kopyala / Taşı / Sil */
+body.has-sheet #toasts { display: none; } /* an open sheet shows its own (ui.js) */
+body:has(#reader) #toasts { top: calc(var(--safe-top) + 62px); bottom: auto; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+.sheet { position: relative; }
+.sheet-toasts { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 5; display: flex; justify-content: center; pointer-events: none; }
+/* a sheet with a text box in use takes the visible part of the screen (ui.js fitLayer): it sits on the keyboard */
+#layer .backdrop { top: var(--vvtop, 0px); bottom: auto; height: var(--vvh, 100%); }
+#layer .sheet { max-height: calc(var(--vvh, 100dvh) - var(--safe-top) - 24px); }
+
+/* the job box on Kelime ekle */
+.job { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1.5px solid var(--accent); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+.job > #add-result { display: flex; flex-direction: column; gap: 10px; }
+.job-ok { border-color: var(--ok); }
+.job-err { border-color: var(--bad); }
+.job-stop { border-color: var(--line-strong); }
+.job-head { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+.job-head > .ico { width: 24px; height: 24px; }
+.job-ok .job-head > .ico { color: var(--ok); }
+.job-err .job-head > .ico { color: var(--bad); }
+.job-stop .job-head > .ico { color: var(--muted); }
+.job-title { flex: 1; font-size: 17px; }
+.job-count { font-weight: 700; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.job-x { width: 38px; height: 38px; margin: -6px -6px -6px 0; }
+.job-bar, .jb-line { height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.job-bar i, .jb-line i { display: block; height: 100%; min-width: 6px; background: var(--accent); border-radius: 6px; transition: width .4s; }
+.job-sub { font-size: 14.5px; color: var(--text-2); }
+.job-note { font-size: 13.5px; color: var(--muted); }
+.job-reason { font-weight: 650; color: var(--bad); }
+.job-done-label { font-size: 13.5px; font-weight: 700; color: var(--muted); }
+.job .result-cards { max-height: 300px; overflow-y: auto; }
+.job .row-end { flex-wrap: wrap; }
+.job-spin { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 3px solid var(--accent-2); border-top-color: var(--accent); animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .job-spin { animation: none; border-color: var(--accent); } }
+
+/* the bar above the tabs while words are made (and their result, until ×) */
+#jobbar { position: fixed; left: 12px; right: 12px; margin: 0 auto; max-width: 560px; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 10px); z-index: 45;
+  display: flex; align-items: center; gap: 4px; padding: 8px 6px 8px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg); }
+body.fullscreen #jobbar, body:has(.screen.has-bar) #jobbar { display: none; }
+#jobbar .jb-main { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 6px; color: var(--text); }
+#jobbar .jb-text { display: flex; flex-direction: column; min-width: 0; }
+#jobbar .jb-text strong { font-size: 14.5px; }
+#jobbar .jb-text small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#jobbar .jb-line { grid-column: 1 / -1; height: 4px; }
+#jobbar > .ico { color: var(--muted); margin-right: 4px; }
+#jobbar .jb-x { width: 38px; height: 38px; border: 0; background: transparent; }
+#jobbar.jb-ok { border-color: var(--ok); }
+#jobbar.jb-ok .jb-main > .ico { color: var(--ok); }
+#jobbar.jb-err { border-color: var(--bad); }
+#jobbar.jb-err .jb-main > .ico { color: var(--bad); }
+body.has-jobbar:not(.fullscreen) #view { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 100px); }
+
+/* ▶ on lists, a filled play icon */
+.ico-play svg { fill: currentColor; stroke-width: 1.2; }
+.list-play { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--on-accent); flex: none; cursor: pointer; }
+.list-play .ico { width: 17px; height: 17px; margin-left: 2px; }
+.selecting .list-play { display: none; }
+
+/* "Hangi listeye kopyalansın / taşınsın?" */
+.target-lists { max-height: 44vh; overflow-y: auto; }
+.target-lists .list-row { font: inherit; }
+.target-new-label { font-size: 14px; color: var(--muted); }
+.target-new { display: flex; gap: 8px; }
+.target-new .input { flex: 1; min-width: 0; }
+button.wchip.more { border: 0; cursor: pointer; font: inherit; font-weight: 600; padding: 4px 12px; }
+
+/* iPhone: rows always drawn (with content-visibility the rows under a wrongly measured screen stayed blank) */
+html.ios .word-row { content-visibility: visible; }
+/* iPhone home-screen app: after the keyboard closes iOS sometimes keeps measuring the screen as if it were still open,
+   and bottom: 0 left the tab bar in the middle of the screen (the user's screenshot; 2.22.4's re-measuring did not
+   help). 100lvh is the screen's real height and does not change with the keyboard: the bars hang from it. */
+@media (display-mode: standalone) {
+  html.ios .tabbar { top: 100lvh; bottom: auto; transform: translateY(-100%); }
+  html.ios #jobbar { top: calc(100lvh - var(--tabbar-h) - var(--safe-bottom) - 10px); bottom: auto; transform: translateY(-100%); }
+  html.ios .action-bar { top: calc(100lvh - var(--tabbar-h) - var(--safe-bottom) - 9px); bottom: auto; transform: translateY(-100%); }
+}

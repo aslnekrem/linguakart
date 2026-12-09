@@ -76,7 +76,7 @@ export default async function () {
   t.check('Kaydet: listeye eklendi', (await t.db('lists', 'en'))[0].cardIds.includes(lft.id));
   await t.go('#/liste/' + list.id, 800);
   t.check('liste satırlarında × yok; çıkarmak ⋯ menüsünde (2.23)', !(await t.exists('#list-words .icon-btn')) && await t.exists('#list-words .word-row'));
-  await t.click('#list-menu'); await t.menuItem('/Kelimeleri çıkar/'); await t.sleep(300);
+  await t.click('#list-menu'); await t.menuItem('/Kelimeleri seç/'); await t.sleep(300);
   await t.click('#list-words .word-row'); await t.click('#list-sel-remove'); await t.sleep(400);
   t.check('listeden çıkarınca kart arşivde kalır', (await t.db('lists', 'en'))[0].cardIds.length === 0 && (await t.db('cards', 'en')).length === 5);
 

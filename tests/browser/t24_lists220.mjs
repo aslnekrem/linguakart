@@ -32,7 +32,8 @@ export default async function () {
   await t.go('#/ekle', 700);
   // a word that already has a card
   await t.type('#add-words', 'Haus'); await t.click('#add-auto');
-  await t.waitFor(`/Eklendi/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 6000);
+  await t.waitFor(`/1 kart eklendi/.test(document.querySelector('#add-result')?.textContent || '') ? 1 : null`, 6000);
+  await t.click('#add-result-close'); // 2.26: the result stays until ×
   t.check('bağlıyken “Listeye de ekle” seçimi var', await t.exists('#add-list'));
 
   // ---------- "+ Yeni liste…" ----------
@@ -48,8 +49,8 @@ export default async function () {
   t.check('uzun listede ilk kelimeler ve “+N”', (await t.eval(`document.querySelectorAll('#add-chips .wchip:not(.more)').length`)) === 45 || (await t.text('#add-chips-more')) !== null);
   await t.eval('window.__calls = 0; window.__quotaAfter = 8; 1'); // the first round (40 words) needs exactly 8 requests of 5
   await t.click('#add-auto');
-  const queued = await t.waitFor(`/40 kart eklendi\\. 4 kelime bekleme listesine alındı/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 20000);
-  t.check('günlük sınır dolunca: ilk tur kaydedildi, kalan bekliyor', !!queued, await t.text('#toasts'));
+  const queued = await t.waitFor(`/40 kart eklendi/.test(document.querySelector('#add-result')?.textContent || '') && /4 kelime bekliyor; yarın/.test(document.querySelector('#add-result-quota')?.textContent || '') ? 1 : null`, 20000);
+  t.check('günlük sınır dolunca: hazır olanlar kaydedildi, kalan bekliyor (sonuçta yazar)', !!queued, await t.text('#add-job'));
   const cards = await t.db('cards', 'de');
   t.check('ilk 40 kelime + Haus kaydedildi (tur tur kayıt)', cards.length === 41, String(cards.length));
   t.check('dönüşlü fiil “sich” ile geldi', cards.some(c => c.word === 'sich verspäten') && !cards.some(c => c.word === 'verspäten'));
@@ -58,6 +59,7 @@ export default async function () {
   const pending = await t.eval(`import('./js/state.js').then(s => s.state.pending.map(p => [p.word, p.source, p.listId]))`);
   t.check('kalan 4 kelime listesiyle bekliyor', pending.length === 4 && pending.every(([, src, l]) => src === 'quota' && l === list.id), JSON.stringify(pending));
   t.check('kutu boşaldı', (await t.eval(`document.querySelector('#add-words').value`)) === '');
+  await t.click('#add-result-close');
 
   // ---------- the next day: the waiting words go into their list ----------
   await t.eval(`localStorage.removeItem('lk2.aiDayOut'); window.__quotaAfter = 1e9; import('./js/quickadd.js').then(q => q.maybeRetryPending({ force: true })).then(() => 1)`);
@@ -104,7 +106,7 @@ export default async function () {
 
   // ---------- 2.22.5 / 2.23: adding words in a list — ⋯ › "Kartlarımdan ekle" (my cards) and "Yeni kelime ekle" (type) ----------
   const toastText = () => t.text('#toasts');
-  const enter = `document.querySelector('#list-add-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); 1`;
+  const enter = `document.querySelector('#list-add-go').click(); 1`; // 2.26: a box for several lines; Enter is a new line, "Ekle" adds
   const openNew = async () => { await t.click('#list-menu'); await t.menuItem('/Yeni kelime ekle/'); await t.sleep(250); };
   const typeNew = async text => { await openNew(); await t.type('#list-add-input', text); await t.eval(enter); await t.sleep(150); };
   await t.eval(`(() => { const f = window.fetch; window.__slow = 0; window.fetch = async (u, o) => { if (String(u).includes('generateContent') && window.__slow) await new Promise((ok, no) => { const w = setTimeout(ok, window.__slow); o?.signal?.addEventListener('abort', () => { clearTimeout(w); no(new DOMException('Aborted', 'AbortError')); }); }); return f(u, o); }; return 1; })()`); // like a real request, a slow answer stops at once on "Durdur"
@@ -135,8 +137,9 @@ export default async function () {
   await t.eval(`import('./js/state.js').then(s => s.saveList({ ...s.state.lists.find(l => l.id === '${list.id}') })).then(() => 1)`); await t.sleep(200);
   t.check('liste değişince yazılan kutu yerinde (odak ve yazı)', (await t.eval(`document.activeElement?.id === 'list-add-input' && document.activeElement.value === 'Bahnhof, Fahrkarte'`)) === true);
   await t.eval(enter);
-  const added = await t.waitFor(`/Listeye eklendi: Bahnhof, Fahrkarte/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
-  t.check('yeni kelimelerin kartı hazırlandı ve listeye girdi (Enter ile, kutu kapandı)', !!added && (await t.eval(listCards(reise))).join() === 'Haus,Bahnhof,Fahrkarte' && (await t.eval('window.__calls')) === calls + 1 && !(await t.exists('.sheet')), await toastText());
+  const added = await t.waitFor(`/2 kart eklendi/.test(document.querySelector('#jobbar')?.textContent || '') ? 1 : null`, 8000);
+  t.check('yeni kelimelerin kartı hazırlandı ve listeye girdi (“Ekle” ile, kutu kapandı; çubukta sonuç)', !!added && (await t.eval(listCards(reise))).join() === 'Haus,Bahnhof,Fahrkarte' && (await t.eval('window.__calls')) === calls + 1 && !(await t.exists('.sheet')), await t.text('#jobbar'));
+  await t.click('#jobbar-close');
   t.check('liste ekranı: 3 satır, “3 kart · 3 son eklenen”, Kart çalış / Quiz / Hikâye yaz', (await t.eval(`document.querySelectorAll('#list-words .word-row').length`)) === 3 && (await t.text('.screen-head .sub')) === '3 kart · 3 son eklenen'
     && await t.exists('#list-study') && await t.exists('#list-quiz') && await t.exists('#list-story') && !(await t.exists('#list-words .icon-btn')), await t.text('.screen-head .sub'));
   t.check('üç düğme tek satırda, iki satıra kaymıyor', await t.eval(`(() => { const r = ['#list-study', '#list-quiz', '#list-story'].map(s => document.querySelector(s).getBoundingClientRect()); return r.every(x => Math.abs(x.top - r[0].top) < 2 && x.height < 90); })()`));
@@ -150,27 +153,29 @@ export default async function () {
   // a second word typed while the first is being prepared waits in line
   await t.eval('window.__slow = 1500; 1');
   await typeNew('Koffer'); await typeNew('Gleis');
-  t.check('hazırlanırken: ilerleme, “Durdur” ve sıradaki kelime', /Koffer” hazırlanıyor/.test(await t.text('#list-add-progress') || '') && /1 kelime sırada/.test(await t.text('#list-add-progress') || '') && await t.exists('#list-add-stop'), await t.text('#list-add-progress'));
+  t.check('hazırlanırken: sekmelerin üstündeki çubukta ilerleme (ikisi tek işte)', /Kartlar hazırlanıyor · \d \/ 2/.test(await t.text('#jobbar') || ''), await t.text('#jobbar'));
   await t.shot('liste_kelime_hazirlaniyor');
   const both = await t.waitFor(`import('./js/state.js').then(s => { const l = s.state.lists.find(x => x.id === '${reise}'); return l.cardIds.length === 5 ? 1 : null; })`, 12000);
   t.check('sıradaki kelime de eklendi', !!both && (await t.eval(listCards(reise))).slice(3).join() === 'Koffer,Gleis', JSON.stringify(await t.eval(listCards(reise))));
-  await t.waitFor(`document.querySelector('#list-add-progress')?.textContent === '' ? 1 : null`, 4000);
+  await t.waitFor(`/2 kart eklendi/.test(document.querySelector('#jobbar')?.textContent || '') ? 1 : null`, 4000);
+  await t.click('#jobbar-close');
   // "Durdur": the word waits in the "Yeni kelime ekle" box
   await t.eval('window.__slow = 4000; 1');
   await typeNew('Zug'); await t.sleep(150);
-  await t.click('#list-add-stop'); await t.sleep(300);
-  const stopped = await toastText();
-  await openNew();
-  t.check('“Durdur”: kelime “Yeni kelime ekle” kutusunda bekler', /Durduruldu/.test(stopped || '') && (await t.eval(`document.querySelector('#list-add-input').value`)) === 'Zug', stopped);
-  await t.eval(`document.querySelector('.sheet-close').click(); 1`); await t.sleep(200);
+  await t.click('#jobbar-open'); await t.sleep(500); await t.click('#add-job-stop'); await t.sleep(400);
+  const stopped = await t.text('#add-job');
+  const zug = await t.eval(`import('./js/state.js').then(s => s.state.pending.filter(p => p.word === 'Zug').map(p => p.listId))`);
+  t.check('“Durdur” (Ekle’de): “Durduruldu”, kelime bu listeyle bekler', /Durduruldu/.test(stopped || '') && zug.length === 1 && zug[0] === reise, stopped + ' ' + JSON.stringify(zug));
+  await t.click('#add-result-close'); await t.go('#/liste/' + reise, 600);
   await t.eval('window.__slow = 0; 1');
   // the daily limit: the word waits with this list
   await t.eval('window.__quotaAfter = window.__calls; 1');
   await typeNew('Ticket');
-  const waited = await t.waitFor(`/bu listeye girer/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
+  const waited = await t.waitFor(`import('./js/state.js').then(s => s.state.pending.some(p => p.word === 'Ticket' && p.source === 'quota') ? 1 : null)`, 8000);
   const p2 = await t.eval(`import('./js/state.js').then(s => s.state.pending.filter(p => p.word === 'Ticket').map(p => p.listId))`);
   t.check('günlük sınırda kelime bu listeyle bekliyor', !!waited && p2.length === 1 && p2[0] === reise, JSON.stringify(p2));
   await t.eval(`window.__quotaAfter = 1e9; localStorage.removeItem('lk2.aiDayOut'); 1`);
+  await t.click('#jobbar-close');
   // "Eklemeden önce göster": the same preview, already set to this list; saving stays on the list
   await t.eval(`localStorage.setItem('lk2.aiReview', '1'); 1`);
   await typeNew('Gepäck');
@@ -191,8 +196,8 @@ export default async function () {
 
   // ---------- 2.23: choose words (⋯ › "Kelimeleri çıkar veya sil" or a long press): remove, move, delete ----------
   const rowOf = w => `[...document.querySelectorAll('#list-words .word-row')].find(r => r.querySelector('.wr-word').firstChild.textContent === '${w}')`;
-  await t.click('#list-menu'); await t.menuItem('/Kelimeleri çıkar veya sil/'); await t.sleep(300);
-  t.check('seçim: alt çubukta “Başka listeye”, “Listeden çıkar”, “Sil”; ⋯ yerine “Vazgeç”', await t.exists('#list-sel-move') && await t.exists('#list-sel-remove') && await t.exists('#list-sel-delete') && await t.exists('#list-sel-done') && !(await t.exists('#list-menu')));
+  await t.click('#list-menu'); await t.menuItem('/Kelimeleri seç/'); await t.sleep(300);
+  t.check('seçim: alt çubukta Kopyala, Taşı, Çıkar, Sil; ⋯ yerine “Vazgeç”', await t.exists('#list-sel-copy') && await t.exists('#list-sel-move') && await t.exists('#list-sel-remove') && await t.exists('#list-sel-delete') && await t.exists('#list-sel-done') && !(await t.exists('#list-menu')));
   await t.eval(`${rowOf('Koffer')}.click(); ${rowOf('Gleis')}.click(); 1`); await t.sleep(200);
   t.check('dokununca seçilir, kart açılmaz', (await t.eval('location.hash')) === '#/liste/' + reise && /2 kart seçili/.test(await t.text('#list-sel-bar .sel-count') || ''));
   await t.shot('liste_secim');
@@ -204,12 +209,11 @@ export default async function () {
   await t.holdEl('#row-gepaeck', 700); await t.sleep(200);
   t.check('basılı tutunca seçim başlar', /1 kart seçili/.test(await t.text('#list-sel-bar .sel-count') || ''));
   await t.click('#list-sel-move'); await t.sleep(300);
-  await t.eval(`(() => { const s = document.querySelector('#list-move-to'); s.value = '${list.id}'; s.dispatchEvent(new Event('change')); return 1; })()`);
-  await t.click('#list-move-ok'); await t.sleep(500);
+  await t.click(`#list-targets .list-row[data-target="${list.id}"]`); await t.sleep(500);
   const moved = await t.eval(`import('./js/state.js').then(s => [s.state.lists.find(l => l.id === '${reise}'), s.state.lists.find(l => l.id === '${list.id}')].map(l => l.cardIds.some(id => s.state.byId.get(id)?.word === 'Gepäck')))`);
-  t.check('“Başka listeye”: kelime öbür listeye taşındı', moved.join() === 'false,true', moved.join());
+  t.check('“Taşı”: kelime öbür listeye taşındı', moved.join() === 'false,true', moved.join());
   // "Sil": the card itself, after asking
-  await t.click('#list-menu'); await t.menuItem('/Kelimeleri çıkar veya sil/'); await t.sleep(300);
+  await t.click('#list-menu'); await t.menuItem('/Kelimeleri seç/'); await t.sleep(300);
   await t.eval(`${rowOf('Bahnsteig')}.click(); 1`); await t.click('#list-sel-delete'); await t.sleep(300);
   t.check('“Sil” önce sorar (kalıcı)', /kalıcı olarak silinsin/.test(await t.text('.sheet') || ''));
   await t.click('.sheet .btn.danger'); await t.sleep(600);

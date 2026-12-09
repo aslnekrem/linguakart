@@ -34,6 +34,8 @@ function append(el, kids) {
 export const icon = name => {
   const paths = {
     speaker: '<path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    play: '<path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.4-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/>',
+    warn: '<path d="M10.3 4.6 2.9 17.5A2 2 0 0 0 4.6 20.5h14.8a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.2M12 17h.01"/>',
     stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
     back: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
     undo: '<path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11h-3.5"/>',
@@ -67,31 +69,63 @@ export const icon = name => {
     ear: '<path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5.5 1.6"/><path d="M10 9.5a2 2 0 0 1 4 0"/>',
   };
   const span = document.createElement('span');
-  span.className = 'ico';
+  span.className = 'ico ico-' + name;
   span.setAttribute('aria-hidden', 'true');
   span.innerHTML = `<svg viewBox="0 0 24 24">${paths[name] || ''}</svg>`;
   return span;
 };
 
-// ---------- Toasts: top of the screen, never over action buttons ----------
+// ---------- Toasts ----------
+// 2.26: above the tab bar (was at the top). On iPhone (iOS 26) a coloured bar near the top of the screen paints the
+// status bar in its colour, and the colour stayed after the toast had gone: the red strip of the user's screenshot.
+// With a sheet open the toast is shown at the top of the sheet (the sheet sits above the keyboard, see fitLayer).
 let toastTimer = null, toastAt = 0;
+const toastBoxes = () => [document.getElementById('toasts'), ...document.querySelectorAll('.sheet-toasts')].filter(Boolean);
 export function toast(message, kind = 'ok', ms = 2600) {
-  const box = document.getElementById('toasts');
+  const top = openSheets[openSheets.length - 1];
+  const box = top ? (top.el.querySelector('.sheet-toasts') || top.el.appendChild(h('div.sheet-toasts', { 'aria-live': 'polite' }))) : document.getElementById('toasts');
   toastAt = performance.now();
-  box.replaceChildren(h('div.toast', { class: 'toast-' + kind, role: kind === 'error' ? 'alert' : 'status' }, message));
+  toastBoxes().forEach(b => b.replaceChildren());
+  const node = h('div.toast', { class: 'toast-' + kind, role: kind === 'error' ? 'alert' : 'status' }, message);
+  box.replaceChildren(node);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.replaceChildren(), kind === 'error' ? Math.max(ms, 5000) : ms);
+  toastTimer = setTimeout(() => node.remove(), kind === 'error' ? Math.max(ms, 6000) : ms);
+}
+/** A sheet that closes hands its toast on (e.g. "“İş” oluşturuldu" shown just before the name sheet closes). */
+function handOnToast(panel) {
+  const t = panel.querySelector('.sheet-toasts > .toast');
+  if (!t) return;
+  const top = openSheets[openSheets.length - 1];
+  const box = top ? (top.el.querySelector('.sheet-toasts') || top.el.appendChild(h('div.sheet-toasts', { 'aria-live': 'polite' }))) : document.getElementById('toasts');
+  box?.replaceChildren(t);
 }
 /** On navigation: clears old toasts. A toast shown just before the navigation (e.g. "Hikâye hazır" and then the
  *  reader opens) belongs to the new screen and stays. */
 export function clearToasts() {
   if (performance.now() - toastAt < 800) return;
-  clearTimeout(toastTimer); document.getElementById('toasts')?.replaceChildren();
+  clearTimeout(toastTimer); toastBoxes().forEach(b => b.replaceChildren());
 }
-export const toastShowing = () => !!document.getElementById('toasts')?.childElementCount;
+export const toastShowing = () => toastBoxes().some(b => b.childElementCount);
 
 // ---------- Bottom sheet / dialog ----------
 const openSheets = [];
+// 2.26: iPhone keeps the page its full height when the keyboard opens, so a sheet (at the bottom) stayed behind the
+// keyboard (the user's screenshot of "Yeni kelime ekle"). While a text box in a sheet has the focus, the sheets' layer
+// takes the size and place of the part of the screen that is visible (visualViewport): the sheet sits on the keyboard.
+const typingIn = el => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA)$/.test(el.tagName)) && !!el.closest('.sheet');
+export function fitLayer() {
+  const layer = document.getElementById('layer'), vv = window.visualViewport;
+  if (!layer) return;
+  if (!vv || !openSheets.length || !typingIn(document.activeElement)) { layer.style.removeProperty('--vvh'); layer.style.removeProperty('--vvtop'); return; }
+  layer.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+  layer.style.setProperty('--vvtop', Math.round(vv.offsetTop) + 'px');
+}
+if (typeof window !== 'undefined') {
+  window.visualViewport?.addEventListener('resize', fitLayer);
+  window.visualViewport?.addEventListener('scroll', fitLayer);
+  document.addEventListener('focusin', fitLayer);
+  document.addEventListener('focusout', () => setTimeout(fitLayer, 50));
+}
 /** Opens a sheet. Returns {el, close}. content: Node or (close)=>Node */
 export function sheet(content, { title, onClose, wide = false, label } = {}) {
   const layer = document.getElementById('layer');
@@ -101,8 +135,10 @@ export function sheet(content, { title, onClose, wide = false, label } = {}) {
     if (closed) return; closed = true;
     backdrop.remove();
     openSheets.splice(openSheets.indexOf(api), 1);
+    handOnToast(panel);
     document.body.classList.toggle('has-sheet', openSheets.length > 0);
     document.removeEventListener('keydown', onKey);
+    fitLayer();
     if (previous?.isConnected) previous.focus?.({ preventScroll: true });
     onClose?.(result);
   };
@@ -119,7 +155,7 @@ export function sheet(content, { title, onClose, wide = false, label } = {}) {
   openSheets.push(api);
   document.body.classList.add('has-sheet');
   document.addEventListener('keydown', onKey);
-  requestAnimationFrame(() => (panel.querySelector('[autofocus]') || panel.querySelector('.sheet-close')).focus({ preventScroll: true }));
+  requestAnimationFrame(() => { (panel.querySelector('[autofocus]') || panel.querySelector('.sheet-close')).focus({ preventScroll: true }); fitLayer(); });
   return api;
 }
 export function closeAllSheets() { for (const s of [...openSheets]) s.close(); }

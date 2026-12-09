@@ -29,8 +29,10 @@ import { startBadge } from './badge.js';
 import { initUpdates } from './updates.js';
 import { renewOldCards } from './quickadd.js';
 import { platform } from './screens/install.js';
+import { mountJobBar, jobBarRoute } from './jobview.js';
+import { resumeJob } from './addjob.js';
 
-export const VERSION = '2.25.0';
+export const VERSION = '2.26.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -85,6 +87,8 @@ function parse(hash) {
 // screens (and out of the reader in the middle of a page turn). There the app keeps ONE history entry and goes back
 // with its own list of screens (the ‹ buttons). Android keeps the history: its Back button should go back a screen.
 const ownHistory = platform() === 'ios';
+// 2.26: iPhone-only CSS (app.css: the bars hung from the screen's real height, rows always drawn)
+document.documentElement.classList.toggle('ios', ownHistory);
 // 2.22.4: iPhone sometimes keeps measuring the screen as if the keyboard were still open after it closed (or when the
 // app comes back from the background): the tab bar then floats in the middle of the screen and the rows below it stay
 // blank (the user's screenshot of Kelimeler, 08.12.2026). A one-pixel scroll and a nudge of the bar make Safari measure
@@ -197,6 +201,7 @@ async function route() {
   if (seq !== renderSeq) return; // user navigated meanwhile
   if (!isRerender && !target.opts.fullscreen && node?.classList?.contains('screen')) node.classList.add('enter');
   view().replaceChildren(node);
+  jobBarRoute(target.pattern);
   window.scrollTo(0, scrollMemory.get(target.hash) || 0);
 }
 route.rerender = async () => {
@@ -244,7 +249,9 @@ async function boot() {
     return;
   }
   window.addEventListener('hashchange', route);
+  mountJobBar();
   await route();
+  resumeJob(); // words being made when the app was closed: they go on
   db.persist();
   // first run helpers (each shows at most once)
   // old 1.x data belongs to the first profile only

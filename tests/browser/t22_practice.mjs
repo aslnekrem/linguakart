@@ -55,9 +55,11 @@ export default async function () {
   await t.eval(`(() => { const send = window.fetch, packs = ${JSON.stringify(answers)}; window.fetch = (url, opts) => String(url).includes('generateContent') ? Promise.resolve(Response.json({candidates:[{content:{parts:[{text: /Türkçe çevirileri denetle/.test(String(opts.body || '')) ? '{"fixes":[]}' : packs.shift()}]},finishReason:'STOP'}]})) : send(url, opts); })()`);
   await t.type('#add-words', 'park\npath'); await t.click('#add-auto');
   await t.waitFor("document.querySelector('#add-result-retry')");
-  t.check('kısmi yanıtta yalnız eksik kelime kutuda', await t.eval("document.querySelector('#add-words').value === 'path'"));
+  t.check('kısmi yanıtta eksik kelime sonuçta yazar (kaybolmaz), kutu boş', /Hazırlanamadı: path/.test(await t.text('#add-result') || '') && await t.eval("document.querySelector('#add-words').value === ''"), await t.text('#add-result'));
   await t.click('#add-result-retry');
+  await t.waitFor(`/2 kart eklendi/.test(document.querySelector('#add-result')?.textContent || '') ? 1 : null`, 6000);
   t.check('tek dokunuşla yalnız kalan kart eklenir', (await t.db('cards','en')).length === 5 && await t.eval("document.querySelector('#add-words').value === ''"));
+  await t.click('#add-result-close');
   await t.go('#/quiz');
   t.check('beş soruluk kısa test önde, ayarlar kapalı', (await t.text('#quiz-quick')) === '5 soruyla başla' && !await t.eval("document.querySelector('.quiz-custom').open"));
   await t.click('#quiz-quick');

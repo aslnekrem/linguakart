@@ -56,12 +56,12 @@ export default async function () {
   await t.go('#/ekle', 600);
   const words = Array.from({ length: 12 }, (_, i) => 'word' + (i + 1));
   await t.type('#add-words', words.join('\n')); await t.sleep(200); await t.click('#add-auto'); await t.sleep(600);
-  t.check('ilerleme modeli ve saniyeyi söyler', /Claude Sonnet hazırlıyor… 0\/12 · \d+ sn/.test(await t.text('#add-progress') || ''), await t.text('#add-progress'));
+  t.check('ilerleme modeli, sayıyı ve saniyeyi söyler', /Claude Sonnet hazırlıyor · \d+ sn/.test(await t.text('#add-job-sub') || '') && (await t.text('#add-job-count')) === '0 / 12', await t.text('#add-job'));
   await t.waitFor(`document.querySelector('#add-result') ? 1 : null`, 15000);
   const req = await t.eval('window.__req');
   t.check('5’erli 3 istek, aynı anda, Sonnet, effort “medium”', req.length === 3 && req.every(r => r.model === 'claude-sonnet-5-5' && r.effort === 'medium') && (await t.eval('window.__maxActive')) === 3, JSON.stringify(req) + ' max ' + await t.eval('window.__maxActive'));
   t.check('12 kart eklendi', (await t.db('cards', 'en')).length === 14);
-  await t.click('#add-result-ok'); await t.go('#/ai', 600);
+  await t.click('#add-result-close'); await t.go('#/ai', 600);
   t.check('aylık harcama modelin kendi fiyatıyla (3 × Sonnet ≈ 0,16 $)', /0,16/.test(await t.text('#ai-usage') || ''), await t.text('#ai-usage'));
 
   // ---------- paid renewal only when switched on ----------

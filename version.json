@@ -1,1 +1,1 @@
-{"version":"2.25.0","date":"2026-12-09","notes":"Kart çalış: biliyorsan sağa, bilmiyorsan sola kaydır; cevaplar tekrar takvimine yazılır. Kelimenin ne kadar oturduğu (Yeni, Öğreniliyor, İyi, Kalıcı) listede, kartta ve Bugün’de. Kelimeler daha çok tekrar edilir."}
+{"version":"2.26.0","date":"2026-12-09","notes":"Kelime ekleme arka planda sürer ve yarıda kaybolmaz; sonuç × ile kapatana kadar kalır. Listeler arasında kopyala/taşı, listeye birkaç kelime birden ekle, listeyi karışık sırayla kartlarla çalış."}

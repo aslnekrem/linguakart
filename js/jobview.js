@@ -1,0 +1,126 @@
+// 2.26: how the word job (addjob.js) is shown. On Kelime ekle: a box at the top with the progress, the cards as they
+// are saved and, at the end, the result — it stays until × is pressed (the user: "eklendi diye popup kaybolmasın").
+// On the other screens with tabs: a small bar above the tabs (tap it: Kelime ekle). Errors are written there in full,
+// not in a toast that disappears.
+import { h, icon, toast } from './ui.js';
+import { state } from './state.js';
+import * as ai from './ai.js';
+import { displayWord } from './model.js';
+import { currentJob, liveInfo, onJob, jobActive, doneCount, stopJob, retryJob, dismissJob, undoJob } from './addjob.js';
+
+const span = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk ${String(s % 60).padStart(2, '0')} sn`; };
+const listNames = J => [...new Set([...J.lists, ...J.left.map(x => x.l).filter(Boolean)])].map(id => state.lists.find(l => l.id === id)?.name).filter(Boolean);
+const waiting = J => J.left.length + J.missing.length;
+const quoted = names => names.map(n => `“${n}”`).join(', ');
+// the native replaceChildren would write a null as the word "null"
+const put = (el, ...kids) => el.replaceChildren(...kids.filter(k => k !== null && k !== undefined && k !== false));
+
+/** The words of the job in one short status: {kind, title, count, sub}. */
+export function jobStatus(J, live = liveInfo()) {
+  const count = `${doneCount(J)} / ${J.total}`;
+  if (J.status === 'running') {
+    const wait = live && live.waitUntil > Date.now();
+    return { kind: 'run', title: 'Kartlar hazırlanıyor', count,
+      sub: wait ? `Yapay zekâ şu an yoğun; ${Math.ceil((live.waitUntil - Date.now()) / 1000)} sn sonra yeniden deniyor…`
+        : live ? `${ai.modelLabel(live.model) || ai.provider()?.short || 'Yapay zekâ'} hazırlıyor · ${span(Date.now() - live.startedAt)}` : 'Sıradaki kelimeler bekliyor…' };
+  }
+  if (J.status === 'waiting') return { kind: 'wait', title: 'Bağlantı bekleniyor', count,
+    sub: `${J.error?.message || ''} ${Math.max(0, Math.ceil((J.retryAt - Date.now()) / 1000))} sn sonra kendiliğinden yeniden denenecek.`.trim() };
+  if (J.status === 'stopped') return { kind: 'stop', title: 'Durduruldu', count, sub: `${J.saved.length} kart eklendi. Kalan ${waiting(J)} kelime bekliyor.` };
+  if (J.status === 'error') return { kind: 'err', title: 'Ekleme durdu', count, sub: J.error?.message || '' };
+  const k = J.saved.length;
+  if (!k && J.quota.length) return { kind: 'ok', title: 'Günlük sınır doldu', count, sub: `${J.quota.length} kelime yarın kendiliğinden hazırlanır.` };
+  return { kind: 'ok', title: k ? `${k} kart eklendi` : 'Yeni kart eklenmedi', count,
+    sub: J.missing.length ? `${J.missing.length} kelime hazırlanamadı.` : J.quota.length ? `${J.quota.length} kelime yarına kaldı.` : 'Görmek için dokun.' };
+}
+
+/** The box on Kelime ekle. onEnd(): the screen redraws its own parts (the waiting words, the list counts). */
+export function jobPanel(ctx, { onEnd = () => {} } = {}) {
+  const el = h('div.job#add-job', { 'aria-live': 'polite', hidden: true });
+  let last = '';
+  const paint = () => {
+    const J = currentJob();
+    el.hidden = !J;
+    const kind = J ? J.status : '';
+    if (last && last !== kind && !jobActive(J)) onEnd();
+    last = kind;
+    if (!J) { put(el); return; }
+    const S = jobStatus(J);
+    el.className = 'job job-' + S.kind;
+    const close = h('button.icon-btn.job-x#add-result-close', { type: 'button', 'aria-label': 'Kapat', onclick: () => dismissJob() }, icon('close'));
+    const lead = S.kind === 'run' || S.kind === 'wait' ? h('span.job-spin', { 'aria-hidden': 'true' }) : icon(S.kind === 'ok' ? 'check' : S.kind === 'err' ? 'warn' : 'stop');
+    const head = h('div.job-head', lead, h('strong.job-title', S.title), jobActive(J) ? h('span.job-count#add-job-count', S.count) : close);
+    const cards = J.saved.map(id => state.byId.get(id)).filter(Boolean);
+    const recent = cards.slice(-30).reverse();
+    const links = recent.length ? h('ul.result-cards#add-job-cards', recent.map(c => h('li', h('a', { href: '#/kelime/' + c.id },
+      h('strong', displayWord(c)), h('span', c.meanings.find(m => m.tr)?.tr || ''), icon('chevron'))))) : null;
+    const more = cards.length > 30 ? h('p.muted', `… ve ${cards.length - 30} kart daha (Kelimeler’de).`) : null;
+    const names = listNames(J);
+    if (jobActive(J)) {
+      put(el, head,
+        h('div.job-bar', h('i', { style: `width:${Math.round(100 * doneCount(J) / Math.max(1, J.total))}%` })),
+        h('p.job-sub#add-job-sub', S.sub),
+        h('p.job-note', `Başka ekranlara geçebilirsin; hazır olan kartlar hemen kaydedilir${names.length ? ` ve ${quoted(names)} listesine girer` : ''}.`),
+        cards.length ? h('p.job-done-label', `Eklenenler (${cards.length})`) : null, links, more,
+        h('div.row-end',
+          S.kind === 'wait' ? h('button.btn.primary.small#add-job-retry', { type: 'button', onclick: () => retryJob() }, 'Şimdi dene') : null,
+          h('button.btn.ghost.small#add-job-stop', { type: 'button', onclick: () => stopJob() }, 'Durdur')));
+      return;
+    }
+    if (S.kind === 'ok') {
+      put(el, h('div#add-result', head,
+        names.length && cards.length ? h('p.ok-text#add-result-list', names.length === 1 ? `Hepsi “${names[0]}” listesinde.` : `Listeleri: ${quoted(names)}.`) : null,
+        links, more,
+        J.existing.length ? h('p.muted', `Zaten vardı: ${[...new Set(J.existing)].join(', ')}`) : null,
+        J.missing.length ? h('p.warn', `Hazırlanamadı: ${J.missing.map(x => x.w).join(', ')}. Yazımı kontrol edip yeniden dene.`) : null,
+        J.invalid.length ? h('p.warn', `Hatalı geldi, eklenmedi: ${J.invalid.map(x => x.word).join(', ')}`) : null,
+        J.quota.length ? h('p.warn#add-result-quota', `Gemini’nin bugünkü ücretsiz sınırı doldu. ${J.quota.length} kelime bekliyor; yarın uygulamayı açınca kendiliğinden hazırlanır.`) : null,
+        h('div.row-end',
+          cards.length ? h('button.btn.ghost.small#add-undo', { type: 'button', onclick: async () => {
+            const n = await undoJob(); toast(`${n} kart geri alındı.`, 'info');
+          } }, 'Geri al') : null,
+          J.missing.length ? h('button.btn.primary.small#add-result-retry', { type: 'button', onclick: () => retryJob() }, `Kalan ${J.missing.length} kelimeyi yeniden dene`) : null)));
+      return;
+    }
+    // stopped or error: nothing is lost — the words wait (also on this screen, "N kelime kart bekliyor")
+    put(el, head,
+      S.kind === 'err' ? h('p.job-reason#add-job-reason', S.sub) : null,
+      h('p', `${J.saved.length} kart eklendi. Kalan ${waiting(J)} kelime kaybolmadı, bekliyor.`),
+      links, more,
+      h('div.row-end',
+        ['key', 'nokey', 'billing'].includes(J.error?.code) ? h('a.btn.ghost.small', { href: '#/ai' }, 'Yapay zekâ bağlantısı') : null,
+        waiting(J) ? h('button.btn.primary.small#add-job-retry', { type: 'button', onclick: () => retryJob() }, S.kind === 'stop' ? 'Devam et' : 'Yeniden dene') : null));
+  };
+  const off = onJob(paint);
+  const tick = setInterval(() => { if (jobActive(currentJob())) paint(); }, 1000);
+  ctx.onLeave(() => { off(); clearInterval(tick); });
+  paint();
+  return el;
+}
+
+// ---------- the bar above the tabs ----------
+let bar = null, onEkle = false;
+/** Called by the router after every screen: the bar is not shown on Kelime ekle (the box is there). */
+export function jobBarRoute(pattern) { onEkle = pattern === 'ekle'; paintBar(); }
+export function mountJobBar() {
+  bar = h('div#jobbar', { hidden: true });
+  document.getElementById('app').insertBefore(bar, document.getElementById('toasts'));
+  onJob(paintBar);
+  setInterval(() => { if (!bar.hidden && jobActive(currentJob())) paintBar(); }, 1000);
+  paintBar();
+}
+function paintBar() {
+  if (!bar) return;
+  const J = currentJob(), show = !!J && !onEkle && !document.body.classList.contains('fullscreen');
+  bar.hidden = !show;
+  document.body.classList.toggle('has-jobbar', show);
+  if (!show) { bar.replaceChildren(); return; }
+  const S = jobStatus(J), active = jobActive(J);
+  bar.className = 'jb-' + S.kind;
+  const lead = active ? h('span.job-spin', { 'aria-hidden': 'true' }) : icon(S.kind === 'ok' ? 'check' : S.kind === 'err' ? 'warn' : 'stop');
+  bar.replaceChildren(
+    h('a.jb-main#jobbar-open', { href: '#/ekle' }, lead,
+      h('span.jb-text', h('strong', active ? `${S.title} · ${S.count}` : S.title), h('small', S.sub)),
+      active ? h('span.jb-line', h('i', { style: `width:${Math.round(100 * doneCount(J) / Math.max(1, J.total))}%` })) : null),
+    active ? icon('chevron') : h('button.icon-btn.jb-x#jobbar-close', { type: 'button', 'aria-label': 'Kapat', onclick: () => dismissJob() }, icon('close')));
+}

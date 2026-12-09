@@ -27,11 +27,17 @@ export function buildDeck(src) {
   const byRank = cards => [...cards].sort((a, b) => rank(a) - rank(b) || b.createdAt - a.createdAt);
   if (src.startsWith('card:')) { const c = state.byId.get(src.slice(5)); return c ? [c] : []; }
   if (src.startsWith('ids:')) return src.slice(4).split(',').map(id => state.byId.get(id)).filter(Boolean); // 2.24: today's new cards (Bugünkü çalışma)
-  if (src.startsWith('list:')) { const l = state.lists.find(x => x.id === src.slice(5)); return l ? byRank(cardsOfList(l)) : []; }
+  // 2.26 (the user: "listede … bütün listeyi, kartlar karışık gelsin"): a list comes shuffled, all of its cards
+  if (src.startsWith('list:')) { const l = state.lists.find(x => x.id === src.slice(5)); return l ? shuffle(cardsOfList(l)) : []; }
   const active = state.cards.filter(c => !c.learned);
   if (src === 'due') return dueCards({ cards: state.cards, reviews: state.reviews, today }); // 2.25: as Bugün's review step
   if (src === 'new') return active.filter(c => !state.reviews.get(c.id)).sort((a, b) => b.createdAt - a.createdAt);
   return byRank(active.length ? active : state.cards);
+}
+export function shuffle(items) {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
 const srcLabel = src => src.startsWith('list:') ? (state.lists.find(l => l.id === src.slice(5))?.name || 'Liste') : src.startsWith('ids:') ? 'Bugünün yeni kartları'
   : { all: 'Tüm kartlar', due: 'Tekrar zamanı gelenler', new: 'Yeni kartlar' }[src] || 'Kart';
