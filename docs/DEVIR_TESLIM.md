@@ -117,7 +117,16 @@ Telefondaki uygulamadan aboneliğe resmî ve ücretsiz bir yol yok. Tek yol bilg
 bilgisayarda çalışır; küçük bir yerel sunucu uygulamanın isteğini ona iletir (bilgisayar açık olmalı, telefon aynı ağda ya da bir
 tünelle; yalnız kullanıcının kendi kullanımı, başkalarına verilemez, kullanım koşulları kişisel kullanım içindir). Daha önce
 "İstenmedi" (aşağıdaki tablo). Öneri: Gemini ücretsiz kalsın; kullanıcı isterse yalnız kendisi için bilgisayar köprüsü ayrıca
-konuşulur.
+konuşulur. **Kullanıcı: "evet, Gemini ücretsiz kalsın"** (09.12.2026, karar).
+**Ara geçiş sorusu (09.12.2026, karar bekliyor):** kullanıcı, uygulamada biriken kartları bilgisayarda Claude ile (resimli vb.)
+düzenleyip sonra uygulamaya geri yüklemeyi; Claude'un bir seferde kaç kartı inceleyebileceğini ve resimli kitap yapmanın zor olup
+olmadığını sordu. Cevap: uygulama değişmeden mümkün — Profil'deki yedek dosyası (`buildBackup`) bilgisayara gelir, Claude kartları
+düzeltir (`updatedAt` yeni) ve yeni kitabı resimleriyle ekler, telefonda "geri yükle / birleştir" (`applyMerge`: aynı kimlikli ve
+daha yeni kart güncellenir, yeni kitaplar resimleriyle eklenir). Bu canlı bağlantı değil (tablodaki "İstenmedi" o), uygulamaya yeni
+adım eklenmez; yalnız kullanıcının kendi kullanımı. Kartlarda resim alanı yok: kart resmi için önce uygulama değişikliği gerekir.
+Claude kendisi fotoğraf/resim üretemez; basit SVG çizimler (PNG'ye çevrilir) ya da uygulamanın kullandığı ücretsiz resim servisi.
+Önerilen ilk deneme: 20 kart + kısa resimli bir kitap, önce tarayıcıda denenir. Dosya depo dışında, `Yedekler/` dışında bir
+klasörde durmalı (kişisel veri).
 
 ---
 
