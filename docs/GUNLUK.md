@@ -12,6 +12,16 @@ Biçim:
 
 ---
 
+## 2026-12-10 · Claude · sürüm yok
+- **Kullanıcı:** ara geçiş denemesini yedek yoluyla değil, Claude'un kendisinin hazırlamasını istedi: ~50 sayfalık kitap,
+  hikâyeye özel 20 resim, 20 kart; yalnız bilgisayarda görmek için. Depo dışında `Deneme-kitap/` hazırlandı (DEVIR §4 "Deneme
+  yapıldı"). Uygulama kodu değişmedi.
+- **Bulunan iki hata (düzeltilmedi, DEVIR §13 madde 10–11):** Almanca tırnaklı geçerli JSON reddediliyor (`extractJson`);
+  okuyucuda ayrılabilen fiil biçimleri ("gab auf") tek kelimelere bölünüp her "auf/gab/sah" kart sayılıyor.
+- **Testler:** yükleme sayfası test tarayıcısında (iPhone boyu) denendi: 20 kart, 20 bölümlük kitap, kitabın listesi, resimler,
+  raf ve okuyucu göründü (geçti, ekran görüntüsüyle). Uygulama testleri çalıştırılmadı (kod değişmedi). Kullanıcının
+  tarayıcısında ve telefonda denenmedi.
+
 ## 2026-12-09 · Claude · sürüm yok
 - **Kullanıcı:** "evet, Gemini ücretsiz kalsın" (karar, DEVIR §4). Yeni soru: biriken kartları bilgisayarda Claude ile düzenleyip
   (resimli vb.) uygulamaya geri yüklemek; bir seferde kaç kart; resimli kitap zor mu. Cevap ve öneri DEVIR §4 "Ara geçiş" (karar

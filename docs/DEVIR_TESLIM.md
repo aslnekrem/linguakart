@@ -127,6 +127,13 @@ adım eklenmez; yalnız kullanıcının kendi kullanımı. Kartlarda resim alan�
 Claude kendisi fotoğraf/resim üretemez; basit SVG çizimler (PNG'ye çevrilir) ya da uygulamanın kullandığı ücretsiz resim servisi.
 Önerilen ilk deneme: 20 kart + kısa resimli bir kitap, önce tarayıcıda denenir. Dosya depo dışında, `Yedekler/` dışında bir
 klasörde durmalı (kişisel veri).
+**Deneme yapıldı (10.12.2026):** kullanıcı yedek yolunu değil, Claude'un kendisinin hazırlamasını istedi ("sen oluştur"), yalnız
+bilgisayarda görmek için (~50 sayfa, hikâyeye özel 20 resim, 20 kart). Depo dışında `Desktop/LinguaKart/Deneme-kitap/` (depoya
+girmez): `hikaye.json` (B1, 20 bölüm, ~4400 kelime ≈ iPhone boyunda 45 sayfa), `resimler/` (uygulamanın ücretsiz resim servisi,
+45 sn arayla; servisin logosu var, karakterler resimden resme tutarsız olduğu için yer/nesne sahneleri), `kartlar.json` (20 Almanca
+kart, `parseCardPack` uyarısız), `yukle.html` (uygulamanın kendi `parseStory`/`parseCardPack`/`db.write` koduyla aynı adresteki
+uygulamaya yazar; sabit kimlikler, yeniden açınca çoğaltmaz), `Ac.bat` (yerel sunucuyu başlatır, sayfayı açar). Kullanıcının
+değerlendirmesi bekleniyor; beğenirse sonraki adım (telefona taşıma, büyütme) konuşulur. Bulunan iki uygulama hatası §13 madde 10–11.
 
 ---
 
@@ -628,3 +635,12 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
    dosyaya koyar, betik okur, ekrana yazmaz; Claude ile ölçüm kullanıcının kredisini harcar (sent düzeyinde) — önce onay al.
 8. Kişisel tarama kelimeleri eski kayıtlardan da çıkarıldı (06.12.2026, kullanıcının onayıyla, geçmiş yeniden yazıldı; GUNLUK). GitHub
    eski kayıtları tam kimlik numarasıyla bir süre gösterebilir; tamamen silmek için GitHub Destek talebi gerekir (kullanıcının kararı).
+10. **Almanca tırnak hatası (10.12.2026 bulundu, düzeltilmedi):** `model.extractJson`, `JSON.parse`'tan önce „“” işaretlerini düz
+   tırnağa çeviriyor; metin içinde Almanca tırnak olan geçerli JSON (`„Frau Demir?“, rief er.`) "JSON biçimi bozuk" diye reddedilir.
+   Almanca hikâyelerde (ve tırnaklı örnek cümleli kartlarda) yapay zekâ cevabı boşa gidebilir. Öneri: önce olduğu gibi `JSON.parse`,
+   olmazsa tırnak düzeltmeli ikinci deneme. Test: Almanca tırnaklı bir hikâye metnini `parseStory`'ye metin olarak ver.
+11. **Ayrılabilen fiil yanlış eşleşmesi (10.12.2026 bulundu, düzeltilmedi):** `reader.js cardForms` dilbilgisi biçimlerini boşluktan
+   böler: "gab auf" / "sah wieder" → "gab", "auf", "sah", "wieder" kartın biçimi sayılır; okuyucuda kitaptaki her "auf", "gab",
+   "sah" kendi kartın gibi (düz çizgi) işaretlenir ve basınca o kart açılır. Kullanıcının gerçek kartlarında da olur. Öneri: birden
+   çok içerik kelimesi olan biçim (hat/ist/sich dışında) bölünmesin, öbek olarak eklensin ("gibt auf"); tek içerik kelimeli biçim
+   ("hat aufgegeben" → "aufgegeben") kalsın. Test: `aufgeben` kartı + "Es gab alte Kisten auf dem Regal." cümlesinde işaret yok.
