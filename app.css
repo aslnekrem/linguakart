@@ -7,6 +7,7 @@
   --grad: linear-gradient(135deg, #4f46e5 0%, #7b5cf0 100%); --on-grad: #fff;
   --ok: #157a4b; --ok-bg: #e5f5ec; --bad: #b42335; --bad-bg: #fdecee; --warn: #8a5a00; --warn-bg: #fff4d9;
   --der: #2457c5; --die: #c02f4a; --das: #1d8a55;
+  --t-noun: #2563eb; --t-verb: #d4550f; --t-adj: #9333ea; --t-adv: #0f8a7a;
   --radius: 18px; --radius-sm: 12px;
   --shadow: 0 1px 2px rgba(20, 24, 50, .05), 0 6px 18px rgba(20, 24, 50, .06);
   --shadow-lg: 0 12px 32px rgba(20, 24, 50, .14);
@@ -30,6 +31,7 @@ html[data-lang="de"] { --accent: #0f766e; --accent-2: #e0f3f0; --accent-ink: #0b
     --grad: linear-gradient(135deg, #5149e0 0%, #7452e8 100%);
     --ok: #4ade80; --ok-bg: #11301f; --bad: #f87171; --bad-bg: #3a171b; --warn: #fbbf24; --warn-bg: #33280c;
     --der: #7aa5ff; --die: #ff8098; --das: #55d6a0;
+    --t-noun: #7aa5ff; --t-verb: #ff9a5c; --t-adj: #c9a2ff; --t-adv: #4fd8c4;
     --shadow: 0 1px 2px rgba(0, 0, 0, .35); --shadow-lg: 0 12px 32px rgba(0, 0, 0, .5);
     --bar-bg: rgba(23, 27, 40, .93); --toast: #2b3350; --toast-ok: #1d6b45; --tab-ink: #8089a3; --backdrop: rgba(0, 0, 0, .55);
     --read-bg: #15171f; --read-ink: #e4e1d8; --read-muted: #8a8d9b; --read-eyebrow: #b49c7a; --read-btn: #a3a7b6; --read-counter: #8f93a3;
@@ -44,6 +46,7 @@ html[data-theme="dark"] { color-scheme: dark;
     --grad: linear-gradient(135deg, #5149e0 0%, #7452e8 100%);
     --ok: #4ade80; --ok-bg: #11301f; --bad: #f87171; --bad-bg: #3a171b; --warn: #fbbf24; --warn-bg: #33280c;
     --der: #7aa5ff; --die: #ff8098; --das: #55d6a0;
+    --t-noun: #7aa5ff; --t-verb: #ff9a5c; --t-adj: #c9a2ff; --t-adv: #4fd8c4;
     --shadow: 0 1px 2px rgba(0, 0, 0, .35); --shadow-lg: 0 12px 32px rgba(0, 0, 0, .5);
     --bar-bg: rgba(23, 27, 40, .93); --toast: #2b3350; --toast-ok: #1d6b45; --tab-ink: #8089a3; --backdrop: rgba(0, 0, 0, .55);
     --read-bg: #15171f; --read-ink: #e4e1d8; --read-muted: #8a8d9b; --read-eyebrow: #b49c7a; --read-btn: #a3a7b6; --read-counter: #8f93a3;
@@ -206,6 +209,15 @@ details.prompt summary, details.ed-grammar summary { cursor: pointer; color: var
 .cv-word { font-size: calc(32px * var(--cvs, 1)); font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .article { font-weight: 700; }
 .art-der { color: var(--der); } .art-die { color: var(--die); } .art-das { color: var(--das); }
+/* 2.28: word colors. German nouns by article, English words by word type: a thin strip on the left edge of the card
+   and of word rows; on the card the word type is written in the same color */
+.tone-der { --tone: var(--der); } .tone-die { --tone: var(--die); } .tone-das { --tone: var(--das); }
+.tone-noun { --tone: var(--t-noun); } .tone-verb { --tone: var(--t-verb); } .tone-adj { --tone: var(--t-adj); } .tone-adv { --tone: var(--t-adv); }
+.card-view.toned { position: relative; }
+.card-view.toned::before { content: ""; position: absolute; left: -1px; top: 18px; bottom: 18px; width: 5px; border-radius: 0 5px 5px 0; background: var(--tone); pointer-events: none; }
+.toned .cv-pos { color: var(--tone); font-weight: 700; }
+.word-row.toned { position: relative; }
+.word-row.toned::after { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 4px; border-radius: 0 4px 4px 0; background: var(--tone); pointer-events: none; }
 .cv-side { display: flex; flex-direction: column; gap: 10px; }
 .cv-back { display: none; }
 .card-view.show-tr .cv-front { display: none; }
@@ -373,6 +385,22 @@ h3.cv-label { font-size: 1em; margin: 0 0 2px; }
 .book-info small { color: var(--muted); }
 .book-progress { height: 5px; background: var(--line); border-radius: 5px; overflow: hidden; margin-top: 4px; }
 .book-progress i { display: block; height: 100%; background: var(--accent); }
+/* 2.28 (the user's wish): the library as a shelf. Two columns of big covers (a darker spine on the left), the reading
+   progress a thin line under the cover, the title below; ⋯ sits on the cover's corner. Bugün's small cover stays. */
+.book-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+@media (min-width: 560px) { .book-list { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+.book-list > .empty { grid-column: 1 / -1; }
+.book-row { position: relative; flex-direction: column; align-items: stretch; gap: 0; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; }
+.book-row .book-cover { width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 6px 12px 12px 6px; font-size: 46px;
+  box-shadow: inset 5px 0 0 rgba(0, 0, 0, .16), inset 6px 0 0 rgba(255, 255, 255, .18), 0 6px 16px rgba(20, 22, 40, .16); }
+.book-row .book-progress { height: 4px; margin: 8px 2px 0; }
+.book-row .book-info { padding: 6px 2px 0; gap: 2px; }
+.book-row .book-info strong { font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.book-row .book-info small { font-size: 12.5px; }
+.book-row > .icon-btn { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(15, 17, 30, .48); color: #fff; }
+.selecting .book-row::before { position: absolute; top: 8px; left: 12px; z-index: 1; }
+.book-list.selecting .book-row.sel, .selecting .book-list .book-row.sel { background: none; }
+.selecting .book-row.sel .book-cover { box-shadow: 0 0 0 3px var(--accent), 0 6px 16px rgba(20, 22, 40, .16); }
 .story-preview .excerpt { font-family: Georgia, serif; background: var(--read-bg); border-radius: 12px; padding: 12px; }
 .paste-box { display: flex; flex-direction: column; gap: 10px; }
 .story-new #story-form { display: flex; flex-direction: column; gap: 14px; }
@@ -462,9 +490,11 @@ h3.cv-label { font-size: 1em; margin: 0 0 2px; }
 .home-top h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
 .hero { background: var(--grad); color: var(--on-grad); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow-lg); }
 .hero-row { display: flex; align-items: center; gap: 16px; }
-.ring { --p: 0; width: 76px; height: 76px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(#fff calc(var(--p) * 1%), rgba(255, 255, 255, .22) 0); }
-.ring > span { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .18); font-weight: 800; font-size: 17px; line-height: 1; text-align: center; }
+.ring { --p: 0; position: relative; width: 76px; height: 76px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+/* 2.28: only the edge is painted (the middle with the numbers stays dark and readable) */
+.ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#fff calc(var(--p) * 1%), rgba(255, 255, 255, .22) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6.5px)); }
+.ring > span { position: relative; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .18); font-weight: 800; font-size: 17px; line-height: 1; text-align: center; }
 .ring small { display: block; font-size: 10.5px; font-weight: 600; opacity: .85; margin-top: 2px; }
 .hero h2 { font-size: 21px; line-height: 1.2; }
 .hero p { opacity: .9; font-size: 14.5px; margin-top: 3px; }
@@ -487,11 +517,16 @@ h3.cv-label { font-size: 1em; margin: 0 0 2px; }
 .week-head .ico { width: 16px; height: 16px; color: #f97316; }
 .week-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; justify-items: center; }
 .wd { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.wd i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); box-shadow: inset 0 0 0 2px transparent; }
-.wd i .ico { width: 18px; height: 18px; }
-.wd.on i { background: var(--accent); color: var(--on-accent); }
-.wd.today i { box-shadow: inset 0 0 0 2px var(--accent); }
-.wd.today.on i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+/* 2.28: each circle is a ring that fills with that day's cards (--p = percent of the daily goal); full = ✓ on color */
+.wd { --p: 0; }
+.wd i { position: relative; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0); }
+.wd i::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--surface); }
+.wd i .ico { position: relative; width: 18px; height: 18px; }
+.wd.today i { background: conic-gradient(var(--accent) calc(var(--p) * 1%), color-mix(in srgb, var(--accent) 22%, var(--surface-2)) 0); }
+.wd.full i { background: var(--accent); color: var(--on-accent); }
+.wd.full i::before { display: none; }
+.wd.today.full i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .wd.later i { opacity: .5; }
 .wd small { font-size: 11.5px; color: var(--muted); font-weight: 650; }
 .wd.today small { color: var(--accent-ink); font-weight: 800; }
@@ -877,6 +912,18 @@ body:has(#reader) #toasts { top: calc(var(--safe-top) + 62px); }
 .why-steps small { color: var(--muted); font-size: 14px; }
 .why-steps .stage { transform: scale(1.3); margin: 0 4px; }
 
+/* 2.28 (the user's wish): a deck; the edges of the next cards show above the current one */
+.deck { position: relative; max-width: 640px; margin: 0 auto; }
+.deck.d1 { padding-top: 8px; } .deck.d2 { padding-top: 15px; }
+.deck::before, .deck::after { content: ""; display: none; position: absolute; height: 40px; border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; pointer-events: none; }
+.deck.d2::before { display: block; top: 0; left: 28px; right: 28px; background: var(--surface-2); }
+.deck.d1::after, .deck.d2::after { display: block; left: 14px; right: 14px; background: color-mix(in srgb, var(--accent-2) 60%, var(--surface)); }
+.deck.d1::after { top: 0; } .deck.d2::after { top: 7px; }
+.deck > .swipe-card { z-index: 1; }
+/* 2.28: confetti when a round ends (none with reduced motion) */
+.confetti { position: fixed; left: 0; right: 0; top: calc(var(--safe-top) + 56px); bottom: 0; z-index: 90; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; width: 8px; height: 12px; margin: -6px 0 0 -4px; border-radius: 2px; }
+.confetti i.round { width: 9px; height: 9px; border-radius: 50%; }
 .swipe-card { position: relative; max-width: 640px; margin: 0 auto; touch-action: pan-y; }
 .swipe-card.dragging { -webkit-user-select: none; user-select: none; }
 .swipe-tag { position: absolute; top: 14px; padding: 3px 10px; border: 3px solid; border-radius: 10px; background: var(--surface); font-size: 19px; font-weight: 850;

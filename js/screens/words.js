@@ -3,7 +3,7 @@ import { h, icon, toast, sheet, menu, confirmBox, todayKey, trLower, selection, 
 import { state, deleteCard, deleteCards, setLearned, updateCard, listsOf, setCardLists, createList, saveList } from '../state.js';
 import { header, back, go } from '../main.js';
 import { LANGS, LEVELS, EXAMPLE_LEVELS, displayWord, fromExternal } from '../model.js';
-import { cardWithToggle, LABELS, stageMark } from '../cardview.js';
+import { cardWithToggle, LABELS, stageMark, wordText, toneClass } from '../cardview.js';
 import { stageOf, STAGE_NAME } from '../srs.js';
 
 // 2.23: "Yeni" was mixed up with "Son eklenenler" and the last chip was cut off on the phone (the user). "Yeni" means
@@ -127,8 +127,8 @@ export function renderList(ctx) {
       // between two A groups, because the list is sorted that way)
       const ch = (c.word[0] || '#').toLocaleUpperCase(state.lang).normalize('NFD')[0], first = /\p{L}/u.test(ch) ? ch : '#';
       if (first !== letter && !q) { letter = first; const head = h('h3.letter', letter); heads.push(head); frag.push(head); }
-      frag.push(h('a.word-row', { href: '#/kelime/' + c.id, dataset: { id: c.id } },
-        h('div.wr-main', h('span.wr-word', displayWord(c), isRecent(c) ? newDot() : null), h('span.wr-tr', firstMeaning(c))),
+      frag.push(h('a.word-row', { href: '#/kelime/' + c.id, class: toneClass(c), dataset: { id: c.id } },
+        h('div.wr-main', h('span.wr-word', wordText(c), isRecent(c) ? newDot() : null), h('span.wr-tr', firstMeaning(c))),
         rowSide(c)));
     }
     const typed = search.value.trim();

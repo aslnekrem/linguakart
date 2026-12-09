@@ -6,7 +6,7 @@
 // "Çevir": only the back (default) or both sides one under the other (Ayarlar › “Çevir”e basınca).
 import { h, icon, dots } from './ui.js';
 import { speak, supported } from './speech.js';
-import { displayWord } from './model.js';
+import { displayWord, toneOf } from './model.js';
 import { settings, EX_LEVELS } from './settings.js';
 import { STAGE_NAME } from './srs.js';
 
@@ -24,6 +24,14 @@ export function speakButton(text, lang, label) {
   b.append(icon('speaker'));
   b.addEventListener('click', e => { e.stopPropagation(); speak(text, lang, b); });
   return b;
+}
+
+/** 2.28: classes for the colored strip (card, word rows): "toned tone-die", "toned tone-verb" or ''. */
+export const toneClass = card => { const t = toneOf(card); return t ? 'toned tone-' + t : ''; };
+/** The word for a row: a German noun's article in its color ("die" red, then "Bank"). */
+export function wordText(card) {
+  const a = card.lang === 'de' && ['der', 'die', 'das'].includes(card.grammar?.article) ? card.grammar.article : '';
+  return a ? [h('span.article', { class: 'art-' + a }, a + ' '), card.word] : [displayWord(card)];
 }
 
 export function wordTitle(card) {
@@ -81,9 +89,10 @@ export function cardView(card, { flipped = false, actions = null, both = false, 
   const g = card.grammar || {};
 
   const head = h('div.cv-head', wordTitle(card), speakButton(displayWord(card), L, 'Kelimeyi dinle'));
-  const metaBits = [card.pos, card.level, L === 'de' && g.separable === true ? 'trennbar' : null, L === 'de' && g.reflexive === true ? 'reflexiv' : null].filter(Boolean);
+  // 2.28: the word type in the card's color (the strip on the left edge), so the color explains itself
+  const metaBits = [card.pos ? h('span.cv-pos', card.pos) : null, card.level, L === 'de' && g.separable === true ? 'trennbar' : null, L === 'de' && g.reflexive === true ? 'reflexiv' : null].filter(Boolean);
   const meta = metaBits.length || (S.freq && card.frequency) || card.learned || stage ? h('p.cv-meta',
-    metaBits.join(' · '),
+    metaBits.flatMap((b, i) => (i ? [' · ', b] : [b])),
     S.freq && card.frequency ? h('span.cv-freq', metaBits.length ? ' · ' : '', T.freq, ' ', dots(card.frequency)) : null,
     card.learned ? h('span.chip.ok', 'Öğrenildi') : stage ? stageMark(stage, { label: true }) : null) : null;
 
@@ -117,7 +126,7 @@ export function cardView(card, { flipped = false, actions = null, both = false, 
     S.note && !both ? line('note', T.note, card.note) : null);
 
   const size = ['s', 'm', 'l'].includes(S.cardSize) ? S.cardSize : 'm';
-  const el = h('article.card-view', { class: `cv-size-${size}${both ? ' flipped' : ''}`, dataset: { id: card.id || '' } },
+  const el = h('article.card-view', { class: [`cv-size-${size}`, both ? 'flipped' : '', toneClass(card)].filter(Boolean).join(' '), dataset: { id: card.id || '' } },
     actions, head, front, back);
   if (flipped && !both) setFlipped(el, true);
   return el;

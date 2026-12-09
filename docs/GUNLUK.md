@@ -12,7 +12,29 @@ Biçim:
 
 ---
 
-## 2026-12-09 · Claude · 2.27.0
+## 2026-12-09 · Claude · 2.28.0
+- **Kullanıcı (2.27 fikirlerine cevap):** deste görünümü + tur sonu konfetisi: "mantıklı, lütfen bunu yap"; Hikâyeler'de kitap
+  rafı: "cidden çok güzel olur"; Bugün'deki hafta daireleri dolsun: "bu da çok güzel olur"; Almanca artikel renkleri ve İngilizce
+  kelime türü şeridi: "bunu da yap". Ayrıca soru: ChatGPT ve Claude Pro aboneliklerini ücretsiz bağlamanın bir yolu var mı (cevap
+  §4'te).
+- **Yapılan:** (1) `model.toneOf(card)`: Almanca isim → der/die/das, İngilizce → noun/verb/adj/adv (deyim vb. yok);
+  `cardview.toneClass`, `wordText` (artikel renkli span). Kartın sol kenarında ince şerit, üst satırda kelime türü aynı renkte;
+  Kelimeler, liste, Ekle'deki son eklenenler ve İstatistik satırlarında soldaki şerit ve renkli artikel. Renkler `--der/--die/--das`,
+  `--t-noun/--t-verb/--t-adj/--t-adv` (açık + iki koyu blok). (2) Kart çalış: kart `#study-deck` içinde; turda sonra gelecek
+  kart sayısına göre `d2`/`d1` (üstte 2 ya da 1 kart kenarı, son kartta yok). Tur bitince `confetti()` (28 parça; "Tebrikler"
+  48), ~1,3 sn, katman üst çubuğun altından başlar, dokunuş almaz; "Hareketi azalt" açıkken yok; yalnız son cevaptan hemen sonra
+  (ekran yeniden açılınca değil). (3) Kitaplık iki sütunlu raf: büyük kapak (4:5, solda koyu sırt), hemen altında 4 px ilerleme
+  çizgisi, altında başlık (en çok 2 satır), seviye/bölüm, durum; ⋯ kapağın sağ üst köşesinde; seçimde işaret kapağın üstünde,
+  seçilen kapak çerçeveli. (4) `db.recordStudy` artık günlük kart sayısını da yazar (`studyDays:<dil>` = { gün: sayı }, son 60
+  gün; yedekte var, birleştirmede büyük olan kalır). `home.weekFill`: halka = o günün kartı / günlük hedef; bugün üstteki halkayla
+  aynı sayı; 2.28 öncesi günler için o gün tarihli cevaplar; yalnız okuma yapılan gün %15 küçük yay; hedef günü dolu + ✓.
+- **Bulunan eski hata:** `h()` stil nesnesini `Object.assign` ile yazıyordu; `--p` gibi CSS değişkenleri böyle yazılmaz. Bugün'deki
+  günlük hedef halkası 2.24'ten beri hiç dolmuyordu. `h()` artık `--` ile başlayanları `setProperty` ile yazar; halkanın yalnız
+  kenarı boyanır (ortadaki "5/10" okunur kalsın).
+- **Ekran görüntüsünde bulunup düzeltilen (benim hatam):** konfeti satırını eklerken aynı satırdaki `controls.hidden = true; …`
+  yorumun içine düştü; tur sonunda alttaki düğmeler ve sayaç görünür kalıyordu. Düzeldi; t31 artık bunu denetliyor.
+- **Testler:** mantık 35/35 geçti. Tarayıcı iPhone tam set (31 dosya): 785/785 geçti. Android (t04, t23, t24, t26, t28, t29, t30, t31): 282/282 geçti; Android tam set çalıştırılmadı. Yeni `t31_visual228` (25 kontrol: renkler, deste, konfeti ve Hareketi azalt, halkalar, raf ve seçim, koyu tema görüntüleri); güncellenen t24 (satırda artikel ayrı span). **Gerçek telefonda denenmedi.**
+- **Açık:** gerçek iPhone'da denenmedi (özellikle konfetinin akıcılığı, raf kapaklarının kırpılması, koyu temada deste kenarları).
 - **Kullanıcı (2.26 sonrası):** okuyucudaki eski yolu "denetle … düzeltilmesi gereken bir şey varsa yap"; okuyucudan eklenenler aynı
   arka plan işine: "evet"; "Zor kelimeler" listesine kaydet: "yap bakalım"; fotoğraftan ekleme: "yine beklesin"; sonra görünümü
   güzelleştirmek için fikir.

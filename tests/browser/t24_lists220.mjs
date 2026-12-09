@@ -195,7 +195,7 @@ export default async function () {
   t.check('bağlanıp dönünce bekleyen kelime kendiliğinden eklenir', !!auto);
 
   // ---------- 2.23: choose words (⋯ › "Kelimeleri çıkar veya sil" or a long press): remove, move, delete ----------
-  const rowOf = w => `[...document.querySelectorAll('#list-words .word-row')].find(r => r.querySelector('.wr-word').firstChild.textContent === '${w}')`;
+  const rowOf = w => `[...document.querySelectorAll('#list-words .word-row')].find(r => [...r.querySelector('.wr-word').childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('') === '${w}')`; // 2.28: the article is its own colored span
   await t.click('#list-menu'); await t.menuItem('/Kelimeleri seç/'); await t.sleep(300);
   t.check('seçim: alt çubukta Kopyala, Taşı, Çıkar, Sil; ⋯ yerine “Vazgeç”', await t.exists('#list-sel-copy') && await t.exists('#list-sel-move') && await t.exists('#list-sel-remove') && await t.exists('#list-sel-delete') && await t.exists('#list-sel-done') && !(await t.exists('#list-menu')));
   await t.eval(`${rowOf('Koffer')}.click(); ${rowOf('Gleis')}.click(); 1`); await t.sleep(200);

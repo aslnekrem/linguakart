@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.27.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.28.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -104,7 +104,20 @@ yine sekme çubuğu ekranın ortasında (2.22.4 sorunu sürüyor, §8).
 (önce "bunu da denetle … düzeltilmesi gereken bir şey varsa yap"); kart çalışma sonunda "Zor kelimeler" listesine kaydet: **"yap
 bakalım"**; fotoğraftan kelime ekleme: **"bu yine beklesin"** (önerme, kullanıcı isteyince). Dinleyerek tekrar ve Bugün'de
 haftalık özet: cevap yok (bekliyor). Ardından: **"ekranda görünümü nasıl güzelleştirebileceğini düşün, fikir üret"** — 2.27 sonunda
-önerilenler GUNLUK 2.27.0 kaydında (karar bekliyor).
+önerilenler GUNLUK 2.27.0 kaydında.
+**Kullanıcının 2.27 görünüm fikirlerine cevabı (09.12.2026, 2.28'de yapıldı):** kart destesi + tur sonunda bir saniyelik konfeti
+("Hareketi azalt" açıksa yok): **"mantıklı, lütfen bunu yap"**; Hikâyeler'de iki sütunlu kitap rafı, büyük kapaklar, ilerleme kapağın
+altında ince çizgi: **"cidden çok güzel olur"**; Bugün'deki hafta daireleri o gün ne kadar çalışıldıysa o kadar dolsun: **"bu da çok
+güzel olur"**; Almanca artikel renkleri (der mavi, die kırmızı, das yeşil; kartta, Kelimeler'de, kart çalışmada) ve İngilizcede
+kelime türü için ince renkli şerit: **"bunu da yap"**. Boş ekranlara çizim ve kelime kartına resim: cevap yok (önerme sırası
+kullanıcının).
+**Abonelik sorusu (09.12.2026):** kullanıcı "ChatGPT ve Claude Pro'm var, bunları ücretsiz bağlamanın gerçekten hiçbir yolu yok mu"
+diye sordu. Cevap: abonelikler (ChatGPT Plus, Claude Pro) uygulamaların kullandığı API'yi içermez; API ayrı ve kullandıkça ücretli.
+Telefondaki uygulamadan aboneliğe resmî ve ücretsiz bir yol yok. Tek yol bilgisayar üzerinden: Claude Code / Codex aboneliğiyle
+bilgisayarda çalışır; küçük bir yerel sunucu uygulamanın isteğini ona iletir (bilgisayar açık olmalı, telefon aynı ağda ya da bir
+tünelle; yalnız kullanıcının kendi kullanımı, başkalarına verilemez, kullanım koşulları kişisel kullanım içindir). Daha önce
+"İstenmedi" (aşağıdaki tablo). Öneri: Gemini ücretsiz kalsın; kullanıcı isterse yalnız kendisi için bilgisayar köprüsü ayrıca
+konuşulur.
 
 ---
 
@@ -313,6 +326,10 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 - Talimat: "Dil kusursuz olsun… kelimeyi yalnız gerçek anlamıyla kullan"; sözlükteki Türkçe karşılık o hikâyedeki anlam.
 - Resimler: Resimsiz / Birkaç / Her bölüme (ücretsiz, ~30 sn/resim). Okuyucu: basılı tut → anlam, "Cümleyi çevir", "Kartını yap".
 - Bugünün hikâyesi, anlama soruları, "Hikâyeyi tamamla".
+- **Kitap rafı (2.28, kullanıcının isteği):** kitaplık iki sütun (560 px üstünde en az 160 px'lik sütunlar); her kitap `.book-row`
+  (sınıf ve `data-id` seçim ve testler için aynı): kapak 4:5 (resimler 800×600, ortası görünür), hemen altında 4 px ilerleme
+  çizgisi, başlık en çok 2 satır, seviye · bölüm, durum ("%44 okundu", "Okundu", "Başlanmadı"); ⋯ kapağın sağ üst köşesinde.
+  Seçimde işaret kapağın sol üstünde, seçilen kapak çerçeveli. Bugün'deki "Okumaya devam et" küçük kapağı değişmedi.
 - **"Baştan oku" (2.23, kullanıcı: "baştan oku dediğimde neden hâlâ okundu görünüyor"):** kitaplıktaki "Baştan oku" ve okuyucu
   menüsündeki "Baştan başla" okuma yüzdesini de sıfırlar (`stories.restartReading`: `finished: false, maxPct: 0`); işaretlenen
   kelimeler kalır, bitirme sayısı `reads` alanında tutulur (şimdilik gösterilmiyor). Geri dönüp sayfa çevirmek yüzdeyi düşürmez (eskisi gibi).
@@ -369,6 +386,15 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   satırlarında üç küçük çubuk (`stageMark`; turuncu 1, mavi 2, yeşil 3), kartta adıyla, kelime ekranında altında "Sonraki tekrar:
   14 Aralık (6 gün sonra)", İstatistik'te dört kutu. "Öğrenildi" yine yalnız elle işaretlenir (kart ⋯, Kelimeler'de seçim);
   öğrenilen kart tekrar/yeni kart/Quiz havuzlarına girmez ve durum sayılarına girmez.
+- **Hafta halkaları (2.28, kullanıcının isteği):** `db.recordStudy` her yeni kartta `studyDays:<dil>` = { gün: farklı kart sayısı }
+  kaydını da günceller (son 60 gün). Bugün'deki her daire bir halka: o günün kartı / günlük hedef (`home.weekFill`); bugün üstteki
+  hedef halkasıyla aynı sayı (`countToday`); 2.28 öncesi günler için o gün tarihli son cevaplar sayılır (alt sınır); yalnız okuma
+  yapılan gün %15'lik küçük yay; hedefe ulaşılan gün dolu ve ✓; gelecek günler soluk. `.wd` sınıfları: `on` (bir şey yapıldı),
+  `full`, `today`, `later`; yüzde `data-p` ve `--p`.
+- **Deste ve konfeti (2.28, kullanıcının isteği; `study.js`):** kart `#study-deck` içinde; turda kalan kart sayısına göre üstte
+  2 ya da 1 kart kenarı (`d2`/`d1`), son kartta yok. Tur bitince `confetti()`: 28 parça ("Tebrikler"de 48), ~1,3 sn, üst çubuğun
+  altından başlayan, dokunuş almayan sabit katman (iOS durum çubuğunu boyamasın); "Hareketi azalt" açıkken yok; yalnız son
+  cevaptan hemen sonra (`roundEnd(celebrate)`), ekran yeniden açılınca değil.
 - **Tekrar takvimi (2.19):** günü gelmemiş bir kart testte doğru bilinirse aralığı ve günü DEĞİŞMEZ (yalnız sayaçlar artar); yanlışsa eskisi gibi bugüne döner (`srs.applyAnswer`). Önceden aynı gün 5 doğru cevap yeni kelimeyi 36 gün sonraya atıyordu. Testte sorular önce günü gelen, sonra hiç sorulmamış, sonra diğer kartlardan seçilir (`quiz.buildQuestions`).
 
 - **Kelimeler A–Z harf şeridi (2.24, kullanıcının seçimi; `words.js`):** sağ kenarda yalnız kelimesi olan harfler (en az 6 harf
@@ -398,6 +424,11 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   menüsü › "Kartlarını yap (N)" tek düğmeyle (2.27: işe verilir ve iş penceresi açılır; bağlı değilse beklemeye, listesiyle).
   Örnekler hep seviye sırasıyla (A1→B2); hikâye cümlesi kendi seviyesinde, "Hikâyeden" etiketiyle (önce en üstteydi).
   Kelime kartı ekranında ‹ ve ⋯ kartın üst satırında (`cardWithToggle(card, {lead, trail})`), başlık satırı yok.
+- **Kelime renkleri (2.28, kullanıcının isteği):** Almanca isimler artikel rengiyle (der mavi, die kırmızı, das yeşil; bilinen bir
+  hafıza yöntemi), İngilizcede kelime türü (isim mavi, fiil turuncu, sıfat mor, zarf yeşil-mavi; deyim, edat vb. renksiz).
+  `model.toneOf` → `cardview.toneClass` ("toned tone-die"): kartın sol kenarında ince şerit ve üst satırdaki kelime türü (`.cv-pos`)
+  aynı renkte; kelime satırlarında (`.word-row`: Kelimeler, liste, Ekle'deki son eklenenler, İstatistik) solda şerit ve
+  `wordText` ile renkli artikel (artikel ayrı span: satırın ilk düğümü artık artikel, kelime metin düğümünde).
   "N kelime kart bekliyor" bandı Bugün'den Ekle ekranına taşındı (`#add-waiting`).
 - **Okuyucuda "Kartını yap" (2.27: arka plan işi, §6 `addjob.js`):** kelime cümlesiyle (`startJob(…, { context, source: 'story' })`;
   cümle bekleme kaydında saklanır, uygulama yeniden açılınca da gider) kitabın listesine işe verilir. Panelde geçen saniye, "yapay
@@ -504,6 +535,10 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
   şeyleri altta göster.
 - `Emulation.setEmulatedMedia` ile `display-mode: standalone` bu Chrome'da eşleşmedi; ana ekran kurallarını denemek için
   `@media (display-mode: standalone)` içindeki kuralları sayfaya koşulsuz ekleyip ölçüldü (2.26).
+- `style: { '--p': 40 }` gibi CSS değişkenleri `Object.assign(el.style, …)` ile YAZILMAZ (sessizce yok sayılır). Bugün'deki hedef
+  halkası 2.24–2.27 arasında bu yüzden hiç dolmadı; `h()` 2.28'den beri `--` ile başlayanları `setProperty` ile yazar.
+- Düzenleme betiğinde bir satırın yalnız başını değiştirip sonuna `// yorum` eklerken satırın geri kalanı yoruma düşer (2.28:
+  tur sonunda düğmeler gizlenmedi). Satırı bütün olarak değiştir; ekran görüntüsüne bak.
 - Uzun süren bir işi bir ekranın içinde tutma: ekrandan çıkınca görünmez olur, ikinci dokunuş ikinci işi başlatır (2.26 öncesi
   kelime ekleme). Ekranlardan bağımsız modül + kalıcı kayıt + `onJob` aboneliği (ekran `ctx.onLeave` ile bırakır).
 
@@ -522,6 +557,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.28.0 | Almanca artikel renkleri ve İngilizce kelime türü şeridi (kart, satırlar, kart çalışma); kart çalışmada deste ve tur sonunda kısa konfeti (Hareketi azalt'ta yok); Hikâyeler'de iki sütunlu kitap rafı; Bugün'de günün kartıyla dolan hafta halkaları (`studyDays`); hedef halkası artık doluyor (`h()` CSS değişkeni hatası) |
 | 2.27.0 | Okuyucudan kart yapma da arka plan işinde (kitaptan çıkınca, uygulama kapanınca sürer; cümle saklanır; sayfanın altında iş düğmesi, sonuç penceresi "Tamam"; panelde "Durdu" + "Devam et"); kart çalışma tur sonunda "Zor kelimeler listesine kaydet" |
 | 2.26.0 | Kelime ekleme arka planda tek iş: ekrandan çıkınca sürer, kartlar 5'erli hazır oldukça kaydedilir, uygulama kapanırsa açılışta, bağlantı koparsa kendiliğinden devam; sonuç × ile kapanana kadar durur; sekmelerin üstünde küçük ilerleme çubuğu; bildirimler altta (iOS 26 kırmızı şerit); listede kopyala/taşı, tek dokunuşla hedef liste; liste ⋯ "Yeni kelime ekle" çok satırlı ve klavyenin üstünde; Listeler'de oynat düğmesi (karışık); iPhone ana ekranda alt çubuk `100lvh`'ye göre |
 | 2.25.0 | Kart çalış: sağa kaydır Biliyorum, sola Bilmiyorum (düğmeler, Geri al, turlar), cevaplar takvime yazılır; Bugün'de "Kartlarla hızlı tekrar" ve "Kelimelerin" (Kalıcı/İyi/Öğreniliyor/Yeni, "Neye göre?"); satırlarda durum çubukları; daha yavaş aralıklar (1, 2, 4, 7, 12, 20, 35, 60…) |

@@ -2,9 +2,10 @@
 import { h, todayKey, addDays } from '../ui.js';
 import { state, counts } from '../state.js';
 import { header } from '../main.js';
-import { LANGS, LEVELS, displayWord } from '../model.js';
+import { LANGS, LEVELS } from '../model.js';
 import * as db from '../db.js';
 import { stageCounts } from '../plan.js';
+import { wordText, toneClass } from '../cardview.js';
 
 /** Remembers on which days the user studied or did a quiz (for the streak). */
 export async function logActivity(kind) {
@@ -62,8 +63,8 @@ export async function render() {
     h('h2', 'Eklenen kelimeler (haftalık)'), bars(weeks),
     h('h2', 'Seviyelere göre'), bars(levels),
     h('h2', 'En çok zorlandıkların'),
-    missed.length ? h('div.word-list', missed.map(({ c: x, r }) => h('a.word-row', { href: '#/kelime/' + x.id },
-      h('div.wr-main', h('span.wr-word', displayWord(x)), h('span.wr-tr', x.meanings[0]?.tr || '')),
+    missed.length ? h('div.word-list', missed.map(({ c: x, r }) => h('a.word-row', { href: '#/kelime/' + x.id, class: toneClass(x) },
+      h('div.wr-main', h('span.wr-word', wordText(x)), h('span.wr-tr', x.meanings[0]?.tr || '')),
       h('div.wr-side', h('span.chip.bad', `${r.wrong} yanlış`), h('span.chip.ok', `${r.correct} doğru`)))))
       : h('p.muted', 'Henüz Quiz’de yanlış yapılan kelime yok.'));
 }

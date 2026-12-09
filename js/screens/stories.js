@@ -140,11 +140,13 @@ export async function renderLibrary(ctx) {
         await deleteBooks([b.id]); toast('Kitap silindi.'); ctx.rerender();
       } },
     ].filter(Boolean), b.title); };
+    // 2.28 (the user's wish): a shelf. Two columns, the big cover on top, the reading progress a thin line under it
     return h('div.book-row', { dataset: { id: b.id } },
       h('a.book-cover', { href: '#/oku/' + b.id, 'aria-label': b.title + ' oku', style: cover ? { backgroundImage: `url("${cover}")` } : coverStyle(b.title) }, cover ? null : h('span', b.title.slice(0, 1))),
+      h('span.book-progress', { 'aria-hidden': 'true' }, h('i', { style: { width: p + '%' } })),
       h('a.book-info', { href: '#/oku/' + b.id },
         h('strong', b.title), h('small', [b.level, b.continuation ? `yarım · ${b.chapters.length}/${b.continuation.plan.chapters.length} bölüm` : `${b.chapters.length} bölüm`].filter(Boolean).join(' · ')),
-        h('span.book-progress', h('i', { style: { width: p + '%' } })), h('small.muted', p >= 100 ? 'Okundu' : p ? `%${p} okundu` : 'Başlanmadı')),
+        h('small.muted', p >= 100 ? 'Okundu' : p ? `%${p} okundu` : 'Başlanmadı')),
       h('button.icon-btn', { type: 'button', 'aria-label': b.title + ' işlemleri', onclick: more }, icon('more')));
   };
   const rows = await Promise.all(books.map(bookRow));

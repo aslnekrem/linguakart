@@ -13,7 +13,7 @@ import { remainingWords, aiErrorToast, queueForTomorrow, waitingForQuota, cardFi
 import { startJob, currentJob, jobActive } from '../addjob.js';
 import { jobPanel } from '../jobview.js';
 import { openKeyGuide } from './keyguide.js';
-import { cardView } from '../cardview.js';
+import { cardView, wordText, toneClass } from '../cardview.js';
 import { pkey, focus } from '../profiles.js';
 
 const draftKey = () => pkey('lk2.addDraft.' + state.lang);
@@ -153,8 +153,8 @@ export function render(ctx) {
   function drawRecent() {
     const last = [...state.cards].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
     recent.replaceChildren(...(last.length ? [h('div.section-head', h('h2', 'Son eklenenler'), h('a.link', { href: '#/kelimeler' }, 'Tümü')),
-      h('div.card-list.compact', last.map(c => h('a.word-row', { href: '#/kelime/' + c.id },
-        h('div.wr-main', h('span.wr-word', displayWord(c)), h('span.wr-tr', c.meanings.find(m => m.tr)?.tr || '')), c.level ? h('span.chip', c.level) : null)))] : []));
+      h('div.card-list.compact', last.map(c => h('a.word-row', { href: '#/kelime/' + c.id, class: toneClass(c) },
+        h('div.wr-main', h('span.wr-word', wordText(c)), h('span.wr-tr', c.meanings.find(m => m.tr)?.tr || '')), c.level ? h('span.chip', c.level) : null)))] : []));
   }
 
   // "verspäten" when "sich verspäten" exists (2.20), German nouns with their article

@@ -49,8 +49,8 @@ export async function render(ctx) {
   ctx.onChange(() => ctx.rerender());
   maybeRetryPending(); // words that waited for Gemini's daily limit: prepared quietly on a later day
   const c = counts(), L = LANGS[state.lang], today = todayKey();
-  const [activity, reading, books, enN, deN] = await Promise.all([
-    db.getMeta('activity:' + state.lang, {}), db.all('reading', state.lang), db.all('books', state.lang), otherCount('en'), otherCount('de')]);
+  const [activity, studyDays, reading, books, enN, deN] = await Promise.all([
+    db.getMeta('activity:' + state.lang, {}), db.getMeta('studyDays:' + state.lang, {}), db.all('reading', state.lang), db.all('books', state.lang), otherCount('en'), otherCount('de')]);
   const n = { en: enN, de: deN }, other = state.lang === 'en' ? 'de' : 'en';
   const date = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
   const screen = h('section.screen.home',
@@ -152,7 +152,7 @@ export async function render(ctx) {
       planEl, btn,
       // 2.25 (the user's wish): the same cards with "Biliyorum / Bilmiyorum", quicker than the Quiz
       step === 'review' ? h('a.hero-alt#home-swipe', { href: '#/calis?src=due' }, icon('swap'), 'Kartlarla hızlı tekrar') : null),
-    weekCard(activity, today),
+    weekCard(activity, today, { studyDays, goal, done }),
     ...(plan.small ? [] : [masteryCard()]));
   if (c.total >= 4) screen.append(h('div.actions.two',
     action('#/calis?src=all', 'book', 'Kart çalış', `Bütün kartlar (${c.total - c.learned})`, 'home-cards'),
@@ -175,15 +175,28 @@ export async function render(ctx) {
 
 const WEEKDAYS = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pa'];
 /** 2.24: this week (Monday to Sunday) as seven circles, filled on the days something was studied or read. */
-function weekCard(activity, today) {
+/** 2.28 (the user's wish): each day's circle fills as far as that day's cards went toward the daily goal; a full circle
+ *  with ✓ = goal reached. Cards per day come from studyDays (since 2.28); for older days the answers dated that day count.
+ *  A day with only reading (or from before 2.28 without answers) shows a small arc: it still was a day of work. */
+export function weekFill({ day, today, activity, studyDays, byAnswer, goal, done }) {
+  if (day > today) return 0;
+  const n = day === today ? done : Math.max(studyDays[day] || 0, byAnswer[day] || 0);
+  const p = Math.min(100, Math.round(n / Math.max(1, goal) * 100));
+  return p || (activity[day] ? 15 : 0);
+}
+function weekCard(activity, today, { studyDays = {}, goal = 10, done = 0 } = {}) {
   const start = addDays(today, -((new Date().getDay() + 6) % 7)), streak = streakOf(activity);
   const days = WEEKDAYS.map((name, i) => ({ name, day: addDays(start, i) }));
-  const doneDays = days.filter(d => activity[d.day]).length;
+  const byAnswer = {};
+  for (const r of state.reviews.values()) if (r.last) { const k = todayKey(new Date(r.last)); if (k >= start) byAnswer[k] = (byAnswer[k] || 0) + 1; }
+  for (const d of days) d.p = weekFill({ day: d.day, today, activity, studyDays, byAnswer, goal, done });
+  const doneDays = days.filter(d => d.p).length;
   return h('a.week#home-week', { href: '#/istatistik', 'aria-label': `Bu hafta ${doneDays} gün çalıştın. ${streak ? streak + ' gün seri.' : ''} İstatistikler` },
     h('div.week-head', h('strong', 'Bu hafta'),
       h('span#home-streak', icon('flame'), streak ? `${streak} gün seri` : 'Seriyi bugün başlat')),
-    h('div.week-days', days.map(d => h('span.wd', { class: [activity[d.day] ? 'on' : '', d.day === today ? 'today' : '', d.day > today ? 'later' : ''].filter(Boolean).join(' '), dataset: { day: d.day } },
-      h('i', activity[d.day] ? icon('check') : null), h('small', d.name)))));
+    h('div.week-days', days.map(d => h('span.wd', { class: [d.p ? 'on' : '', d.p >= 100 ? 'full' : '', d.day === today ? 'today' : '', d.day > today ? 'later' : ''].filter(Boolean).join(' '),
+      dataset: { day: d.day, p: String(d.p) }, style: { '--p': d.p } },
+      h('i', d.p >= 100 ? icon('check') : null), h('small', d.name)))));
 }
 
 /** 2.25 (the user's wish: "34 kalıcı kelime gibi bir sayı"): how many words sit how well (srs.stageOf); each number opens

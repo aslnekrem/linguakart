@@ -21,6 +21,32 @@ const sessions = new Map();
 const HINT_KEY = 'lk2.swipeHint';
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** 2.28 (the user's wish): a second of confetti when a round ends; nothing with "Hareketi azalt" (reduced motion).
+ *  The layer starts below the top bar (iOS tints the status bar from fixed things at the top) and takes no touches. */
+export function confetti(n = 36) {
+  if (still() || typeof document === 'undefined' || !document.body.animate) return null;
+  document.getElementById('confetti')?.remove();
+  const box = h('div.confetti#confetti', { 'aria-hidden': 'true' });
+  document.body.append(box);
+  const W = box.clientWidth || innerWidth, H = box.clientHeight || innerHeight;
+  const colors = ['#6366f1', '#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#ec4899', '#14b8a6'];
+  for (let i = 0; i < n; i++) {
+    const p = h('i', { class: i % 3 ? '' : 'round', style: { background: colors[i % colors.length], left: W / 2 + 'px', top: H * 0.28 + 'px' } });
+    box.append(p);
+    const a = -Math.PI / 2 + (Math.random() * 2 - 1) * Math.PI * 0.42, v = 0.45 + Math.random() * 0.55;
+    const dx = Math.cos(a) * W * 0.55 * v, up = Math.sin(a) * H * 0.24 * v, fall = H * (0.3 + Math.random() * 0.35);
+    const spin = (Math.random() * 2 - 1) * 720;
+    p.animate([
+      { transform: 'translate(0, 0) rotate(0deg) scale(.5)', opacity: 1 },
+      { transform: `translate(${dx * 0.75}px, ${up}px) rotate(${spin * 0.4}deg) scale(1)`, opacity: 1, offset: 0.35 },
+      { transform: `translate(${dx * 0.95}px, ${up + fall * 0.8}px) rotate(${spin * 0.85}deg) scale(.95)`, opacity: 1, offset: 0.78 },
+      { transform: `translate(${dx}px, ${up + fall}px) rotate(${spin}deg) scale(.9)`, opacity: 0 },
+    ], { duration: 1000 + Math.random() * 300, delay: Math.random() * 120, easing: 'cubic-bezier(.2, .65, .35, 1)', fill: 'both' });
+  }
+  setTimeout(() => box.remove(), 1600);
+  return box;
+}
+
 export function buildDeck(src) {
   const today = todayKey();
   const rank = c => { const r = state.reviews.get(c.id); return r && r.due <= today ? 0 : !r ? 1 : 2; };
@@ -106,7 +132,7 @@ export function render(ctx) {
   function draw(enter = 0) {
     stopSpeech();
     undoBtn.disabled = !S.undo.length;
-    if (S.pos >= S.queue.length) return roundEnd();
+    if (S.pos >= S.queue.length) return roundEnd(enter);
     const card = cur();
     if (!card) { prune(); return draw(enter); } // deleted meanwhile (also a card an undo went back to)
     controls.hidden = false; tally.hidden = false; menuBtn.disabled = false;
@@ -117,7 +143,9 @@ export function render(ctx) {
     // a slide may start on a "Dinle" button of an example (right side of the card): after a slide no button fires
     wrap.addEventListener('click', e => { if (dragged) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
     wrap.addEventListener('click', e => { if (!e.target.closest('button, a')) flip(); });
-    stage.replaceChildren(wrap); stage.scrollTop = 0;
+    // 2.28 (the user's wish): a deck. The cards still to come in this round peek out above this one (two at most)
+    const after = S.queue.length - S.pos - 1;
+    stage.replaceChildren(h('div.deck#study-deck', { class: after >= 2 ? 'd2' : after === 1 ? 'd1' : '' }, wrap)); stage.scrollTop = 0;
     if (enter && wrap.animate && !still()) wrap.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'ease-out' });
     progress.textContent = `${S.pos + 1} / ${S.queue.length}`;
     bar.firstChild.style.width = (S.pos / S.queue.length * 100) + '%';
@@ -221,8 +249,9 @@ export function render(ctx) {
     if (q && q.startsWith('ids:')) return `#/quiz-oyna?pool=${encodeURIComponent(q)}&n=${q.slice(4).split(',').length}&from=new&ad=yeni`;
     return src.startsWith('list:') ? `#/quiz?pool=${src}` : '#/quiz';
   }
-  function roundEnd() {
+  function roundEnd(celebrate = 0) {
     wrap = null; controls.hidden = true; tally.hidden = true; menuBtn.disabled = true;
+    if (celebrate) confetti(S.no.length ? 28 : 48); // only right after the last answer, not when the screen is opened again
     progress.textContent = ''; bar.firstChild.style.width = '100%';
     const quiz = primary => h(primary ? 'button.btn.primary#study-quiz' : 'button.btn.ghost#study-quiz', { type: 'button', onclick: () => go(quizHref(), { replace: true }) }, icon('quiz'), 'Şimdi Quiz yap');
     const left = S.no.length;

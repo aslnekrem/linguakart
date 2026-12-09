@@ -9,6 +9,7 @@ import * as ai from '../ai.js';
 import { cardFinder, queueForTomorrow, aiErrorToast } from '../quickadd.js';
 import { startJob } from '../addjob.js';
 import { previewCards } from './add.js';
+import { wordText, toneClass } from '../cardview.js';
 import { openKeyGuide } from './keyguide.js';
 import { segmented, isRecent, newDot, newCount, rowSide } from './words.js';
 
@@ -300,8 +301,8 @@ export function renderList(ctx) {
       h('a.btn.primary#list-study', { href: `#/calis?src=list:${id}` }, icon('play'), h('span', 'Kart çalış')),
       h('a.btn.ghost#list-quiz', { href: `#/quiz?pool=list:${id}` }, icon('quiz'), h('span', 'Quiz')),
       h('a.btn.ghost#list-story', { href: `#/hikaye-yeni?liste=${id}` }, icon('spark'), h('span', 'Hikâye yaz'))) : null);
-    fill(rowsEl, cards.map(c => h('a.word-row', { href: '#/kelime/' + c.id, dataset: { id: c.id } },
-      h('div.wr-main', h('span.wr-word', displayWord(c), isRecent(c) ? newDot() : null), h('span.wr-tr', firstMeaning(c))),
+    fill(rowsEl, cards.map(c => h('a.word-row', { href: '#/kelime/' + c.id, class: toneClass(c), dataset: { id: c.id } },
+      h('div.wr-main', h('span.wr-word', wordText(c), isRecent(c) ? newDot() : null), h('span.wr-tr', firstMeaning(c))),
       rowSide(c))));
     rowsEl.hidden = !cards.length;
     fill(empty, cards.length ? null : h('div.empty#list-empty', h('p', 'Bu liste boş.'),

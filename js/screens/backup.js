@@ -21,6 +21,7 @@ export async function buildBackup() {
     data.pending = await db.getMeta('pending:' + lang, []);
     data.studyDay = await db.getMeta('studyDay:' + lang);
     data.activity = await db.getMeta('activity:' + lang, {});
+    data.studyDays = await db.getMeta('studyDays:' + lang, {});
     const bookIds = new Set(data.books.map(b => b.id));
     data.images = [];
     for (const im of images.filter(i => bookIds.has(i.bookId))) data.images.push({ key: im.key, bookId: im.bookId, chapter: im.chapter, data: await blobToDataUrl(im.blob) });
@@ -91,6 +92,11 @@ async function applyMerge(data, plan) {
       const ids = new Set([...(current?.day === todayKey() ? current.ids : []), ...d.studyDay.ids]);
       ops.push({ store: 'meta', put: { key: 'studyDay:' + lang, value: { day: todayKey(), ids: [...ids] } } });
     }
+    if (d.studyDays && typeof d.studyDays === 'object') { // 2.28: cards per day, the larger number wins
+      const days = { ...await db.getMeta('studyDays:' + lang, {}) };
+      for (const [k, v] of Object.entries(d.studyDays)) if (Number.isFinite(v) && v > (days[k] || 0)) days[k] = v;
+      ops.push({ store: 'meta', put: { key: 'studyDays:' + lang, value: days } });
+    }
     const pend = await db.getMeta('pending:' + lang, []), have = new Set(pend.map(x => x.word.toLowerCase()));
     for (const x of d.pending || []) if (x?.word && !have.has(x.word.toLowerCase())) pend.push(x);
     ops.push({ store: 'meta', put: { key: 'pending:' + lang, value: pend } });
@@ -113,6 +119,7 @@ async function applyReplace(data, langs) {
     for (const im of images) ops.push({ store: 'images', put: im });
     ops.push({ store: 'meta', put: { key: 'pending:' + lang, value: d.pending || [] } }, { store: 'meta', put: { key: 'activity:' + lang, value: d.activity || {} } });
     ops.push({ store: 'meta', put: { key: 'studyDay:' + lang, value: Array.isArray(d.studyDay?.ids) ? d.studyDay : null } });
+    ops.push({ store: 'meta', put: { key: 'studyDays:' + lang, value: d.studyDays && typeof d.studyDays === 'object' ? d.studyDays : {} } });
     await db.write(ops); // one transaction per language: all or nothing
   }
 }

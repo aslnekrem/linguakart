@@ -85,7 +85,8 @@ export async function getMeta(key, fallback = null) {
 }
 export const setMeta = (key, value) => put('meta', { key, value });
 
-/** Keep today's distinct study cards in this profile. One transaction also covers two open tabs. */
+/** Keep today's distinct study cards in this profile. One transaction also covers two open tabs.
+ *  2.28: also how many cards each day (studyDays: { day: count }, the last 60 days) for the week circles on Bugün. */
 export async function recordStudy(lang, day, id) {
   const db = await open();
   const tx = db.transaction('meta', 'readwrite');
@@ -96,7 +97,13 @@ export async function recordStudy(lang, day, id) {
   req.onsuccess = () => {
     const value = req.result?.value;
     const ids = value?.day === day ? value.ids : [];
-    if (!ids.includes(id)) store.put({ key, value: { day, ids: [...ids, id] } });
+    if (ids.includes(id)) return;
+    store.put({ key, value: { day, ids: [...ids, id] } });
+    const daysKey = 'studyDays:' + lang, dreq = store.get(daysKey);
+    dreq.onsuccess = () => {
+      const map = { ...(dreq.result?.value || {}), [day]: ids.length + 1 };
+      store.put({ key: daysKey, value: Object.fromEntries(Object.keys(map).sort().slice(-60).map(k => [k, map[k]])) });
+    };
   };
   return finished;
 }

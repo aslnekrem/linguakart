@@ -22,6 +22,15 @@ export function cardKey(card) {
 }
 export function wordKey(text, lang) { return str(text, 120).toLocaleLowerCase(lang === 'de' ? 'de-DE' : 'en-US'); }
 
+/** 2.28 (the user's wish): one color per word. German nouns by article (der blue, die red, das green, a known memory
+ *  aid), English words by word type (noun, verb, adjective, adverb). '' when there is none; used as the class tone-<x>. */
+export function toneOf(card) {
+  if (card.lang === 'de') return ARTICLES.includes(card.grammar?.article) ? card.grammar.article : '';
+  const p = (card.pos || '').toLowerCase();
+  if (/verb/.test(p) && !/adverb/.test(p)) return 'verb';
+  return /^(noun|isim)/.test(p) ? 'noun' : /^(adj|sıfat)/.test(p) ? 'adj' : /^(adv|zarf)/.test(p) ? 'adv' : '';
+}
+
 /** Word as it should be shown: German nouns with their article. */
 export function displayWord(card) {
   return card.lang === 'de' && ARTICLES.includes(card.grammar?.article) ? `${card.grammar.article} ${card.word}` : card.word;

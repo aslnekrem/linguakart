@@ -1,6 +1,11 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.28.0', title: 'Daha renkli ve daha keyifli', items: [
+    'Almanca isimler artikel rengiyle: der mavi, die kırmızı, das yeşil. Kartın sol kenarında ve Kelimeler listesinde ince bir renkli şerit var; artikeli akılda tutmaya yardım eder. İngilizcede şeridin rengi kelime türünü gösterir: isim mavi, fiil turuncu, sıfat mor, zarf yeşil.',
+    'Kart çalışırken sıradaki kartların kenarı arkada görünür, deste gibi. Tur bitince kısa bir konfeti olur (telefonda “Hareketi azalt” açıksa olmaz).',
+    'Hikâyeler’de kitaplar artık bir raf gibi: iki sütunda büyük kapaklar, okuma ilerlemesi kapağın altında ince bir çizgi.',
+    'Bugün ekranında haftanın daireleri o gün ne kadar çalıştığına göre dolar; günlük hedefe ulaştığın gün tam dolu ve işaretli olur. Bugünkü hedef halkası da artık doğru doluyor.'] },
   { version: '2.27.0', title: 'Kitaptan kart yapmak da yarıda kalmıyor', items: [
     'Okurken “Kartını yap” dediğin kelimeler de Kelime ekle’deki gibi arka planda hazırlanır: okumaya devam edebilir, kitaptan çıkabilir, uygulamayı kapatabilirsin. Sayfanın altındaki küçük düğme durumu gösterir; dokununca ayrıntılar açılır, sonuç sen kapatana kadar kalır.',
     'Kart çalışırken tur sonunda “Zor kelimeler listesine kaydet”: bilmediğin kartlar tek dokunuşla bu listeye girer. Listeler’de oynat düğmesiyle yalnız onları çalışabilirsin.'] },
