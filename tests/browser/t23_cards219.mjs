@@ -95,11 +95,12 @@ export default async function () {
   await t.holdEl('.check-bank');
   t.check('panel yeniden açılınca ilerleme yine görünür', (await t.eval(`document.querySelector('#panel-make')?.disabled`)) === true && /\d+ sn/.test(await t.text('#panel-status') || ''), await t.text('#panel-status'));
   await t.shot('okuyucu_kart_hazirlaniyor');
-  const told = await t.waitFor(`/Kart eklendi/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 25000);
-  t.check('bitince haber verilir', !!told);
+  // 2.27: the end is told by the small job button at the bottom of the page (it stays until ×), not by a toast
+  const told = await t.waitFor(`/1 kart eklendi/.test(document.querySelector('#job-pill')?.textContent || '') ? 1 : null`, 25000);
+  t.check('bitince haber verilir (sayfanın altında “1 kart eklendi”)', !!told, await t.text('#job-pill'));
   t.check('kelime metinde “benim kelimem” olur, panel “Kartı gör” gösterir', (await t.eval(`document.querySelector('.check-bank').classList.contains('mine')`)) === true && await t.exists('#panel-card'));
   t.check('kart eklendi: die Bank', (await t.db('cards', 'de')).some(c => c.word === 'Bank' && c.grammar.article === 'die'));
-  await t.click('#reader-close'); await t.sleep(600);
+  await t.click('#job-pill-close'); await t.click('#reader-close'); await t.sleep(600);
 
   // ---------- background renewal: never with a paid key, not after the best model's daily limit ----------
   await t.eval(`import('./js/state.js').then(s => s.updateCard({ ...s.state.cards.find(c => c.word === 'Bank'), gen: 1 })).then(() => 1)`);

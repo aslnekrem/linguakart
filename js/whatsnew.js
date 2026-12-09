@@ -1,6 +1,9 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.27.0', title: 'Kitaptan kart yapmak da yarıda kalmıyor', items: [
+    'Okurken “Kartını yap” dediğin kelimeler de Kelime ekle’deki gibi arka planda hazırlanır: okumaya devam edebilir, kitaptan çıkabilir, uygulamayı kapatabilirsin. Sayfanın altındaki küçük düğme durumu gösterir; dokununca ayrıntılar açılır, sonuç sen kapatana kadar kalır.',
+    'Kart çalışırken tur sonunda “Zor kelimeler listesine kaydet”: bilmediğin kartlar tek dokunuşla bu listeye girer. Listeler’de oynat düğmesiyle yalnız onları çalışabilirsin.'] },
   { version: '2.26.0', title: 'Kelime ekleme artık yarıda kaybolmuyor', items: [
     'Kelime eklerken başka ekranlara geçebilirsin; kartlar arka planda hazırlanmaya devam eder. Sekmelerin üstündeki küçük çubuk ne kadarının bittiğini gösterir; dokununca ayrıntılar açılır.',
     'Her 5 kelime hazır olunca hemen kaydedilir. Bir sorun çıkarsa hazır olanlar gitmez, kalan kelimeler bekler; internet koparsa kendiliğinden yeniden denenir, uygulama kapanırsa açınca devam eder.',

@@ -981,3 +981,18 @@ html.ios .word-row { content-visibility: visible; }
   html.ios #jobbar { top: calc(100lvh - var(--tabbar-h) - var(--safe-bottom) - 10px); bottom: auto; transform: translateY(-100%); }
   html.ios .action-bar { top: calc(100lvh - var(--tabbar-h) - var(--safe-bottom) - 9px); bottom: auto; transform: translateY(-100%); }
 }
+/* 2.27: the word job in the reader — a small button left of the page counter. It hangs in the bottom strip
+   (position: absolute), so the strip and the page size never change when it comes and goes; the strip is 40 px high
+   (was 30) so the button fits above the home bar. */
+.rd-bottom { position: relative; min-height: calc(var(--safe-bottom) + 40px); align-items: center; }
+.job-pill { position: absolute; left: 12px; top: 4px; height: 28px; display: flex; align-items: center; max-width: calc(100% - 96px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); font: 600 13px -apple-system, Arial, sans-serif; color: var(--text); }
+.job-pill[hidden] { display: none; }
+.jp-main { display: flex; align-items: center; gap: 7px; min-width: 0; height: 100%; padding: 0 12px; color: inherit; font: inherit; background: none; border: 0; cursor: pointer; }
+.jp-main > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-pill .job-spin { width: 14px; height: 14px; border-width: 2px; }
+.job-pill .ico { width: 16px; height: 16px; flex: none; }
+.jp-ok { border-color: var(--ok); } .jp-ok .jp-main .ico { color: var(--ok); }
+.jp-err { border-color: var(--bad); } .jp-err .jp-main .ico { color: var(--bad); }
+.jp-x { width: 28px; height: 28px; margin-right: 1px; border: 0; background: none; }
+.sheet .job { border: 0; box-shadow: none; padding: 0; background: none; }

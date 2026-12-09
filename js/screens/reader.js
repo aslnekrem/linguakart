@@ -11,8 +11,10 @@ import * as db from '../db.js';
 import { logActivity } from './stats.js';
 import { ensureBuiltin, bookCardIds } from './stories.js';
 import { sampleBook } from '../migrate.js';
-import { hasKey as aiConnected, generate as aiGenerate, CHUNK, modelLabel } from '../ai.js';
-import { autoAddWords, aiErrorToast, queueForTomorrow, QUOTA_QUEUED, resultSheet } from '../quickadd.js';
+import { hasKey as aiConnected, generate as aiGenerate } from '../ai.js';
+import { aiErrorToast } from '../quickadd.js';
+import { startJob, currentJob, onJob, jobActive, liveInfo } from '../addjob.js';
+import { jobPill, jobSheet } from '../jobview.js';
 import { ensureQuestions, questionsSheet, questionCount } from '../questions.js';
 
 const EN_IRREGULAR = { went: 'go', gone: 'go', was: 'be', were: 'be', been: 'be', is: 'be', are: 'be', am: 'be', had: 'have', has: 'have', did: 'do', does: 'do', done: 'do',
@@ -117,46 +119,25 @@ function spanOffset(span) {
   return n;
 }
 
-// ---------- "Kartını yap" (2.19): the progress stays visible and the result is always told ----------
-// A card can take a while (the best Gemini model is waited for when it is busy). Before 2.19 the button only said
-// "Kart hazırlanıyor…": closing the panel or tapping the page hid it, and the short "Kart eklendi" note was easy to
-// miss. Now the panel shows the seconds and any waiting, reopening the word shows the same progress, the person can
-// read on, and the end is told with a longer note; the word turns into "my word" in the text.
-const making = new Map(); // word (lower case) -> {started, waitUntil}
-function jobText(job) {
-  const secs = Math.round((Date.now() - job.started) / 1000);
-  if (job.waitUntil > Date.now()) return `Yapay zekâ şu an yoğun; ${Math.ceil((job.waitUntil - Date.now()) / 1000)} sn sonra yeniden deniyor… (${secs} sn)`;
-  return `Kart hazırlanıyor… ${secs} sn. Okumaya devam edebilirsin, bitince haber veririm.`;
-}
-function paintJob(key) {
-  const job = making.get(key), status = document.getElementById('panel-status');
-  if (!job || !status || status.dataset.word !== key) return;
-  status.textContent = jobText(job);
-  const btn = document.getElementById('panel-make');
-  if (btn) { btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Kart hazırlanıyor…'; }
-}
-function makeCard(word, context, listId = null) {
-  const key = word.toLocaleLowerCase();
-  if (making.has(key)) return;
-  const job = { started: Date.now(), waitUntil: 0 };
-  making.set(key, job);
-  paintJob(key);
-  const timer = setInterval(() => paintJob(key), 1000);
-  (async () => {
-    let card = null;
-    try {
-      // the sentence goes along: the card must contain the meaning the word has HERE
-      const r = await autoAddWords([word], { context, listId, onProgress: (i, n, phase, secs) => { if (phase === 'wait') { job.waitUntil = Date.now() + secs * 1000; paintJob(key); } } });
-      card = r.saved[0] || null;
-      if (card) toast(`Kart eklendi: ${displayWord(card)}`, 'ok', 6000);
-      else toast(r.existing.length ? 'Bu kelimenin kartı zaten var.' : 'Kart hazırlanamadı. Yeniden dene.', 'info', 5000);
-    } catch (err) {
-      if (err.code === 'quota-day') { await queueForTomorrow([word], context, listId); toast(QUOTA_QUEUED, 'info', 7000); } else aiErrorToast(err);
-    } finally {
-      clearInterval(timer); making.delete(key);
-      document.dispatchEvent(new CustomEvent('lk-card-made', { detail: { key, card } }));
-    }
-  })();
+// ---------- "Kartını yap" ----------
+// 2.19: the progress stays visible and the end is always told. 2.27 (the user: the reader may lose cards as Kelime ekle
+// did): the card is made by the one word job (addjob.js), as on Kelime ekle — it goes on while the person reads on,
+// leaves the book or closes the app, and a small button at the bottom of the page shows the job until × is pressed.
+const secs = ms => `${Math.max(0, Math.round(ms / 1000))} sn`;
+/** The job's state for one word: null (not in the job) or {busy, text, again}. */
+function wordJob(key) {
+  const J = currentJob();
+  if (!J || !key) return null;
+  const same = x => x.w.toLocaleLowerCase() === key;
+  if (J.missing.some(same)) return { busy: false, text: 'Kart hazırlanamadı. Yeniden deneyebilirsin.', again: 'Yeniden dene' };
+  if (!J.left.some(same)) return null;
+  if (J.status === 'running') {
+    const live = liveInfo();
+    if (live && live.waitUntil > Date.now()) return { busy: true, text: `Yapay zekâ şu an yoğun; ${Math.ceil((live.waitUntil - Date.now()) / 1000)} sn sonra yeniden deniyor… (${secs(Date.now() - J.startedAt)})` };
+    return { busy: true, text: `Kart hazırlanıyor… ${secs(Date.now() - J.startedAt)}. Okumaya devam edebilirsin; hazır olunca kelime kitapta işaretlenir.` };
+  }
+  if (J.status === 'waiting') return { busy: true, text: `Bağlantı bekleniyor; ${Math.max(0, Math.ceil((J.retryAt - Date.now()) / 1000))} sn sonra kendiliğinden yeniden denenecek.` };
+  return { busy: false, text: J.error?.message ? `Durdu: ${J.error.message}` : 'Durduruldu; kelime bekliyor.', again: 'Devam et' };
 }
 
 export async function render(ctx) {
@@ -250,7 +231,7 @@ export async function render(ctx) {
       listenBtn,
       h('button.icon-btn#reader-menu', { type: 'button', 'aria-label': 'Okuyucu seçenekleri', onclick: () => openMenu() }, icon('more'))),
     viewport,
-    h('div.rd-bottom', counter),
+    h('div.rd-bottom', jobPill(ctx), counter),
     panel);
 
   // ---------- layout & paging ----------
@@ -379,8 +360,29 @@ export async function render(ctx) {
         if (lookup(lexicon, s.textContent, s.closest('.rd-p').textContent, L, spanOffset(s))?.card) { s.classList.add('mine'); s.classList.remove('gl'); }
       }
     }
-    if (!panel.hidden && panel.dataset.word === key && lastSpan?.isConnected) openWord(lastSpan);
+    if (panel.hidden || !lastSpan?.isConnected || !panel.querySelector('#panel-make')) return;
+    const hit = lookup(lexicon, lastSpan.textContent, lastSpan.closest('.rd-p')?.textContent || '', L, spanOffset(lastSpan));
+    if (panel.dataset.word === key || hit?.card || findCardByWord(hit?.lemma || lastSpan.textContent)) openWord(lastSpan);
   };
+  /** The open panel's word in the job: its progress, a wait, a stop (2.27). */
+  function paintWordJob() {
+    const status = panel.querySelector('#panel-status'), btn = panel.querySelector('#panel-make');
+    if (!status || !btn) return;
+    const W = wordJob(status.dataset.word);
+    status.textContent = W?.text || '';
+    btn.disabled = !!W?.busy; btn.classList.toggle('busy', !!W?.busy);
+    btn.textContent = W?.busy ? 'Kart hazırlanıyor…' : W?.again || '+ Kartını yap';
+  }
+  const offJob = onJob(paintWordJob);
+  const jobTick = setInterval(() => { if (!panel.hidden && jobActive(currentJob())) paintWordJob(); }, 1000);
+  /** "Kartını yap": into the word job, with the sentence (the meaning it has HERE) and the book's list. */
+  async function makeCard(word, context) {
+    const btn = panel.querySelector('#panel-make');
+    if (btn) { btn.disabled = true; btn.classList.add('busy'); btn.textContent = 'Kart hazırlanıyor…'; }
+    const list = await bookList();
+    await startJob([{ w: word, l: list.id }], { context, source: 'story' });
+    paintWordJob();
+  }
   document.addEventListener('lk-card-made', onCardMade);
   // Clicks from the keyboard or assistive tech (detail 0) still open a word; taps and mouse clicks do not.
   viewport.addEventListener('click', e => {
@@ -450,7 +452,7 @@ export async function render(ctx) {
       hit?.type ? h('p.muted', hit.type) : null,
       h('div.row', markBtn,
         card ? h('button.btn.small.primary#panel-card', { type: 'button', onclick: () => sheet(cardWithToggle(card), { title: displayWord(card), wide: true }) }, 'Kartı gör')
-          : aiConnected() ? h('button.btn.small.primary#panel-make', { type: 'button', onclick: async () => makeCard(word, context, (await bookList()).id) }, '+ Kartını yap')
+          : aiConnected() ? h('button.btn.small.primary#panel-make', { type: 'button', onclick: () => makeCard(word, context) }, '+ Kartını yap')
           : h('button.btn.small.primary#panel-prepare', { type: 'button', disabled: inPending, onclick: async e => {
             const btn = e.currentTarget; // currentTarget is null after an await
             btn.disabled = true;
@@ -459,8 +461,8 @@ export async function render(ctx) {
             toast(n ? 'Kart hazırlama listesine eklendi. Kelime ekle ekranında hazırlayabilirsin.' : 'Bu kelime zaten listede.');
           } }, inPending ? '✓ Hazırlama listesinde' : '+ Kart hazırlama listesine ekle')),
       status);
-    paintJob(jobKey); // a card already on its way for this word: show its progress, not a fresh button
     panel.hidden = false;
+    paintWordJob(); // a card already on its way for this word: its progress, not a fresh button
     for (const s of flow.querySelectorAll('.w.active')) s.classList.remove('active');
     span.classList.add('active');
     panel.querySelector('#panel-close').focus({ preventScroll: true });
@@ -558,22 +560,8 @@ export async function render(ctx) {
       toast(n ? `${n} kelime hazırlama listesine eklendi; yapay zekâyı bağlayınca kartları yapılır.` : 'Bu kelimeler zaten hazırlama listesinde.', 'info', 6000);
       return;
     }
-    const ctrl = new AbortController(), status = h('p#reader-make-status'), started = Date.now(), p = { done: 0, model: '' };
-    const paint = () => { status.textContent = `${modelLabel(p.model) || 'Yapay zekâ'} hazırlıyor… ${p.done}/${words.length} · ${Math.round((Date.now() - started) / 1000)} sn`; };
-    paint();
-    const timer = setInterval(paint, 1000);
-    const s = sheet(close3 => h('div.col', status, h('p.hint', `Kartlar “${list.name}” listesine eklenir. Bu pencereyi kapatıp okumaya devam edebilirsin; bitince haber veririm.`),
-      h('button.btn.ghost.full#reader-make-stop', { type: 'button', onclick: () => { ctrl.abort('cancel'); close3(); } }, 'Durdur')), { title: 'Kartlar hazırlanıyor' });
-    try {
-      const r = await autoAddWords(words, { context, listId: list.id, signal: ctrl.signal, onProgress: (i, n, phase, x) => {
-        if (phase === 'ask') p.model = x; else if (phase !== 'wait') p.done = Math.min(words.length, i * CHUNK); paint();
-      } });
-      s.close(); resultSheet({ ...r, listName: list.name });
-      for (const card of r.saved) document.dispatchEvent(new CustomEvent('lk-card-made', { detail: { key: '', card } }));
-    } catch (err) {
-      s.close();
-      if (err.code === 'quota-day') { await queueForTomorrow(words, context, list.id); toast(QUOTA_QUEUED, 'info', 7000); } else aiErrorToast(err);
-    } finally { clearInterval(timer); }
+    await startJob(words.map(w => ({ w, l: list.id })), { context, source: 'story' });
+    jobSheet();
   }
   ctx.onLeave(() => {
     if (!closing) savePosition();
@@ -581,7 +569,7 @@ export async function render(ctx) {
     document.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize);
     window.visualViewport?.removeEventListener('resize', onResize);
     document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', savePosition);
-    document.removeEventListener('lk-card-made', onCardMade);
+    document.removeEventListener('lk-card-made', onCardMade); offJob(); clearInterval(jobTick);
     urls.forEach(u => URL.revokeObjectURL(u));
   });
   // first layout after the element is in the document

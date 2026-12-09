@@ -12,6 +12,26 @@ Biçim:
 
 ---
 
+## 2026-12-09 · Claude · 2.27.0
+- **Kullanıcı (2.26 sonrası):** okuyucudaki eski yolu "denetle … düzeltilmesi gereken bir şey varsa yap"; okuyucudan eklenenler aynı
+  arka plan işine: "evet"; "Zor kelimeler" listesine kaydet: "yap bakalım"; fotoğraftan ekleme: "yine beklesin"; sonra görünümü
+  güzelleştirmek için fikir.
+- **Denetim:** okuyucuda tek kelime (`makeCard`) ve işaretliler (`makeMarked`) hâlâ `autoAddWords` ile ekrana bağlıydı: uygulama
+  kapanınca iş gidiyordu (kelime yalnız bellekteydi, bekleme listesine yazılmıyordu), günlük sınır dışındaki hatada hiçbir şey
+  kalmıyordu, toplu sonuç kendiliğinden kapanan pencerede.
+- **Yapılan:** `addjob.startJob(entries, { context, source })` cümleyi bekleme kaydına yazar (yeniden açılınca da isteğe gider);
+  kart kaydedilince `lk-card-made`. `reader.js`: tek kelime ve işaretliler işe (kitabın listesiyle); panelde ilerleme / bekleme /
+  "Durdu: …" + "Devam et" / "Yeniden dene" (`wordJob`); sayfanın altında iş düğmesi (`jobview.jobPill`, alt şerit 40 px) ve
+  pencere (`jobSheet`, "Tamam"). `quickadd.resultSheet` silindi. `study.js`: tur sonunda "Zor kelimeler listesine kaydet (N)"
+  (`saveHard`, liste `hard: true`; kendi listesinde düğme yok). Ekran görüntüsünde bulunup düzeltilen: iş düğmesinde "null" yazısı
+  (`replaceChildren` + null; test "içeriyor mu" diye baktığı için kaçmıştı, artık tam eşitlik) ve düğmenin altının ekrandan taşması.
+- **Görünüm fikirleri (kullanıcıya sunuldu, karar bekliyor):** (1) Almanca artikel renkleri (der/die/das) ve kelime türü şeridi
+  kartta, satırlarda, kart çalışmada — önerilen; (2) kart çalışmada deste görünümü + tur sonunda kısa kutlama — önerilen;
+  (3) Hikâyeler'de iki sütunlu raf, büyük kapaklar; (4) Bugün'deki hafta daireleri o günün çalışmasıyla dolsun; (5) boş ekranlara
+  küçük çizimler; (6) kelime kartına ücretsiz resim (önce birkaç kelimede denenmeli, ~30 sn/resim).
+- **Testler:** mantık 35/35 geçti. Tarayıcı iPhone tam set (30 dosya): 760/760 geçti. Android (t04, t23, t26, t28, t29, t30): 198/198 geçti; Android tam set çalıştırılmadı. Yeni `t30_reader227` (30 kontrol); güncellenen t23, t26. **Gerçek telefonda denenmedi.**
+- **Açık:** gerçek iPhone'da denenmedi. Dinleyerek tekrar ve haftalık özet cevap bekliyor.
+
 ## 2026-12-09 · Claude · 2.26.0
 - **Kullanıcı (2.25 sonrası, 5 iPhone ekran görüntüsüyle):** en önemlisi kelime ekleme: zaman alıyor; "eklendi" penceresi
   kendiliğinden kaybolmasın, × ile kapansın; bazen eklenmiyor ama ilerleme kayboluyor ("10/48'di sonra kayboldu"); başka ekrana

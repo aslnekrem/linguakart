@@ -1,8 +1,9 @@
 // 2.26: how the word job (addjob.js) is shown. On Kelime ekle: a box at the top with the progress, the cards as they
 // are saved and, at the end, the result — it stays until × is pressed (the user: "eklendi diye popup kaybolmasın").
 // On the other screens with tabs: a small bar above the tabs (tap it: Kelime ekle). Errors are written there in full,
-// not in a toast that disappears.
-import { h, icon, toast } from './ui.js';
+// not in a toast that disappears. 2.27: in the reader (full screen, no tab bar) a small button at the bottom shows the
+// job; a tap opens the same box in a window.
+import { h, icon, toast, sheet } from './ui.js';
 import { state } from './state.js';
 import * as ai from './ai.js';
 import { displayWord } from './model.js';
@@ -34,8 +35,9 @@ export function jobStatus(J, live = liveInfo()) {
     sub: J.missing.length ? `${J.missing.length} kelime hazırlanamadı.` : J.quota.length ? `${J.quota.length} kelime yarına kaldı.` : 'Görmek için dokun.' };
 }
 
-/** The box on Kelime ekle. onEnd(): the screen redraws its own parts (the waiting words, the list counts). */
-export function jobPanel(ctx, { onEnd = () => {} } = {}) {
+/** The box on Kelime ekle. onEnd(): the screen redraws its own parts (the waiting words, the list counts).
+ *  inSheet (2.27): shown in a window — the window has its own ×, so the result is closed with "Tamam". */
+export function jobPanel(ctx, { onEnd = () => {}, inSheet = false } = {}) {
   const el = h('div.job#add-job', { 'aria-live': 'polite', hidden: true });
   let last = '';
   const paint = () => {
@@ -49,7 +51,7 @@ export function jobPanel(ctx, { onEnd = () => {} } = {}) {
     el.className = 'job job-' + S.kind;
     const close = h('button.icon-btn.job-x#add-result-close', { type: 'button', 'aria-label': 'Kapat', onclick: () => dismissJob() }, icon('close'));
     const lead = S.kind === 'run' || S.kind === 'wait' ? h('span.job-spin', { 'aria-hidden': 'true' }) : icon(S.kind === 'ok' ? 'check' : S.kind === 'err' ? 'warn' : 'stop');
-    const head = h('div.job-head', lead, h('strong.job-title', S.title), jobActive(J) ? h('span.job-count#add-job-count', S.count) : close);
+    const head = h('div.job-head', lead, h('strong.job-title', S.title), jobActive(J) ? h('span.job-count#add-job-count', S.count) : inSheet ? null : close);
     const cards = J.saved.map(id => state.byId.get(id)).filter(Boolean);
     const recent = cards.slice(-30).reverse();
     const links = recent.length ? h('ul.result-cards#add-job-cards', recent.map(c => h('li', h('a', { href: '#/kelime/' + c.id },
@@ -60,7 +62,7 @@ export function jobPanel(ctx, { onEnd = () => {} } = {}) {
       put(el, head,
         h('div.job-bar', h('i', { style: `width:${Math.round(100 * doneCount(J) / Math.max(1, J.total))}%` })),
         h('p.job-sub#add-job-sub', S.sub),
-        h('p.job-note', `Başka ekranlara geçebilirsin; hazır olan kartlar hemen kaydedilir${names.length ? ` ve ${quoted(names)} listesine girer` : ''}.`),
+        h('p.job-note', `${inSheet ? 'Pencereyi kapatıp okumaya devam edebilirsin' : 'Başka ekranlara geçebilirsin'}; hazır olan kartlar hemen kaydedilir${names.length ? ` ve ${quoted(names)} listesine girer` : ''}.`),
         cards.length ? h('p.job-done-label', `Eklenenler (${cards.length})`) : null, links, more,
         h('div.row-end',
           S.kind === 'wait' ? h('button.btn.primary.small#add-job-retry', { type: 'button', onclick: () => retryJob() }, 'Şimdi dene') : null,
@@ -79,7 +81,8 @@ export function jobPanel(ctx, { onEnd = () => {} } = {}) {
           cards.length ? h('button.btn.ghost.small#add-undo', { type: 'button', onclick: async () => {
             const n = await undoJob(); toast(`${n} kart geri alındı.`, 'info');
           } }, 'Geri al') : null,
-          J.missing.length ? h('button.btn.primary.small#add-result-retry', { type: 'button', onclick: () => retryJob() }, `Kalan ${J.missing.length} kelimeyi yeniden dene`) : null)));
+          J.missing.length ? h('button.btn.primary.small#add-result-retry', { type: 'button', onclick: () => retryJob() }, `Kalan ${J.missing.length} kelimeyi yeniden dene`) : null,
+          inSheet ? h(J.missing.length ? 'button.btn.ghost.small#job-ok' : 'button.btn.primary.small#job-ok', { type: 'button', onclick: () => dismissJob() }, 'Tamam') : null)));
       return;
     }
     // stopped or error: nothing is lost — the words wait (also on this screen, "N kelime kart bekliyor")
@@ -90,6 +93,38 @@ export function jobPanel(ctx, { onEnd = () => {} } = {}) {
       h('div.row-end',
         ['key', 'nokey', 'billing'].includes(J.error?.code) ? h('a.btn.ghost.small', { href: '#/ai' }, 'Yapay zekâ bağlantısı') : null,
         waiting(J) ? h('button.btn.primary.small#add-job-retry', { type: 'button', onclick: () => retryJob() }, S.kind === 'stop' ? 'Devam et' : 'Yeniden dene') : null));
+  };
+  const off = onJob(paint);
+  const tick = setInterval(() => { if (jobActive(currentJob())) paint(); }, 1000);
+  ctx.onLeave(() => { off(); clearInterval(tick); });
+  paint();
+  return el;
+}
+
+/** The box in a window (2.27, the reader). It closes by itself when the job is closed (Tamam or ×). */
+export function jobSheet() {
+  const leave = [];
+  let s = null;
+  const off = onJob(() => { if (!currentJob()) s?.close(); });
+  s = sheet(jobPanel({ onLeave: fn => leave.push(fn) }, { inSheet: true }), { title: 'Kelime kartları', onClose: () => { off(); leave.forEach(fn => fn()); } });
+  return s;
+}
+
+/** A small button for a full-screen page (2.27, the reader): "Kartlar hazırlanıyor · 2 / 5", at the end "3 kart
+ *  eklendi" with × — it stays until × is pressed, as the bar above the tabs. A tap opens the box in a window. */
+export function jobPill(ctx) {
+  const el = h('div.job-pill#job-pill', { hidden: true });
+  const paint = () => {
+    const J = currentJob();
+    el.hidden = !J;
+    if (!J) { el.replaceChildren(); return; }
+    const S = jobStatus(J), active = jobActive(J);
+    el.className = 'job-pill jp-' + S.kind;
+    put(el,
+      h('button.jp-main#job-pill-open', { type: 'button', onclick: () => jobSheet() },
+        active ? h('span.job-spin', { 'aria-hidden': 'true' }) : icon(S.kind === 'ok' ? 'check' : S.kind === 'err' ? 'warn' : 'stop'),
+        h('span', active ? `${S.title} · ${S.count}` : S.title)),
+      active ? null : h('button.icon-btn.jp-x#job-pill-close', { type: 'button', 'aria-label': 'Kapat', onclick: () => dismissJob() }, icon('close')));
   };
   const off = onJob(paint);
   const tick = setInterval(() => { if (jobActive(currentJob())) paint(); }, 1000);

@@ -4,7 +4,7 @@
 // back at the end of the round ("Bilmediklerini tekrar et") until every card is known. "Geri al" takes back the last
 // answer (also its record). Before 2.25: ‹ Önceki / Çevir / Sonraki ›, and looking at a card changed no schedule.
 import { h, icon, todayKey, toast } from '../ui.js';
-import { state, cardsOfList, setReview } from '../state.js';
+import { state, cardsOfList, setReview, createList, saveList } from '../state.js';
 import { back, go } from '../main.js';
 import { cardView, flipCard } from '../cardview.js';
 import { recordStudy } from '../db.js';
@@ -39,6 +39,20 @@ export function shuffle(items) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+// 2.27 (the user: "yap bakalım"): the cards not known at the end of a round go into ONE list with a tap — "Zor
+// kelimeler" — and that list's play button (Listeler) then shows only them. The list is marked (hard: true), so a new
+// name keeps it; a list the person made with that name is taken over.
+export const HARD_NAME = 'Zor kelimeler';
+export const hardList = () => state.lists.find(l => l.hard) || state.lists.find(l => l.name.toLocaleLowerCase('tr') === HARD_NAME.toLocaleLowerCase('tr')) || null;
+/** Puts the cards into the "Zor kelimeler" list (made when missing). Returns {list, added}. */
+export async function saveHard(ids) {
+  const list = hardList() || await createList(HARD_NAME);
+  const fresh = [...new Set(ids)].filter(id => !list.cardIds.includes(id) && state.byId.has(id));
+  const saved = { ...list, hard: true, cardIds: [...list.cardIds, ...fresh] };
+  await saveList(saved);
+  return { list: saved, added: fresh.length };
+}
+
 const srcLabel = src => src.startsWith('list:') ? (state.lists.find(l => l.id === src.slice(5))?.name || 'Liste') : src.startsWith('ids:') ? 'Bugünün yeni kartları'
   : { all: 'Tüm kartlar', due: 'Tekrar zamanı gelenler', new: 'Yeni kartlar' }[src] || 'Kart';
 
@@ -212,11 +226,21 @@ export function render(ctx) {
     progress.textContent = ''; bar.firstChild.style.width = '100%';
     const quiz = primary => h(primary ? 'button.btn.primary#study-quiz' : 'button.btn.ghost#study-quiz', { type: 'button', onclick: () => go(quizHref(), { replace: true }) }, icon('quiz'), 'Şimdi Quiz yap');
     const left = S.no.length;
+    const onHard = src === 'list:' + (hardList()?.id || '-');
+    const saveBtn = left && !onHard ? h('button.btn.ghost#study-save-hard', { type: 'button', onclick: async () => {
+      saveBtn.disabled = true;
+      try {
+        const { list, added } = await saveHard(S.no);
+        saveBtn.replaceChildren(icon('check'), `“${list.name}” listesinde`);
+        toast(added ? `${added} kelime “${list.name}” listesine eklendi. Listeler’de oynat düğmesiyle yalnız onları çalışabilirsin.` : `Bu kelimeler zaten “${list.name}” listesinde.`, 'ok', 6000);
+      } catch (e) { saveBtn.disabled = false; toast('Listeye eklenemedi: ' + e.message, 'error'); }
+    } }, icon('list'), `Zor kelimeler listesine kaydet (${left})`) : null;
     if (left) {
       stage.replaceChildren(h('div.empty.finish#study-round',
         h('h2', S.round === 1 ? 'Tur bitti' : `${S.round}. tur bitti`),
         h('div.round-score', h('span.t-no', h('b', String(left)), 'bilmiyorum'), h('span.t-yes', h('b', String(S.yes)), 'biliyorum')),
         h('button.btn.primary#study-again', { type: 'button', onclick: nextRound }, icon('repeat'), `Bilmediklerini tekrar et (${left})`),
+        saveBtn,
         state.cards.length >= 4 ? quiz(false) : null,
         h('button.btn.ghost', { type: 'button', onclick: close }, 'Kapat')));
     } else {

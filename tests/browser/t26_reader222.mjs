@@ -68,7 +68,7 @@ export default async function () {
 
   // ---------- a card from the reader goes into the book's list ----------
   await t.holdEl('.t-liegt'); await t.click('#panel-make');
-  await t.waitFor(`/Kart eklendi/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 10000);
+  await t.waitFor(`/1 kart eklendi/.test(document.querySelector('#job-pill')?.textContent || '') ? 1 : null`, 10000);
   const lists = await t.db('lists', 'de');
   const bookList = lists.find(l => l.bookId === bookId);
   t.check('kitabın listesi oluştu, yeni kart içinde', !!bookList && bookList.name === 'Der verlorene Schlüssel' && bookList.cardIds.length === 1, JSON.stringify(lists.map(l => [l.name, l.cardIds.length])));

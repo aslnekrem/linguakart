@@ -47,8 +47,10 @@ export const jobActive = J => !!J && (J.status === 'running' || J.status === 'wa
 export const doneCount = J => J.total - J.left.length;
 
 /** Adds words to the job (a new one when none is open) and starts it. entries: [{w, l}] (l: list id or '').
- *  The words also go into the waiting list, so nothing is lost if the app is closed. Returns how many were added. */
-export async function startJob(entries) {
+ *  The words also go into the waiting list, so nothing is lost if the app is closed. Returns how many were added.
+ *  2.27 (the reader): context = {word: the sentence it was met in} — kept with the waiting word, so the card gets the
+ *  meaning the word has THERE, also after a restart; source = how the waiting list shows it ('story' from a book). */
+export async function startJob(entries, { context = {}, source = 'add' } = {}) {
   const lang = state.lang;
   let J = load(lang);
   if (!J || J.status === 'done') {
@@ -64,7 +66,7 @@ export async function startJob(entries) {
   }
   // the same words again after a stop or an error: the job goes on with them
   if (!fresh.length && (jobActive(J) || !J.left.length)) return 0;
-  for (const [l, words] of groups(fresh)) await addPending(words, 'add', {}, l || null);
+  for (const [l, words] of groups(fresh)) await addPending(words, source, context, l || null);
   J.left.push(...fresh); J.total += fresh.length;
   if (J.status !== 'running') { J.status = 'running'; J.error = null; J.retries = 0; }
   save(J); emit();
@@ -183,6 +185,8 @@ async function batch(J, R, { words, listId }) {
     J.invalid.push(...parsed.items.filter(i => i.status === 'invalid').map(i => ({ word: i.draft?.word || '?', why: i.errors[0] || '' })));
     J.missing.push(...missing.map(w => ({ w, l: listId || '' })));
     done(J, ask, listId);
+    // the reader marks the word as "mine" in the text and an open word panel shows "Kartı gör"
+    if (typeof document !== 'undefined') for (const card of saved) document.dispatchEvent(new CustomEvent('lk-card-made', { detail: { key: card.word.toLocaleLowerCase(), card } }));
   });
 }
 function done(J, words, listId) {
@@ -199,7 +203,7 @@ async function settle(J, R) {
   if (!e) { if (J.left.length) return pump(); finish(J); return; }      // words added while the last batch ran
   if (e.code === 'quota-day') {
     // the rest waits for Google's next day and is prepared by itself then, each word into its list (as before)
-    for (const [l, words] of groups(J.left)) await queueForTomorrow(words, {}, l || null);
+    for (const [l, words] of groups(J.left)) await queueForTomorrow(words, pendingContext(words), l || null);
     J.quota.push(...J.left.map(x => x.w)); J.left = [];
     finish(J);
     return;

@@ -1,7 +1,7 @@
-// Direct adding: words -> connected AI -> cards saved at once (with an undo), used by
-// Kelime ekle, the reader's word panel and the "words waiting" banner.
-import { h, icon, toast, sheet, todayKey } from './ui.js';
-import { state, importCards, removePending, deleteCard, addPending, pendingContext } from './state.js';
+// Direct adding: words -> connected AI -> cards saved at once. Since 2.26/2.27 Kelime ekle, a list's own add box and
+// the reader use the word job (addjob.js); autoAddWords is left for the words that waited for the daily limit.
+import { toast, todayKey } from './ui.js';
+import { state, importCards, removePending, addPending, pendingContext } from './state.js';
 import * as db from './db.js';
 import { parseCardPack, displayWord, cardKey } from './model.js';
 import * as ai from './ai.js';
@@ -43,27 +43,6 @@ export async function autoAddWords(words, { onProgress, signal, listId = null, c
     invalid: parsed.items.filter(i => i.status === 'invalid').map(i => ({ word: i.draft?.word || '?', why: i.errors[0] || '' })),
     missing,
   };
-}
-
-/** Short summary after a direct add: what was added (tap to open), what was skipped, and "undo". */
-export function resultSheet(r, { onUndo, onRetry } = {}) {
-  if (!r.saved.length && !r.existing.length && !r.invalid.length && !r.missing.length) return;
-  sheet(close => h('div.add-result#add-result',
-    r.saved.length ? h('ul.result-cards', r.saved.slice(0, 30).map(c => h('li', h('a', { href: '#/kelime/' + c.id, onclick: () => close() },
-      h('strong', displayWord(c)), h('span', c.meanings.find(m => m.tr)?.tr || ''), icon('chevron'))))) : null,
-    r.saved.length > 30 ? h('p.muted', `… ve ${r.saved.length - 30} kart daha.`) : null,
-    r.listName ? h('p.ok-text#add-result-list', `Hepsi “${r.listName}” listesinde.`) : null,
-    r.existing.length ? h('p.muted', `Zaten vardı: ${r.existing.join(', ')}`) : null,
-    r.missing.length ? h('p.warn', `Hazırlanamadı: ${r.missing.join(', ')}. Yazımı kontrol edip yeniden dene.`) : null,
-    r.invalid.length ? h('p.warn', `Hatalı geldi, eklenmedi: ${r.invalid.map(x => x.word).join(', ')}`) : null,
-    h('div.row-end',
-      r.saved.length ? h('button.btn.ghost#add-undo', { type: 'button', onclick: async () => {
-        for (const c of r.saved) await deleteCard(c.id);
-        close(); toast(`${r.saved.length} kart geri alındı.`, 'info'); onUndo?.();
-      } }, 'Geri al') : null,
-      r.missing.length && onRetry ? h('button.btn.primary#add-result-retry', { type: 'button', onclick: () => { close(); onRetry(); } }, `Kalan ${r.missing.length} kelimeyi yeniden dene`) :
-      h('button.btn.primary#add-result-ok', { type: 'button', onclick: () => close() }, 'Tamam'))),
-  { title: r.saved.length ? `${r.saved.length} kart eklendi` : 'Yeni kart eklenmedi' });
 }
 
 /** Turns a failure into one toast. */

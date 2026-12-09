@@ -1,1 +1,1 @@
-{"version":"2.26.0","date":"2026-12-09","notes":"Kelime ekleme arka planda sürer ve yarıda kaybolmaz; sonuç × ile kapatana kadar kalır. Listeler arasında kopyala/taşı, listeye birkaç kelime birden ekle, listeyi karışık sırayla kartlarla çalış."}
+{"version":"2.27.0","date":"2026-12-09","notes":"Kitaptan kart yapmak da arka planda sürer ve yarıda kalmaz. Kart çalışmanın sonunda bilmediklerini tek dokunuşla “Zor kelimeler” listesine kaydet."}
