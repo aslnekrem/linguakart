@@ -12,6 +12,20 @@ Biçim:
 
 ---
 
+## 2026-12-13 · Claude · 2.28.1
+- **Kullanıcı (iPhone ekran görüntüsü, sert):** son sürümde alttaki sekmelerin yalnız üst yarısı görünüyor. Ayrıca: düğmeler
+  basınca tepki versin (mümkün mü, zor mu), görsel iyileştirme / sadeleştirme fikirleri.
+- **Neden (benim hatam):** 2.26'da ana ekran uygulamasında alt çubukları `top: 100lvh` ile yerleştirdim; kullanıcının iPhone'unda
+  `100lvh` ekrandan uzun. Test tarayıcısı `display-mode: standalone`'u taklit edemediği için kural hiç denenmemişti.
+- **Yapılan:** `main.js` `html.standalone` sınıfı ve ölçülen `--app-h` (yalnız büyür ya da genişlikle değişir); `app.css` alt
+  çubuklar (sekme, iş çubuğu, seçim çubuğu) `html.ios.standalone` ile `--app-h`'ye bağlı. Basılı görünüm: `touchstart` dinleyicisi
+  (iPhone `:active` için şart), düğme/kutucuk/sekme/simge düğmesi/filtre çipi %5 küçülür ve solar, + %12, satırlar ve menüler açık
+  zemin; Hareketi azalt'ta küçülme yok. Yeni `t32_bars2281` (13 kontrol: sınıfla ana ekran durumu, klavye gibi küçülme, yan çevirme,
+  Kelimeler › Seç çubuğu, basılı görünüm `CSS.forcePseudoState` ile).
+- **Testler:** mantık 35/35 geçti. Tarayıcı iPhone tam set (32 dosya): 798/798 geçti. Android (t01, t13, t24, t28, t31, t32):
+  196/196 geçti; Android tam set çalıştırılmadı. **Gerçek telefonda denenmedi.**
+- **Açık:** gerçek iPhone'da denenmedi (çubuğun yeri, basılı görünüm). Kullanıcıya görsel fikirler soruldu (DEVIR §4, karar bekliyor).
+
 ## 2026-12-10 · Claude · sürüm yok
 - **Kullanıcı:** ara geçiş denemesini yedek yoluyla değil, Claude'un kendisinin hazırlamasını istedi: ~50 sayfalık kitap,
   hikâyeye özel 20 resim, 20 kart; yalnız bilgisayarda görmek için. Depo dışında `Deneme-kitap/` hazırlandı (DEVIR §4 "Deneme

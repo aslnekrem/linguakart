@@ -476,8 +476,12 @@ h3.cv-label { font-size: 1em; margin: 0 0 2px; }
   @keyframes screen-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   .sheet { animation: sheet-in .22s cubic-bezier(.2, .8, .2, 1) both; }
   @keyframes sheet-in { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
-  .btn:active:not(:disabled), .tile:active, .option:active:not(:disabled), .tab:active { transform: scale(.97); }
-  .btn, .tile, .option, .tab { transition: transform .12s ease, background-color .15s ease, border-color .15s ease; }
+  /* 2.28.1 (the user: buttons should react when pressed): they shrink a little more, the + of Ekle most */
+  .btn:active:not(:disabled), .tile:active, .option:active:not(:disabled), .icon-btn:active:not(:disabled), .fchip:active { transform: scale(.95); }
+  .tab:active { transform: scale(.92); }
+  .tab.add-tab:active { transform: none; }
+  .tab.add-tab:active .plus { transform: scale(.88); }
+  .btn, .tile, .option, .tab, .icon-btn, .fchip, .tab.add-tab .plus { transition: transform .12s ease, opacity .12s ease, background-color .15s ease, border-color .15s ease; }
 }
 .btn.busy { position: relative; }
 .btn.busy::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 7px; height: 3px; border-radius: 3px; background: currentColor; opacity: .55;
@@ -1022,12 +1026,18 @@ button.wchip.more { border: 0; cursor: pointer; font: inherit; font-weight: 600;
 html.ios .word-row { content-visibility: visible; }
 /* iPhone home-screen app: after the keyboard closes iOS sometimes keeps measuring the screen as if it were still open,
    and bottom: 0 left the tab bar in the middle of the screen (the user's screenshot; 2.22.4's re-measuring did not
-   help). 100lvh is the screen's real height and does not change with the keyboard: the bars hang from it. */
-@media (display-mode: standalone) {
-  html.ios .tabbar { top: 100lvh; bottom: auto; transform: translateY(-100%); }
-  html.ios #jobbar { top: calc(100lvh - var(--tabbar-h) - var(--safe-bottom) - 10px); bottom: auto; transform: translateY(-100%); }
-  html.ios .action-bar { top: calc(100lvh - var(--tabbar-h) - var(--safe-bottom) - 9px); bottom: auto; transform: translateY(-100%); }
-}
+   help). The bars hang from the screen height main.js measured (--app-h), which an open keyboard does not shrink.
+   2.26 used 100lvh here: on the user's iPhone that was taller than the screen and cut the tab bar in half (2.28.1). */
+html.ios.standalone .tabbar { top: var(--app-h, 100%); bottom: auto; transform: translateY(-100%); }
+html.ios.standalone #jobbar { top: calc(var(--app-h, 100%) - var(--tabbar-h) - var(--safe-bottom) - 10px); bottom: auto; transform: translateY(-100%); }
+html.ios.standalone .action-bar { top: calc(var(--app-h, 100%) - var(--tabbar-h) - var(--safe-bottom) - 9px); bottom: auto; transform: translateY(-100%); }
+/* 2.28.1: pressed look (with "Reduce motion" too, there without the shrinking): buttons fade a little as on iPhone,
+   rows and menu lines get a light background (rows do not shrink: a list would twitch while it is scrolled). */
+.btn:active:not(:disabled), .tile:active, .option:active:not(:disabled), .icon-btn:active:not(:disabled), .fchip:active, .tab:active { opacity: .72; }
+.tab.add-tab:active { opacity: 1; }
+.tab.add-tab:active .plus { opacity: .8; }
+.word-row:active, .menu-item:active, .pick-row:active, .list-row:active, .menu-row:active { background-color: var(--surface-2); }
+.book-cover:active, .banner:active { opacity: .8; }
 /* 2.27: the word job in the reader — a small button left of the page counter. It hangs in the bottom strip
    (position: absolute), so the strip and the page size never change when it comes and goes; the strip is 40 px high
    (was 30) so the button fits above the home bar. */

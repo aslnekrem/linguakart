@@ -28,11 +28,11 @@ import { applyTheme } from './settings.js';
 import { startBadge } from './badge.js';
 import { initUpdates } from './updates.js';
 import { renewOldCards } from './quickadd.js';
-import { platform } from './screens/install.js';
+import { platform, isStandalone } from './screens/install.js';
 import { mountJobBar, jobBarRoute } from './jobview.js';
 import { resumeJob } from './addjob.js';
 
-export const VERSION = '2.28.0';
+export const VERSION = '2.28.1';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -87,8 +87,25 @@ function parse(hash) {
 // screens (and out of the reader in the middle of a page turn). There the app keeps ONE history entry and goes back
 // with its own list of screens (the ‹ buttons). Android keeps the history: its Back button should go back a screen.
 const ownHistory = platform() === 'ios';
-// 2.26: iPhone-only CSS (app.css: the bars hung from the screen's real height, rows always drawn)
+// 2.26: iPhone-only CSS (app.css: the bars hung from the screen's height, rows always drawn)
 document.documentElement.classList.toggle('ios', ownHistory);
+// 2.28.1: the home-screen app as a class (tests can set it; Chrome cannot pretend display-mode: standalone)
+document.documentElement.classList.toggle('standalone', isStandalone());
+// 2.28.1: the bars of the iPhone home-screen app hang from the screen height measured here (app.css --app-h). 2.26
+// used 100lvh, which on the user's iPhone was taller than the screen: the tab bar was cut in half (the user's screenshot,
+// 13.12.2026). The height only grows, or changes with the width (turning the phone): an open keyboard, or iOS still
+// measuring as if it were open after it closed (2.22.4), never pulls the bars up into the middle of the screen.
+let appW = 0, appH = 0;
+function measureApp() {
+  const w = window.innerWidth, hgt = window.innerHeight;
+  if (!hgt || (w === appW && hgt <= appH)) return;
+  appW = w; appH = hgt;
+  document.documentElement.style.setProperty('--app-h', hgt + 'px');
+}
+measureApp();
+window.addEventListener('resize', measureApp);
+// 2.28.1: iPhone shows the pressed look of a button (:active, app.css) only when the page listens to touches
+document.addEventListener('touchstart', () => {}, { passive: true });
 // 2.22.4: iPhone sometimes keeps measuring the screen as if the keyboard were still open after it closed (or when the
 // app comes back from the background): the tab bar then floats in the middle of the screen and the rows below it stay
 // blank (the user's screenshot of Kelimeler, 08.12.2026). A one-pixel scroll and a nudge of the bar make Safari measure

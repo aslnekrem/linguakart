@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.28.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.28.1** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -134,6 +134,13 @@ girmez): `hikaye.json` (B1, 20 bölüm, ~4400 kelime ≈ iPhone boyunda 45 sayfa
 kart, `parseCardPack` uyarısız), `yukle.html` (uygulamanın kendi `parseStory`/`parseCardPack`/`db.write` koduyla aynı adresteki
 uygulamaya yazar; sabit kimlikler, yeniden açınca çoğaltmaz), `Ac.bat` (yerel sunucuyu başlatır, sayfayı açar). Kullanıcının
 değerlendirmesi bekleniyor; beğenirse sonraki adım (telefona taşıma, büyütme) konuşulur. Bulunan iki uygulama hatası §13 madde 10–11.
+**13.12.2026 (2.28.1 ile):** kullanıcı düğmelerin basınca tepki vermesini istedi (2.28.1'de yapıldı) ve görsel iyileştirme /
+sadeleştirme fikri sordu. Önerilenler (karar bekliyor): (1) işi yapan düğme sonucu kendisi gösterir: "Kaydet", "Kartını yap",
+"Listeye ekle" bir an yeşil ✓ olur (şimdi sonuç yalnız alttaki bildirimde) — önerilen; (2) çalışmadan Bugün'e dönünce hedef halkası
+ve günün dairesi dolarak artar (Hareketi azalt'ta anında); (3) Bugün › "Kelimelerin" kutusundaki sayıya dokununca o kelimeler
+açılır (ör. 8 Öğreniliyor); (4) sadeleştirme: Bugün'de tekrar için iki düğme var ("Tekrara başla" = Quiz, "Kartlarla hızlı
+tekrar" = kaydırmalı kartlar), hangisi kalsın ya da ikisi mi kalsın kullanıcının kararı. Titreşim: iPhone'da web uygulaması
+titreştiremez (Safari izin vermiyor), Android'de olur.
 
 ---
 
@@ -467,6 +474,8 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Uygulama simgesi değişince | Ekranlar kendiliğinden güncellenir; **ana ekran simgesi iPhone'da yalnız uygulama silinip yeniden eklenince** değişir. Ana ekrandaki uygulamanın verileri Safari'den ayrıdır; silmek kartları da silebilir → önce Profil › Yedekleme › yedek indir, yeniden ekleyince yedekten geri yükle; yapay zekâ anahtarı yedekte yoktur, yeniden yapıştırılır. Android Chrome simgeyi kendisi günceller (bir gün kadar sürebilir) |
 | **Android** (Chrome) | Kurulum: Chrome ⋮ › "Uygulamayı yükle / Ana ekrana ekle"; Chrome teklif ederse uygulamada "Uygulamayı yükle" düğmesi çıkar. Tarayıcı geçmişi korunur (telefonun geri tuşu ekranlar arasında geri gider); uygulamanın ‹ geri düğmesi her iki telefonda da açık sekmenin kendi yığınını kullanır (2.21.1; önce Android'de `history.back()` başka sekmeye düşebiliyordu). Testler: `LK_DEVICE=android` (§9) |
 | Sekme çubuğu ekranın ortasında, altında boş satırlar (2.22.4, kullanıcının ekran görüntüsü, "bazen"; 09.12.2026'da yine) | Klavye kapandıktan sonra iOS sayfa ölçüsünü bazen küçük bırakıyor; sabit alt çubuk eski ölçüye göre yerleşiyor, altındaki satırlar `content-visibility` yüzünden çizilmiyor. 2.22.4 `remeasure()` (1 px kaydırıp geri alma) **yetmedi**. 2.26: ana ekran uygulamasında (`display-mode: standalone`, `html.ios`) alt çubuklar `bottom: 0` yerine `top: 100lvh` + `translateY(-100%)` ile yerleşir (`100lvh` ekranın gerçek boyu, klavyeyle değişmez; iş çubuğu ve seçim çubuğu da); iPhone'da `.word-row` için `content-visibility: visible`. Masaüstünde normal ölçüde konumlar aynı çıktı; **gerçek iPhone'da denenmedi** |
+| Sekme çubuğunun yalnız üst yarısı görünüyor (2.26–2.28.0, ana ekran uygulaması, kullanıcının ekran görüntüsü 13.12.2026) | 2.26'nın `top: 100lvh` kuralı: kullanıcının iPhone'unda (393×852, iOS 26) `100lvh` ekrandan uzun, çubuğun alt kısmı ekranın dışında. Test tarayıcısı `display-mode: standalone`'u taklit edemiyordu (Chrome komutu kabul ediyor ama eşleşmiyor), kural hiç denenmemişti. 2.28.1: `main.js` `html.standalone` sınıfını koyar (`isStandalone()`) ve ekran yüksekliğini ölçer (`--app-h` = `innerHeight`; yalnız büyürse ya da genişlik değişirse güncellenir: klavye ve klavye sonrası yanlış ölçü çubukları yukarı çekmez). Alt çubuklar `html.ios.standalone` ile `top: var(--app-h)` + `translateY(-100%)`. `t32` sınıfı test içinde koyar. **Gerçek iPhone'da denenmedi.** Ders: `lvh/svh/dvh`'ye iPhone'da güvenme; ölçülen yüksekliği kullan |
+| Düğmeye basınca hiçbir şey olmuyor (iPhone) | iOS Safari `:active` görünümünü yalnız sayfada dokunma dinleyicisi varsa gösterir; `-webkit-tap-highlight-color: transparent` da açıktı. 2.28.1: `main.js` boş `touchstart` dinleyicisi (passive); düğmeler basınca %5 küçülür (+ %12) ve solar, satırlar/menüler açık zemin alır (kaydırırken titremesin diye küçülmez); Hareketi azalt'ta yalnız solma |
 | Üstte kırmızı/renkli şerit (09.12.2026, kullanıcı: "neden orada") | iOS 26 Safari durum çubuğunu ekranın üstüne yakın sabit öğenin rengine boyar: üstte çıkan kırmızı hata bildirimi şeridi boyatıyordu. 2.26: bildirimler altta (sekmelerin üstünde) ya da açık pencerenin içinde; okuyucuda üstte kalır (orada alt çubuk var). **Gerçek iPhone'da denenmedi** |
 | Klavye açılınca alttaki pencere klavyenin altında (09.12.2026, liste ⋯ "Yeni kelime ekle") | iOS klavyesi sayfanın ölçüsünü değiştirmez. 2.26 `ui.fitLayer()`: pencerede yazı kutusu odaktayken arka plan ve pencere `visualViewport` ölçüsüne sığdırılır (`--vvh`, `--vvtop`). **Gerçek iPhone'da denenmedi** |
 | A–Z harf şeridi (2.24) | Şeritte `touch-action: none` ve dokunma olayları (pointer capture): parmakla kayınca sayfa kaymaz, harf değişir. **Gerçek iPhone'da denenmedi** |
@@ -573,6 +582,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.28.1 | Ana ekran uygulamasında sekme çubuğunun yarısı ekranın dışındaydı (2.26'daki `100lvh`, kullanıcının ekran görüntüsü): çubuklar artık `main.js`'in ölçtüğü `--app-h`'ye bağlı; düğmelerde basılı görünüm (iPhone'da ilk kez görünür) |
 | 2.28.0 | Almanca artikel renkleri ve İngilizce kelime türü şeridi (kart, satırlar, kart çalışma); kart çalışmada deste ve tur sonunda kısa konfeti (Hareketi azalt'ta yok); Hikâyeler'de iki sütunlu kitap rafı; Bugün'de günün kartıyla dolan hafta halkaları (`studyDays`); hedef halkası artık doluyor (`h()` CSS değişkeni hatası) |
 | 2.27.0 | Okuyucudan kart yapma da arka plan işinde (kitaptan çıkınca, uygulama kapanınca sürer; cümle saklanır; sayfanın altında iş düğmesi, sonuç penceresi "Tamam"; panelde "Durdu" + "Devam et"); kart çalışma tur sonunda "Zor kelimeler listesine kaydet" |
 | 2.26.0 | Kelime ekleme arka planda tek iş: ekrandan çıkınca sürer, kartlar 5'erli hazır oldukça kaydedilir, uygulama kapanırsa açılışta, bağlantı koparsa kendiliğinden devam; sonuç × ile kapanana kadar durur; sekmelerin üstünde küçük ilerleme çubuğu; bildirimler altta (iOS 26 kırmızı şerit); listede kopyala/taşı, tek dokunuşla hedef liste; liste ⋯ "Yeni kelime ekle" çok satırlı ve klavyenin üstünde; Listeler'de oynat düğmesi (karışık); iPhone ana ekranda alt çubuk `100lvh`'ye göre |

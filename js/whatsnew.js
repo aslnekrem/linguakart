@@ -1,6 +1,9 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.28.1', title: 'Alttaki düğmeler yine tam görünüyor', items: [
+    'Ana ekrandan açılan uygulamada alttaki sekmelerin (Bugün, Kelimeler, Ekle…) yalnız üst yarısı görünüyordu. Düzeldi.',
+    'Düğmeler basınca tepki verir: hafifçe küçülür ve solar, ortadaki + daha belirgin. Satırlara ve menülere basınca açık renkli bir zemin belirir.'] },
   { version: '2.28.0', title: 'Daha renkli ve daha keyifli', items: [
     'Almanca isimler artikel rengiyle: der mavi, die kırmızı, das yeşil. Kartın sol kenarında ve Kelimeler listesinde ince bir renkli şerit var; artikeli akılda tutmaya yardım eder. İngilizcede şeridin rengi kelime türünü gösterir: isim mavi, fiil turuncu, sıfat mor, zarf yeşil.',
     'Kart çalışırken sıradaki kartların kenarı arkada görünür, deste gibi. Tur bitince kısa bir konfeti olur (telefonda “Hareketi azalt” açıksa olmaz).',
