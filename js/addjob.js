@@ -20,6 +20,10 @@ const TRANSIENT = ['network', 'timeout', 'server', 'quota', 'format', 'empty', '
 const cache = new Map();                   // lang -> job (the stored copy, read once)
 const subs = new Set();
 let runner = null, retryTimer = 0, chain = Promise.resolve();
+// 2.30: a result that ended before this start of the app is not shown again (the user, 13.12.2026: 48 words added,
+// the app closed and opened, "48 kelime hâlâ oradaydı"). Nothing is lost: words that could not be prepared wait in the
+// waiting list ("N kelime kart bekliyor" on Ekle). A job that was still running goes on as before.
+const OPENED = Date.now();
 
 /** Calls fn after every change of the job (progress, result, error). Returns the unsubscribe function. */
 export const onJob = fn => (subs.add(fn), () => subs.delete(fn));
@@ -30,6 +34,7 @@ function load(lang) {
   let J = null;
   try { J = JSON.parse(localStorage.getItem(key(lang)) || 'null'); } catch (_) {}
   if (!J || !Array.isArray(J.left)) J = null;
+  if (J && J.status === 'done' && (J.endedAt || 0) < OPENED) { J = null; try { localStorage.removeItem(key(lang)); } catch (_) {} }
   cache.set(lang, J);
   return J;
 }

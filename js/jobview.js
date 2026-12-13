@@ -8,6 +8,7 @@ import { state } from './state.js';
 import * as ai from './ai.js';
 import { displayWord } from './model.js';
 import { currentJob, liveInfo, onJob, jobActive, doneCount, stopJob, retryJob, dismissJob, undoJob } from './addjob.js';
+import { allTasks, onTasks, openTask, dismissTask, onScreen } from './tasks.js';
 
 const span = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk ${String(s % 60).padStart(2, '0')} sn`; };
 const listNames = J => [...new Set([...J.lists, ...J.left.map(x => x.l).filter(Boolean)])].map(id => state.lists.find(l => l.id === id)?.name).filter(Boolean);
@@ -53,17 +54,20 @@ export function jobPanel(ctx, { onEnd = () => {}, inSheet = false } = {}) {
     const lead = S.kind === 'run' || S.kind === 'wait' ? h('span.job-spin', { 'aria-hidden': 'true' }) : icon(S.kind === 'ok' ? 'check' : S.kind === 'err' ? 'warn' : 'stop');
     const head = h('div.job-head', lead, h('strong.job-title', S.title), jobActive(J) ? h('span.job-count#add-job-count', S.count) : inSheet ? null : close);
     const cards = J.saved.map(id => state.byId.get(id)).filter(Boolean);
-    const recent = cards.slice(-30).reverse();
-    const links = recent.length ? h('ul.result-cards#add-job-cards', recent.map(c => h('li', h('a', { href: '#/kelime/' + c.id },
+    // 2.30 (the user: 48 words, the app closed and opened, "48 kelime hâlâ oradaydı"): at most 5 cards as rows; a longer
+    // result shows the newest 3 and one button for all of them (Kelimeler › Son eklenenler)
+    const shown = cards.length > 5 ? cards.slice(-3).reverse() : cards.slice().reverse();
+    const links = shown.length ? h('ul.result-cards#add-job-cards', shown.map(c => h('li', h('a', { href: '#/kelime/' + c.id },
       h('strong', displayWord(c)), h('span', c.meanings.find(m => m.tr)?.tr || ''), icon('chevron'))))) : null;
-    const more = cards.length > 30 ? h('p.muted', `… ve ${cards.length - 30} kart daha (Kelimeler’de).`) : null;
+    const more = cards.length > 5 ? h('a.btn.ghost.small#add-result-all', { href: '#/kelimeler?yeni=1' }, `${cards.length} kartın hepsini gör`) : null;
+    const newest = cards.slice(-3).reverse().map(displayWord).join(', ');
     const names = listNames(J);
     if (jobActive(J)) {
       put(el, head,
         h('div.job-bar', h('i', { style: `width:${Math.round(100 * doneCount(J) / Math.max(1, J.total))}%` })),
         h('p.job-sub#add-job-sub', S.sub),
         h('p.job-note', `${inSheet ? 'Pencereyi kapatıp okumaya devam edebilirsin' : 'Başka ekranlara geçebilirsin'}; hazır olan kartlar hemen kaydedilir${names.length ? ` ve ${quoted(names)} listesine girer` : ''}.`),
-        cards.length ? h('p.job-done-label', `Eklenenler (${cards.length})`) : null, links, more,
+        cards.length ? h('p.job-done-label#add-job-newest', `Son eklenen: ${newest}${cards.length > 3 ? '…' : ''}`) : null,
         h('div.row-end',
           S.kind === 'wait' ? h('button.btn.primary.small#add-job-retry', { type: 'button', onclick: () => retryJob() }, 'Şimdi dene') : null,
           h('button.btn.ghost.small#add-job-stop', { type: 'button', onclick: () => stopJob() }, 'Durdur')));
@@ -72,12 +76,13 @@ export function jobPanel(ctx, { onEnd = () => {}, inSheet = false } = {}) {
     if (S.kind === 'ok') {
       put(el, h('div#add-result', head,
         names.length && cards.length ? h('p.ok-text#add-result-list', names.length === 1 ? `Hepsi “${names[0]}” listesinde.` : `Listeleri: ${quoted(names)}.`) : null,
-        links, more,
+        links,
         J.existing.length ? h('p.muted', `Zaten vardı: ${[...new Set(J.existing)].join(', ')}`) : null,
         J.missing.length ? h('p.warn', `Hazırlanamadı: ${J.missing.map(x => x.w).join(', ')}. Yazımı kontrol edip yeniden dene.`) : null,
         J.invalid.length ? h('p.warn', `Hatalı geldi, eklenmedi: ${J.invalid.map(x => x.word).join(', ')}`) : null,
         J.quota.length ? h('p.warn#add-result-quota', `Gemini’nin bugünkü ücretsiz sınırı doldu. ${J.quota.length} kelime bekliyor; yarın uygulamayı açınca kendiliğinden hazırlanır.`) : null,
         h('div.row-end',
+          more,
           cards.length ? h('button.btn.ghost.small#add-undo', { type: 'button', onclick: async () => {
             const n = await undoJob(); toast(`${n} kart geri alındı.`, 'info');
           } }, 'Geri al') : null,
@@ -89,8 +94,9 @@ export function jobPanel(ctx, { onEnd = () => {}, inSheet = false } = {}) {
     put(el, head,
       S.kind === 'err' ? h('p.job-reason#add-job-reason', S.sub) : null,
       h('p', `${J.saved.length} kart eklendi. Kalan ${waiting(J)} kelime kaybolmadı, bekliyor.`),
-      links, more,
+      links,
       h('div.row-end',
+        more,
         ['key', 'nokey', 'billing'].includes(J.error?.code) ? h('a.btn.ghost.small', { href: '#/ai' }, 'Yapay zekâ bağlantısı') : null,
         waiting(J) ? h('button.btn.primary.small#add-job-retry', { type: 'button', onclick: () => retryJob() }, S.kind === 'stop' ? 'Devam et' : 'Yeniden dene') : null));
   };
@@ -134,28 +140,43 @@ export function jobPill(ctx) {
 }
 
 // ---------- the bar above the tabs ----------
+// 2.30: a row for the word job and one for each task (tasks.js): a running task is not shown on its own screen (the
+// screen shows it), a ready one everywhere until it is tapped or closed.
 let bar = null, onEkle = false;
 /** Called by the router after every screen: the bar is not shown on Kelime ekle (the box is there). */
 export function jobBarRoute(pattern) { onEkle = pattern === 'ekle'; paintBar(); }
 export function mountJobBar() {
   bar = h('div#jobbar', { hidden: true });
   document.getElementById('app').insertBefore(bar, document.getElementById('toasts'));
-  onJob(paintBar);
-  setInterval(() => { if (!bar.hidden && jobActive(currentJob())) paintBar(); }, 1000);
+  onJob(paintBar); onTasks(paintBar);
+  setInterval(() => { if (!bar.hidden && (jobActive(currentJob()) || allTasks().some(T => T.status === 'run'))) paintBar(); }, 1000);
   paintBar();
 }
 function paintBar() {
   if (!bar) return;
-  const J = currentJob(), show = !!J && !onEkle && !document.body.classList.contains('fullscreen');
+  const J = currentJob(), rows = [];
+  if (J && !onEkle) rows.push(jobRow(J));
+  for (const T of allTasks()) if (T.status === 'ready' || !onScreen(T.href)) rows.push(taskRow(T));
+  const show = rows.length > 0 && !document.body.classList.contains('fullscreen');
   bar.hidden = !show;
   document.body.classList.toggle('has-jobbar', show);
-  if (!show) { bar.replaceChildren(); return; }
+  document.body.classList.toggle('jobbar-2', show && rows.length > 1);
+  bar.replaceChildren(...(show ? rows : []));
+}
+function jobRow(J) {
   const S = jobStatus(J), active = jobActive(J);
-  bar.className = 'jb-' + S.kind;
   const lead = active ? h('span.job-spin', { 'aria-hidden': 'true' }) : icon(S.kind === 'ok' ? 'check' : S.kind === 'err' ? 'warn' : 'stop');
-  bar.replaceChildren(
+  return h('div.jb-row', { class: 'jb-' + S.kind },
     h('a.jb-main#jobbar-open', { href: '#/ekle' }, lead,
       h('span.jb-text', h('strong', active ? `${S.title} · ${S.count}` : S.title), h('small', S.sub)),
       active ? h('span.jb-line', h('i', { style: `width:${Math.round(100 * doneCount(J) / Math.max(1, J.total))}%` })) : null),
     active ? icon('chevron') : h('button.icon-btn.jb-x#jobbar-close', { type: 'button', 'aria-label': 'Kapat', onclick: () => dismissJob() }, icon('close')));
+}
+function taskRow(T) {
+  const ready = T.status === 'ready';
+  const lead = ready ? icon('check') : h('span.job-spin', { 'aria-hidden': 'true' });
+  const text = h('span.jb-text', h('strong', T.title), h('small', ready || !T.clock ? T.sub : [T.sub, span(Date.now() - T.started)].filter(Boolean).join(' · ')));
+  return h('div.jb-row.jb-task', { class: ready ? 'jb-ok' : 'jb-run', dataset: { task: T.key } },
+    ready ? h('button.jb-main.jb-open', { type: 'button', onclick: () => openTask(T.key) }, lead, text) : h('a.jb-main', { href: T.href }, lead, text),
+    ready ? h('button.icon-btn.jb-x', { type: 'button', 'aria-label': 'Kapat', onclick: () => dismissTask(T.key) }, icon('close')) : icon('chevron'));
 }

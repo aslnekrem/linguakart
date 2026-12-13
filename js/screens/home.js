@@ -7,6 +7,8 @@ import { switchLang, go } from '../main.js';
 import { LANGS } from '../model.js';
 import { streakOf } from './stats.js';
 import { progressOf, dailyStoryId, writeDailyStory } from './stories.js';
+import { beginTask, onTasks, running, onScreen } from '../tasks.js';
+const DAILY = 'daily-story'; // the task key (tasks.js) of today's story being written
 import * as db from '../db.js';
 import * as P from '../profiles.js';
 import { settings } from '../settings.js';
@@ -146,12 +148,22 @@ export async function render(ctx) {
   const btn = h('button.btn.light.big#home-study', { type: 'button', dataset: { step: step || 'done' },
     onclick: () => (cur.run ? cur.run(btn, sub, label) : go(cur.href)) }, icon(cur.ico), label, cur.badge ? h('span.badge', String(cur.badge)) : null);
 
+  // 2.30: today's story is a task (tasks.js): leaving Bugün does not lose it, back on Bugün the button still says it is
+  // being written; ready while the person is elsewhere, the bar says so (the book does not open by itself there)
+  const busy = () => { btn.disabled = true; btn.classList.add('busy'); label.textContent = 'Hikâye yazılıyor…'; sub.textContent = 'Genelde 15–30 saniye sürer.'; };
   async function writeStory() {
-    if (btn.disabled) return;
-    btn.disabled = true; btn.classList.add('busy'); label.textContent = 'Hikâye yazılıyor…'; sub.textContent = 'Genelde 15–30 saniye sürer.';
-    try { const bookId = await writeDailyStory(); toast('Bugünün hikâyesi hazır, iyi okumalar.'); go('#/oku/' + bookId); }
-    catch (e) { btn.disabled = false; btn.classList.remove('busy'); label.textContent = cur.label; sub.textContent = cur.sub; aiErrorToast(e); }
+    if (btn.disabled || running(DAILY)) return;
+    const T = beginTask(DAILY, { title: 'Bugünün hikâyesi yazılıyor', href: '#/kartlar' });
+    busy();
+    try {
+      const bookId = await writeDailyStory({ signal: T.signal });
+      // elsewhere the bar's "hazır" row says it; a toast saying the same again is only clutter
+      if (onScreen('#/kartlar')) { T.end(); toast('Bugünün hikâyesi hazır, iyi okumalar.'); go('#/oku/' + bookId); }
+      else T.ready({ title: 'Bugünün hikâyesi hazır', sub: 'Okumak için dokun', open: () => go('#/oku/' + bookId) });
+    } catch (e) { T.end(); aiErrorToast(e); }
   }
+  if (step === 'story' && cur.run && running(DAILY)) busy();
+  ctx.onLeave(onTasks(() => { if (btn.classList.contains('busy') && !running(DAILY)) ctx.rerender(); }));
   // after today's plan: more new cards when some wait, otherwise a short Quiz over all cards
   async function more() {
     if (plan.waiting) {

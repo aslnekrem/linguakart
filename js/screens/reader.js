@@ -16,6 +16,7 @@ import { aiErrorToast } from '../quickadd.js';
 import { startJob, currentJob, onJob, jobActive, liveInfo } from '../addjob.js';
 import { jobPill, jobSheet } from '../jobview.js';
 import { ensureQuestions, questionsSheet, questionCount } from '../questions.js';
+import { beginTask, onTasks, running, onScreen } from '../tasks.js';
 
 const EN_IRREGULAR = { went: 'go', gone: 'go', was: 'be', were: 'be', been: 'be', is: 'be', are: 'be', am: 'be', had: 'have', has: 'have', did: 'do', does: 'do', done: 'do',
   said: 'say', made: 'make', took: 'take', taken: 'take', came: 'come', saw: 'see', seen: 'see', got: 'get', gave: 'give', given: 'give', found: 'find', thought: 'think',
@@ -215,15 +216,28 @@ export async function render(ctx) {
   // comprehension questions: made when first asked (no AI request for books that are never finished)
   function questionsButton() {
     const label = () => `Anlama soruları (${book.questions?.length || questionCount(book)})${book.questionsBest != null ? ` · en iyi ${book.questionsBest}/${book.questions.length}` : ''}`;
+    // 2.30: a task (tasks.js): leaving the book while the questions are made does not lose them; back in the book the
+    // button still says so; ready while the person is elsewhere, the bar says so (a tap opens the questions)
+    const key = 'questions:' + book.id, here = '#/oku/' + book.id;
+    const waiting = () => { btn.disabled = true; btn.textContent = 'Sorular hazırlanıyor…'; };
     const btn = h('button.btn.ghost#reader-questions', { type: 'button', onclick: async () => {
-      if (btn.disabled) return;
+      if (btn.disabled || running(key)) return;
       if (!book.questions?.length) {
-        btn.disabled = true; btn.textContent = 'Sorular hazırlanıyor…';
-        try { await ensureQuestions(book); } catch (e) { btn.disabled = false; btn.textContent = label(); aiErrorToast(e); return; }
-        btn.disabled = false; btn.textContent = label();
+        const T = beginTask(key, { title: 'Anlama soruları hazırlanıyor', href: here, sub: `“${book.title}”` });
+        waiting();
+        try { await ensureQuestions(book, { signal: T.signal }); }
+        catch (e) { T.end(); btn.disabled = false; btn.textContent = label(); aiErrorToast(e); return; }
+        if (!onScreen(here)) { T.ready({ title: 'Anlama soruları hazır', sub: `“${book.title}” · başlamak için dokun`, open: () => questionsSheet(book) }); return; }
+        T.end(); btn.disabled = false; btn.textContent = label();
       }
       questionsSheet(book);
     } }, label());
+    if (running(key)) waiting();
+    // the questions were made while this page was closed (the book was opened again meanwhile): take them
+    ctx.onLeave(onTasks(() => {
+      if (!btn.disabled || running(key)) return;
+      db.get('books', book.id).then(b => { if (b?.questions?.length) book.questions = b.questions; btn.disabled = false; btn.textContent = label(); });
+    }));
     return btn;
   }
   flow.append(h('div.rd-end', h('p', 'Son'),

@@ -2,10 +2,11 @@
 // Removing a card from a list never deletes the card.
 import { h, icon, toast, sheet, confirmBox, menu, selection, selectionBar, fill, trLower, doneFlash } from '../ui.js';
 import { state, createList, saveList, deleteList, deleteLists, deleteCards, cardsOfList, pendingContext } from '../state.js';
-import { header, go } from '../main.js';
+import { header, go, switchLang } from '../main.js';
 import { displayWord } from '../model.js';
 import { parseWordInput } from '../input.js';
 import * as ai from '../ai.js';
+import { beginTask, onScreen } from '../tasks.js';
 import { cardFinder, queueForTomorrow, aiErrorToast } from '../quickadd.js';
 import { startJob } from '../addjob.js';
 import { previewCards } from './add.js';
@@ -131,6 +132,10 @@ async function addToThisList(id, raw) {
   job = { ctrl: new AbortController(), queue: [...fresh], text: '' };
   jobs.set(id, job);
   const lang = state.lang;
+  // 2.30: also in the bar above the tabs while the person is elsewhere (tasks.js); cards made then wait there
+  // ("… kartı hazır · dokun") instead of a window opening on another screen
+  const name = () => state.lists.find(l => l.id === id)?.name || 'Liste';
+  const T = beginTask('list:' + id, { title: `“${name()}” için kartlar hazırlanıyor`, href: '#/liste/' + id, clock: false });
   try {
     while (job.queue.length) {
       const batch = job.queue.splice(0, 40), started = Date.now(), p = { model: '', waitUntil: 0 };
@@ -138,13 +143,17 @@ async function addToThisList(id, raw) {
         const secs = Math.round((Date.now() - started) / 1000);
         job.text = p.waitUntil > Date.now() ? `Yapay zekâ yoğun; ${Math.ceil((p.waitUntil - Date.now()) / 1000)} sn sonra yeniden deniyor… (${short(batch)})`
           : `“${short(batch)}” hazırlanıyor… ${ai.modelLabel(p.model) || ai.provider().short} · ${secs} sn`;
-        paintJob(id);
+        paintJob(id); T.set({ sub: job.text });
       };
       const onProgress = (i, n, phase, x) => { if (phase === 'ask') p.model = x; else if (phase === 'wait') p.waitUntil = Date.now() + x * 1000; paint(); };
       const ticker = setInterval(paint, 1000); paint();
       try {
         const text = await ai.prepareCards(lang, batch, { signal: job.ctrl.signal, onProgress, context: pendingContext(batch) });
-        if (state.lang === lang) previewCards(text, batch, id);
+        if (state.lang === lang && onScreen('#/liste/' + id)) previewCards(text, batch, id);
+        else beginTask('list-ready:' + id, { title: '', href: '#/liste/' + id }).ready({
+          title: batch.length === 1 ? `“${batch[0]}” kartı hazır` : `“${name()}”: ${batch.length} kelimenin kartı hazır`,
+          sub: 'Kaydetmeden önce bakmak için dokun',
+          open: async () => { if (state.lang !== lang) await switchLang(lang); previewCards(text, batch, id); } });
       } catch (e) {
         const rest = [...batch, ...job.queue.splice(0)];
         if (e.code === 'quota-day') {
@@ -153,7 +162,7 @@ async function addToThisList(id, raw) {
         } else { putBack(id, rest); if (e.code === 'cancel') toast('Durduruldu. Kelimeler “Yeni kelime ekle” kutusunda bekliyor.', 'info', 4500); else aiErrorToast(e); }
       } finally { clearInterval(ticker); }
     }
-  } finally { jobs.delete(id); paintJob(id); }
+  } finally { jobs.delete(id); paintJob(id); T.end(); }
 }
 
 /** "Yeni kelime ekle": a box for several words, one per line (2.26, the user: "en azından aklıma gelen beş taneyi

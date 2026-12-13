@@ -993,20 +993,31 @@ body:has(#reader) #toasts { top: calc(var(--safe-top) + 62px); bottom: auto; }
 
 /* the bar above the tabs while words are made (and their result, until ×) */
 #jobbar { position: fixed; left: 12px; right: 12px; margin: 0 auto; max-width: 560px; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 10px); z-index: 45;
-  display: flex; align-items: center; gap: 4px; padding: 8px 6px 8px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg); }
+  display: flex; flex-direction: column; gap: 8px; }
+/* 2.30: one row for the word job, one for each task (tasks.js) */
+#jobbar .jb-row { display: flex; align-items: center; gap: 4px; padding: 8px 6px 8px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg); }
+#jobbar button.jb-main { border: 0; background: none; padding: 0; font: inherit; text-align: left; cursor: pointer; }
 body.fullscreen #jobbar, body:has(.screen.has-bar) #jobbar { display: none; }
 #jobbar .jb-main { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 6px; color: var(--text); }
 #jobbar .jb-text { display: flex; flex-direction: column; min-width: 0; }
 #jobbar .jb-text strong { font-size: 14.5px; }
 #jobbar .jb-text small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #jobbar .jb-line { grid-column: 1 / -1; height: 4px; }
-#jobbar > .ico { color: var(--muted); margin-right: 4px; }
+#jobbar .jb-row > .ico { color: var(--muted); margin-right: 4px; }
 #jobbar .jb-x { width: 38px; height: 38px; border: 0; background: transparent; }
-#jobbar.jb-ok { border-color: var(--ok); }
-#jobbar.jb-ok .jb-main > .ico { color: var(--ok); }
-#jobbar.jb-err { border-color: var(--bad); }
-#jobbar.jb-err .jb-main > .ico { color: var(--bad); }
+#jobbar .jb-ok { border-color: var(--ok); }
+#jobbar .jb-ok .jb-main > .ico { color: var(--ok); }
+#jobbar .jb-err { border-color: var(--bad); }
+#jobbar .jb-err .jb-main > .ico { color: var(--bad); }
 body.has-jobbar:not(.fullscreen) #view { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 100px); }
+body.has-jobbar.jobbar-2:not(.fullscreen) #view { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 176px); }
+body.has-jobbar.jobbar-2 #toasts { bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 164px); }
+/* 2.30: the result box on Ekle is short; its buttons wrap on a small screen; "Hepsini sil" for the word box */
+#add-result .row-end { flex-wrap: wrap; }
+.add-info-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.add-info-row .hint { margin: 0; }
+.link-btn { border: 0; background: none; padding: 6px 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent-ink); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.link-btn .ico { width: 16px; height: 16px; }
 
 /* ▶ on lists, a filled play icon */
 .ico-play svg { fill: currentColor; stroke-width: 1.2; }

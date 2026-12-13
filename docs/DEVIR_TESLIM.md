@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.29.0, 13.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.30.0, 14.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.29.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.30.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -33,6 +33,12 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 7. **Kelime kartı = kullanıcının kendi kağıt kartları (2.19, §7.7).** Ön yüz hedef dil, arka yüz Türkçe; her bölüm
    Ayarlar'dan açılıp kapanır, yazı boyutu seçilir. Kartta katlanmış "aç" bölümü yok (her seferinde basmak istenmiyor),
    gereksiz bilgi yazısı yok ("Henüz Quiz'de sorulmadı", "Hiçbir listede değil"); işlemler ⋯ menüsünde.
+8. **Süren iş uygulamanındır, ekranın değil (2.30).** Kullanıcı (13.12.2026): "o ekranda bir şey yapmışsak, kart oluşturma gibi,
+   arka planda veya o ekranda çalıştığını bilelim … başka bir ekrana geçip tekrar döndüğümüzde sanki o işlem hiç yapılmamış gibi
+   oluyordu" ve "beklerken başka bir ekrana geçersen uygulama birazdan seni istemeden başka bir ekrana götürüyordu". Kural: uzun
+   süren her iş (yapay zekâ, resim) `tasks.js` ile kaydedilir (§6). Ekrana dönünce sürdüğü görünür ("Durdur"); başka ekrandayken
+   alttaki çubukta görünür. Bitince kişi başka yerdeyse uygulama onu hiçbir yere götürmez: çubukta "hazır" satırı çıkar, dokununca
+   açılır, × kapatır. Yeni bir uzun iş eklerken bu kuralı uygula.
 
 ---
 
@@ -48,6 +54,10 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
   gez (ekran görüntüsüyle): ekrandaki her sayı ve yazı seçilenle uyuşuyor mu, her düğme adının söylediğini yapıyor mu. Testin
   hatayı "beklenen" diye onaylamasına dikkat (eski testte "5 soruyla başla" denetleniyordu). Kullanıcı kullanımı kolaylaştıran ve
   görünümü güzelleştiren fikirler bekliyor: her turda düşünülmüş birkaç öneri, bir tavsiyeyle.
+- **Kullanıcının eleştirisi (13.12.2026):** önerdiğim bir fikir (Bugün › "Kelimelerin" sayısına dokununca kelimeler açılır) 2.25'ten
+  beri uygulamadaydı; kullanıcı: "geliştirdiğin uygulamayı bilmiyor musun?!" Kural: bir fikri önermeden önce kodda ara (grep, ilgili
+  ekran) ve §4'e bak: yapıldı mı, reddedildi mi ("İstenmedi"), daha önce önerilip cevap mı bekliyor. Cevap bekleyeni "yeni" diye
+  sunma, "bekleyenler" diye ayrıca hatırlat. Önerdiklerini GUNLUK kaydına yaz ki sonraki tur görsün.
 - Kullanıcının tarayıcısını, verisini asla kapatma/silme. Yalnız kendi test süreçlerini durdur.
 - Güvenlik ve gizlilik kuralları `../AGENTS.md`'de. Eski bir Gemini anahtarı sohbette paylaşılmıştı; kullanıcı onu sildi
   (05.12.2026'da denendi: 401). Gerçek anahtarla deneme yalnız ortam değişkeniyle (`LK_GEMINI_KEY`), ekrana yazdırmadan.
@@ -144,6 +154,12 @@ titreştiremez (Safari izin vermiyor), Android'de olur.
 **Kullanıcı (13.12.2026):** (1) düğme sonucu kendisi gösterir ve (2) halkalar dolarak artar: "ikisi birden olsun, hadi yap"; (3) ve
 (4) "şimdilik böyle dursun". Ayrıca: "hata varsa ben sana söylerim ama sen de araştır lütfen hataları" → 2.29'da §13 madde 10–11
 düzeltilir ve ekranlar baştan sona gezilip hata aranır. **Yapıldı: 2.29.0** (GUNLUK 13.12.2026).
+**Kullanıcı (13.12.2026, 2.29 sonrası; 2.30'da yapıldı):** (1) süren işler kaybolmasın, beklerken başka ekrana geçince uygulama
+kişiyi bir yere götürmesin → §2 madde 8 (genel kural). (2) Ekle ekranında 48 kelime ekleyip uygulamayı kapatıp açınca "48 kelime
+hâlâ oradaydı": "topluca silecek küçük bir ×" ya da daha kolay, daha mantıklı bir düzen → sonuç kutusu kısa (en çok 5 kart;
+fazlasında son 3 + "N kartın hepsini gör"), **uygulama yeniden açılınca kendiliğinden gider** (2.26'daki "× ile kapanana kadar
+durur" yalnız aynı açılış için geçerli); kutuda 2+ kelime varken "Hepsini sil" (3'ten fazlaysa onay sorar). (3) "Geliştirdiğin
+uygulamayı bilmiyor musun" (§3 kuralı). (4) Yeni fikir istedi: 2.30 sonunda önerilenler GUNLUK 2.30.0 kaydında (karar bekliyor).
 
 ---
 
@@ -176,7 +192,8 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | `js/main.js` | `ROUTES` (`fullscreen` alt menüyü gizler), `go/back/backTo` (iPhone'da tek geçmiş kaydı, §8), açılış sırası, `VERSION`, kart yenilemeyi başlatır. **2.21 Instagram gibi sekmeler:** her sekmenin kendi ekran yığını (`tabStacks`); sekmeye dönünce son ekranı açılır (`tabTapped` sekmesiz ekranı, örn. kelime kartını, o sekmeye bağlar), açık sekmeye dokununca ilk ekranına (`restartTab`), oradaysa en üste; dil değişince yığınlar silinir. **2.22:** uygulama içi bağlantılar sekme DEĞİŞTİRMEZ (açık sekmenin yığınına eklenir; ‹ ve × hep geldiğin yere döner — kullanıcı: "Bugün'den açtığım kitap Hikâyeler'e dönüyor"); yalnız alt menü sekme değiştirir. Yanan sekme ekranın kendi sekmesi, yoksa önceki ekranın yanan sekmesi (`litTab`); okuyucunun × düğmesi `back()` |
 | `js/ui.js` | `h()`, `fill()` (null yazmaz), `sheet`, `toast`, simgeler, `canReadClipboard()` (iPhone'da false), `gesturestart` engeli. **2.26:** bildirimler (`toast`) ekranın **altında** (sekmelerin üstünde; iOS 26 üstteki sabit öğeye göre durum çubuğunu boyuyordu → "kırmızı şerit"); bir pencere açıkken pencerenin içinde (`.sheet-toasts`), pencere kapanınca altta devam eder (`handOnToast`); hata en az 6 sn. `fitLayer()`: penceredeki yazı kutusu odaktayken `#layer`'a görünen alanın ölçüsü (`--vvh`, `--vvtop`, `visualViewport`) yazılır, pencere klavyenin üstünde durur. 2.29 `doneFlash(el, yazı, { ms, stay })`: düğme bir an yeşil ✓ + kısa yazı ("Kaydedildi"), bu sırada kapalı; başka biri düğmeyi yeniden çizerse yeşil hemen gider, eski yazı geri gelmez |
 | `js/addjob.js` | **2.26 kelime ekleme işi**: kişi+dil başına TEK iş, ekranlardan bağımsız, `localStorage` `lk2.addJob.<dil>` + kelimeler bekleme listesinde (`pending`, listesiyle). 5'erli paket (`ai.CHUNK`), Gemini'de 2, diğerlerinde 3 paralel; her paket hazır olunca hemen kaydedilir. Geçici hata (ağ, süre, sunucu, meşgul, bozuk cevap) → "bekliyor", 20 sn / 1 dk / 3 dk sonra ve uygulama yeniden açılınca/ağ gelince kendiliğinden devam; günlük sınır → kalanlar yarına (`queueForTomorrow`); başka hata → durur, kalanlar kaybolmaz ("Devam et"). Dil değişince duraklar, o dile dönünce sürer; uygulama kapanırsa açılışta sürer (`resumeJob`). `startJob`, `stopJob`, `retryJob`, `dismissJob`, `undoJob`, `onJob`. Testte `ai.timing.scale` beklemeleri kısaltır |
-| `js/jobview.js` | 2.27: `jobSheet()` (aynı kutu pencerede, "Tamam" ile kapanır; okuyucu) ve `jobPill(ctx)` (tam ekran sayfa için küçük düğme: "Kartlar hazırlanıyor · n / N", sonunda × ile kapanır). İşin görünümü: Ekle ekranında üstte kutu (`#add-job`: ilerleme, eklenen kartlar, Durdur / Şimdi dene; bitince `#add-result` **× ile kapanana kadar durur**, Geri al, Yeniden dene); diğer sekmeli ekranlarda sekmelerin üstünde küçük çubuk (`#jobbar`, dokununca Ekle; tam ekran sayfalarda ve Ekle'de gizli) |
+| `js/tasks.js` | **2.30 süren işler** (§2 madde 8): `beginTask(key, {title, href, sub, clock})` işi kaydeder; iş nesnesinde `signal` (durdurma), `set`, `end`, `stop`, `ready({title, sub, open})`. Ayrıca `onTasks`, `getTask`, `running`, `openTask`, `dismissTask`, `onScreen(href)`. Sürerken satır yalnız başka ekranlarda `#jobbar`'da görünür (kendi ekranında ekranın düğmesi "Durdur" olur); bitince kişi o ekrandaysa sonuç orada açılır, değilse "hazır" satırı her ekranda kalır (dokununca `open`, × kapatır). Kayıt bellekte: uygulama kapanırsa bu işler gider (kelime ekleme işi gibi devam etmez). Kullananlar: Hikâye oluştur (`story`), Bugünün hikâyesi (`daily-story`), anlama soruları (`questions:<id>`), Ekle "Eklemeden önce göster" (`review-cards`), liste ekleme önizlemesi (`list:<id>`, hazır: `list-ready:<id>`) |
+| `js/jobview.js` | 2.27: `jobSheet()` (aynı kutu pencerede, "Tamam" ile kapanır; okuyucu) ve `jobPill(ctx)` (tam ekran sayfa için küçük düğme: "Kartlar hazırlanıyor · n / N", sonunda × ile kapanır). İşin görünümü: Ekle ekranında üstte kutu (`#add-job`: ilerleme, eklenen kartlar, Durdur / Şimdi dene; bitince `#add-result` × ile kapanır, Geri al, Yeniden dene; 2.30: en çok 5 kart satırı, fazlası son 3 + `#add-result-all` "N kartın hepsini gör", sürerken tek satır `#add-job-newest`; uygulama yeniden açılınca kendiliğinden gider: `addjob.load` önceki açılışta biten işi atar); diğer sekmeli ekranlarda sekmelerin üstünde küçük çubuk (`#jobbar`, dokununca Ekle; tam ekran sayfalarda ve Ekle'de gizli). 2.30: çubuk birden çok satır (`jobRow` + `tasks.js` için `taskRow`; iki satırda `body.jobbar-2`) |
 | `js/cardview.js` | tek kart çizimi (§7.7): `cardView` (ön `.cv-front` / arka `.cv-back`, bölümler `data-sec`), `setFlipped` (`show-tr` = yalnız arka, `flipped` = ikisi), `flipCard` (2.24: kağıt gibi döner — 150 ms çeyrek tur, yüz değişir, 150 ms; "Hareketi azalt" açıksa hemen), `cardWithToggle`, `formsOf`, `LABELS`, ayar önizlemesi için `SAMPLE_CARDS` |
 | `js/state.js`, `js/db.js` | durum ve IndexedDB (profil başına `linguakart2`, `linguakart2-<id>`); `importCards` (`updateExisting` id/geçmiş/listeleri korur), `updateCard` |
 | `js/model.js` | kart/hikâye biçimleri: `parseCardPack`, `fromExternal` (alanlar: …, `gen`, `edited`), `toExternal`, `parseStory`, `displayWord`, `cardKey`. 2.29 `extractJson`: önce metin olduğu gibi `JSON.parse`, olmazsa sondaki virgülsüz, sonra „“” düzeltmeli (Almanca tırnaklı geçerli JSON artık reddedilmez) |
@@ -277,7 +294,8 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 
 ### 7.2 Kelime ekleme
 - **2.26 arka plan işi (`addjob.js`, `jobview.js`, §6):** Ekle ve liste ⋯ "Yeni kelime ekle" kelimeleri tek işe verir (`startJob`);
-  "Eklemeden önce göster" açıksa eski önizleme yolu (`#add-progress`) kullanılır. İş sürerken başka ekranlara geçilebilir; sonuç
+  "Eklemeden önce göster" açıksa eski önizleme yolu (`#add-progress`) kullanılır (2.30: `tasks.js` işi `review-cards`; başka
+  ekrandayken biterse çubukta "N kelimenin kartı hazır", dokununca önizleme açılır, kaydedince bulunduğun ekranda kalırsın). İş sürerken başka ekranlara geçilebilir; sonuç
   kendiliğinden kaybolmaz. Ekle'deki çipler ilk 24 (`SHOW_CHIPS`), "+N kelime daha" hepsini açar. Bekleyen kelimeler bandı yalnız
   iş yokken; "Kartlarını yap" da işi başlatır. Hız: ücretsiz Gemini Flash 5 kelimelik paketi yoğunlukta 1–2 dk'da hazırlıyor;
   dakikalık sınır yüzünden aynı anda 2 paket. Hızlanan şey hissedilen süre: kartlar paket paket gelir, iş arka planda sürer.
@@ -334,6 +352,9 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 - Sayfa (`index.html`) da önbellekten gelir (bekleyen sürümle karışmasın).
 
 ### 7.5 Hikâyeler ve okuyucu
+- **2.30:** Hikâye oluştur, Bugünün hikâyesi ve anlama soruları `tasks.js` işi (§2 madde 8): formdan çıkıp dönünce "Durdur" ve
+  ilerleme görünür; başka ekrandayken biterse "“Ad” hazır" satırı, dokununca kitap açılır. Kitap işin başladığı dile kaydedilir
+  (`saveBook(…, { lang })`; önceden yazılırken dil değişirse yanlış dile giriyordu).
 - Uzunluk sayfayla: Kısa 5 s/3 bölüm, Orta 15/5, Uzun 40/10 (parça parça), Çok uzun 100/18. Paragraf sayısıyla istenir.
 - **Form (2.22.4, kullanıcı "Karışık"ı anlamadı; listeden, elle yazılan kelimelerden hikâye, − / + ile kelime sayısı, sabit duran
   "Başka kelimeler" ve birden çok tür istedi):** iki bölüm. **Kelimeler:** üç yol — "Kartlarımdan" (Hangi kartlar: Son eklediklerim,
@@ -574,6 +595,10 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
   `location.hash` hâlâ aynı mı bak (2.29'un ilk halinde Ekle'de kaydedip hemen başka sekmeye geçince 0,8 sn sonra Kelimeler
   açılıyordu; t22 yakaladı). İşin kendisini (kart hazırlama) ✓ için bekletme, yalnız pencerenin kapanması beklesin (ilk halinde
   liste › Yeni kelime ekle'de art arda yazılan iki kelime aynı işe girmiyordu; t24 yakaladı).
+- Testte "hazır" diye aramak "hazırlanıyor"u da bulur: iş çubuğundaki hazır satırını `.jb-open` ile bekle (2.30 t34'te sahte
+  hata). Görev satırı kendi ekranında gizlidir: çubukta görünmesini beklerken önce başka ekrana geç.
+- Biten işin sonucunu sayfa yenilemesinden sonra bekleyen test, işe `endedAt: Date.now()` koymalı (2.30: önceki açılışta biten iş
+  yüklenirken atılır).
 
 ---
 
@@ -590,6 +615,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.30.0 | Süren işler kaybolmuyor (`tasks.js`): Hikâye oluştur, Bugünün hikâyesi, anlama soruları, "Eklemeden önce göster", liste ekleme; ekrana dönünce "Durdur", başka ekranda alttaki çubukta, başka yerdeyken biterse kimseyi taşımaz, "hazır" satırı. Ekle sonucu kısa (son 3 + "hepsini gör") ve yeniden açılışta gider; "Hepsini sil"; hikâye doğru dile kaydedilir |
 | 2.29.0 | İşi yapan düğme sonucu kendisi gösterir (bir an yeşil ✓: Kaydet, Listeye ekle, Taşı/Kopyala, okuyucuda "Kart hazır"…); Bugün'e dönünce hedef halkası ve günün dairesi dolarak artar; Almanca tırnaklı yapay zekâ cevabı artık reddedilmez; okuyucuda ayrılabilen fiilin her "auf"/"gab"ı kart sanılmaz |
 | 2.28.1 | Ana ekran uygulamasında sekme çubuğunun yarısı ekranın dışındaydı (2.26'daki `100lvh`, kullanıcının ekran görüntüsü): çubuklar artık `main.js`'in ölçtüğü `--app-h`'ye bağlı; düğmelerde basılı görünüm (iPhone'da ilk kez görünür) |
 | 2.28.0 | Almanca artikel renkleri ve İngilizce kelime türü şeridi (kart, satırlar, kart çalışma); kart çalışmada deste ve tur sonunda kısa konfeti (Hareketi azalt'ta yok); Hikâyeler'de iki sütunlu kitap rafı; Bugün'de günün kartıyla dolan hafta halkaları (`studyDays`); hedef halkası artık doluyor (`h()` CSS değişkeni hatası) |
@@ -666,3 +692,6 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 12. **2.29 gerçek iPhone'da denenmedi:** yeşil ✓ düğmeleri, Bugün'de halkaların dolması, ana ekranda sekme çubuğu. Gezintide görülen,
    bilerek bırakılan: Kelimeler'de "Son eklenenler" açıkken 4 filtre 375 px'e sığmaz, "Öğrenilen" yana kaydırınca görünür (satır
    2.23'ten beri yana kayar; sekme değiştirmez). Kullanıcı rahatsız olursa "Son eklenenler" kısaltılabilir.
+13. **2.30 gerçek iPhone'da denenmedi:** alttaki çubukta iki satır (kelime ekleme + hikâye), "hazır" satırı, Ekle'de "Hepsini sil".
+   Bilerek bırakılan: `tasks.js` kaydı bellekte, uygulama kapanınca hikâye/soru işi gider (önceden de böyleydi); kalıcı yapmak
+   gerekirse kelime ekleme işi gibi `localStorage` ile devam ettirilir.

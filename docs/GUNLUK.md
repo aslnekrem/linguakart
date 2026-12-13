@@ -12,6 +12,36 @@ Biçim:
 
 ---
 
+## 2026-12-14 · Claude · 2.30.0
+- **Kullanıcı (13.12.2026):** "o ekranda bir şey yapmışsak, kart oluşturma gibi, arka planda veya o ekranda çalıştığını bilelim"
+  (başka ekrana geçip dönünce iş "hiç yapılmamış gibi"; ✓ beklerken uygulama kişiyi istemeden başka ekrana götürüyordu); "geliştirdiğin
+  uygulamayı bilmiyor musun?!" (2.29'da önerdiğim 3. fikir 2.25'ten beri vardı); yeni fikirler; Ekle'de 48 kelime ekleyip uygulamayı
+  kapatıp açınca "48 kelime hâlâ oradaydı" (topluca silecek küçük × ya da daha mantıklı düzen).
+- **Yeni `js/tasks.js`** (DEVIR §2 madde 8, §6): süren iş kaydı. Kullananlar: Hikâye oluştur, Bugünün hikâyesi, anlama soruları,
+  Ekle "Eklemeden önce göster", liste ekleme önizlemesi. Ekrana dönünce "Durdur" ve ilerleme; başka ekranda alttaki çubukta satır
+  (`jobview.taskRow`, çubuk artık birden çok satır); başka yerdeyken biterse kimse taşınmaz, "hazır" satırı (dokun = aç, ×).
+  Çubuktan açılan önizlemede kaydedince bulunduğun ekranda kalınır.
+- **Ekle:** sonuç kutusu en çok 5 kart; fazlasında son 3 + "N kartın hepsini gör" (`#/kelimeler?yeni=1`), sürerken tek satır
+  "Son eklenen: …"; önceki açılışta biten iş yüklenirken atılır (sonuç yeniden açılışta gider). Kutuda 2+ kelime varken "Hepsini sil"
+  (3'ten fazlaysa onay: "Kutuyu boşalt").
+- **Düzeltilen hata:** hikâye yazılırken dil değişirse kitap yeni dile kaydediliyordu (`saveBook(…, { lang })`).
+- **Kendi hatam:** 2.29 sonrası 3. fikri kodda aramadan önerdim. DEVIR §3'e kural: önermeden önce kodda ve §4'te ara; cevap
+  bekleyeni "yeni" diye sunma. Bu turda da Bugün'de yedek hatırlatması aklıma geldi ama §4'te "İstenmedi" yazıyor: önerilmedi.
+- **Önerilen fikirler (kodda ve §4'te arandı, yok; karar bekliyor):** (1) yavaş telaffuz: hoparlöre okuma bitince bir daha dokununca
+  yavaş okur (şimdi hız sabit 0,92) — önerilen; (2) kartta "Kitaplarından": kelimenin kendi kitaplarında geçtiği bir cümle (yapay
+  zekâsız; okuyucudan yapılan kartta o cümle zaten "Hikâyeden" etiketiyle var, bu öbür kartlar için) — önerilen; (3) kendi cümleni
+  yaz, yapay zekâ düzeltsin (Gemini ücretsiz hakkından 1 istek). Hatırlatılan, önceden önerilip cevap bekleyenler: dinleyerek
+  tekrar, Bugün'de haftalık özet, kartta resim, boş ekranlara çizim, günlük hatırlatma (sunucusuz takvim yolu önce iPhone'da denenmeli).
+- **Ekran görüntüsüyle bulunan (yayına çıkmadı):** başka ekrandayken hikâye bitince çubuktaki "hazır" satırının üstünde aynı şeyi
+  söyleyen bildirim de çıkıyordu ("…hazır, iyi okumalar"); artık bildirim yalnız o ekrandayken ya da söylenecek bir şey varsa
+  (geçmeyen kelimeler). t34'e iki kontrol.
+- **Testler:** mantık 36/36 geçti. Yeni `t34_tasks230` (34 kontrol); t29 güncellendi (kısa sonuç; biten işe `endedAt`; paralel
+  paketlerin yenilemeden önce bitmesi yarışı). Tarayıcı iPhone tam set (34 dosya): 847/847 geçti (bildirim düzeltmesinden önce);
+  düzeltmeden sonra hikâye/Bugün akışına dokunan 14 dosya yeniden: 475/475 geçti, tam set yeniden çalıştırılmadı. Android (t01, t13,
+  t22, t24, t28, t29, t31, t32, t33, t34): 298/298 geçti, düzeltmeden sonra t34 yeniden 34/34; Android tam set çalıştırılmadı.
+  Geliştirirken bir kez t07 açılışta çöktü (tek başına 23/23, tam sette geçti). **Gerçek telefonda denenmedi.**
+- **Açık:** gerçek iPhone'da denenmedi (DEVIR §13 madde 13). Süren iş kaydı bellekte: uygulama kapanırsa hikâye/soru işi gider.
+
 ## 2026-12-13 · Claude · 2.29.0
 - **Kullanıcı:** 2.28.1 sonrası önerilen dört fikirden (1) "işi yapan düğme sonucu kendisi gösterir" ve (2) "halkalar dolarak
   artar": "ikisi birden olsun, hadi yap"; (3) ve (4) "şimdilik böyle dursun"; "hata varsa ben söylerim ama sen de araştır".

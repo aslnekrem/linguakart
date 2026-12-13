@@ -2,7 +2,8 @@
 // Without a connection the same button opens the free key guide; the typed words wait in the box (draft).
 // 2.20: up to 500 words at once (a whole list from a game or a series), saved round by round, and "Listeye de ekle":
 // the new cards and the words that already had a card go straight into the chosen list.
-import { h, icon, toast, sheet, fill, doneFlash } from '../ui.js';
+import { h, icon, toast, sheet, fill, doneFlash, confirmBox } from '../ui.js';
+import { beginTask, getTask, onTasks, running as taskRunning, onScreen } from '../tasks.js';
 import { state, importCards, createList, saveList, removePending, pendingContext } from '../state.js';
 import { header, switchLang, go } from '../main.js';
 import { LANGS, parseCardPack, displayWord, cardKey } from '../model.js';
@@ -28,6 +29,19 @@ const readList = () => { try { const id = localStorage.getItem(listKey()) || '';
 const writeList = id => { try { id ? localStorage.setItem(listKey(), id) : localStorage.removeItem(listKey()); } catch (_) {} };
 // tests: the instruction the AI would get for the words in the box, those words, and how the box is emptied after saving
 let lastPrompt = '', boxWords = [], clearBox = () => {}, boxList = '';
+// 2.30: "Eklemeden önce göster" is a task (tasks.js): it goes on when Ekle is left, Ekle shows it again on return
+const REVIEW = 'review-cards';
+let live = null; // the open Ekle screen: its box, so cards saved from the bar take their words out of it
+/** The cards of these words were saved (here or from the bar on another screen): the words leave that language's box. */
+function keepInBox(lang, words, remaining) {
+  const gone = new Set(words.filter(w => !remaining.includes(w)));
+  if (live && live.lang === lang && live.ta.isConnected) { live.retry(remaining); live.drop([...gone]); live.update(); return; }
+  const k = pkey('lk2.addDraft.' + lang);
+  try {
+    const rest = parseWordInput(localStorage.getItem(k) || '', lang).entries.filter(w => !gone.has(w)).join('\n');
+    if (rest) localStorage.setItem(k, rest); else localStorage.removeItem(k);
+  } catch (_) {}
+}
 /** The model at work, in plain words (2.21: shown while cards are prepared). */
 export const prettyModel = m => ai.modelLabel(m);
 
@@ -64,6 +78,12 @@ export function render(ctx) {
   if (ctx.query.hazirla && state.pending.length) addLines(state.pending.map(p => p.word));
   const chips = h('div.word-chips#add-chips', { 'aria-live': 'polite' });
   const info = h('p.hint#add-info');
+  // 2.30 (the user: "onları topluca silecek bir x küçük butonu olsa"): the whole box at once
+  const clearAll = h('button.link-btn#add-clear', { type: 'button', hidden: true, onclick: async () => {
+    const n = entriesOf().length;
+    if (n > 3 && !await confirmBox(`Kutudaki ${n} kelime silinsin mi? Kartların etkilenmez, yalnız bu kutu boşalır.`, { ok: 'Kutuyu boşalt' })) return;
+    ta.value = ''; retryWords = []; allChips = false; update(); ta.focus({ preventScroll: true });
+  } }, icon('close'), 'Hepsini sil');
   let freshWords = [], knownCards = [], retryWords = [];
   const dropFromBox = words => { const gone = new Set(words); ta.value = entriesOf().filter(w => !gone.has(w)).join('\n'); };
 
@@ -83,10 +103,9 @@ export function render(ctx) {
 
   // ----- connected: one button -----
   const progress = h('p.hint#add-progress', { 'aria-live': 'polite' }); // only for "Eklemeden önce göster"
-  let running = null;
   const autoBtn = h('button.btn.primary.big.full#add-auto', { type: 'button', onclick: async () => {
     if (!ai.hasKey()) { openKeyGuide({ back: 'ekle' }); return; }
-    if (running) { running.abort('cancel'); return; }
+    if (taskRunning(REVIEW)) { getTask(REVIEW).stop(); return; }
     // words that already have a card go into the chosen list at once (no AI needed)
     if (listId && knownCards.length) {
       const n = knownCards.length;
@@ -106,41 +125,54 @@ export function render(ctx) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    // "Eklemeden önce göster": the cards are shown before saving (this screen waits for them)
-    running = new AbortController();
-    autoBtn.classList.add('busy'); autoBtn.replaceChildren('Durdur');
-    const words = [...freshWords], chosen = listId || null;
+    // "Eklemeden önce göster": the cards are shown before saving. 2.30: a task — leaving Ekle does not lose it (before,
+    // the cards made meanwhile were thrown away and Ekle looked as if nothing had been asked); the bar shows it elsewhere
+    const words = [...freshWords], chosen = listId || null, lang = L.code;
+    const T = beginTask(REVIEW, { title: 'Kartlar hazırlanıyor', href: '#/ekle', clock: false });
     // progress: which model, how many, how many seconds (2.21)
     const p = { started: Date.now(), done: 0, model: '', waitUntil: 0 };
     const paint = () => {
       const secs = Math.round((Date.now() - p.started) / 1000);
-      progress.textContent = p.waitUntil > Date.now() ? `Yapay zekâ şu an yoğun; ${Math.ceil((p.waitUntil - Date.now()) / 1000)} sn sonra yeniden deniyor… (${p.done}/${words.length} · ${secs} sn)`
-        : `${prettyModel(p.model) || prov.short} hazırlıyor… ${p.done}/${words.length} · ${secs} sn`;
+      T.set({ sub: p.waitUntil > Date.now() ? `Yapay zekâ şu an yoğun; ${Math.ceil((p.waitUntil - Date.now()) / 1000)} sn sonra yeniden deniyor… (${p.done}/${words.length} · ${secs} sn)`
+        : `${prettyModel(p.model) || prov.short} hazırlıyor… ${p.done}/${words.length} · ${secs} sn` });
     };
-    const ticker = setInterval(() => { if (running && progress.textContent) paint(); }, 1000); // stops once the line is cleared
+    const ticker = setInterval(paint, 1000);
     const onProgress = (i, n, phase, x) => {
       if (phase === 'ask') p.model = x; else if (phase === 'wait') p.waitUntil = Date.now() + x * 1000; else p.done = Math.min(words.length, i * ai.CHUNK);
       paint();
     };
     paint();
     try {
-      const text = await ai.prepareCards(L.code, words, { signal: running.signal, onProgress, context: pendingContext(words) });
-      if (state.lang !== L.code || !ta.isConnected) return;
-      progress.textContent = '';
-      openPreview(text, words, remaining => { retryWords = remaining; dropFromBox(words.filter(w => !remaining.includes(w))); update(); }, () => autoBtn.click(), chosen || '');
+      const text = await ai.prepareCards(lang, words, { signal: T.signal, onProgress, context: pendingContext(words) });
+      clearInterval(ticker);
+      const again = () => { if (onScreen('#/ekle')) document.getElementById('add-auto')?.click(); else go('#/ekle'); };
+      const open = async () => {
+        if (state.lang !== lang) await switchLang(lang);
+        // opened from the bar on another screen: saving keeps the person there (on Ekle it goes on to Kelimeler)
+        openPreview(text, words, remaining => keepInBox(lang, words, remaining), again, chosen || '', !onScreen('#/ekle'));
+      };
+      if (state.lang === lang && onScreen('#/ekle')) { T.end(); open(); }
+      else T.ready({ title: words.length === 1 ? `“${words[0]}” kartı hazır` : `${words.length} kelimenin kartı hazır`, sub: 'Kaydetmeden önce bakmak için dokun', open });
     } catch (e) {
-      progress.textContent = '';
-      if (state.lang !== L.code) return;
+      T.end();
       if (e.code === 'quota-day') {
         await queueForTomorrow(words, {}, chosen);
-        dropFromBox(words); update();
+        keepInBox(lang, words, []);
         toast(`Gemini’nin bugünkü ücretsiz sınırı doldu. ${words.length} kelime bekleme listesine alındı; yarın uygulamayı açınca kendiliğinden hazırlanır.`, 'info', 9000);
       } else aiErrorToast(e);
     }
-    finally { clearInterval(ticker); running = null; autoBtn.classList.remove('busy'); drawAutoBtn(); }
+    finally { clearInterval(ticker); }
   } });
+  // the task drawn on this screen (also when coming back to it)
+  const paintTask = () => {
+    const T = getTask(REVIEW), on = T?.status === 'run';
+    progress.textContent = on ? T.sub : '';
+    autoBtn.classList.toggle('busy', on);
+    drawAutoBtn();
+  };
+  ctx.onLeave(onTasks(paintTask));
   const drawAutoBtn = () => {
-    if (running) return;
+    if (taskRunning(REVIEW)) { autoBtn.replaceChildren('Durdur'); autoBtn.disabled = false; return; }
     if (!auto) { autoBtn.replaceChildren(icon('spark'), 'Yapay zekâyı bağla (ücretsiz)'); autoBtn.disabled = false; return; }
     if (freshWords.length && freshWords.every(w => retryWords.includes(w))) {
       autoBtn.replaceChildren(icon('repeat'), `Kalan ${freshWords.length} kelimeyi yeniden dene`);
@@ -176,13 +208,16 @@ export function render(ctx) {
     info.textContent = !entries.length ? `Her satıra bir kelime veya ifade. Virgülle de ayırabilirsin (en fazla ${MAX_ENTRIES}).`
       : [`${entries.length} kelime`, known ? `${known} tanesi zaten var${listId ? ', listeye eklenir' : ''}` : '', overflow ? `${overflow} tanesi sınırı aştı` : '', entries.some(looksLikeSentence) ? 'sarı olanlar cümle gibi' : ''].filter(Boolean).join(' · ');
     lastPrompt = freshWords.length ? cardPrompt(state.lang, freshWords.slice(0, ai.CHUNK), { focus: focus() }) : ''; boxWords = entries; boxList = listId;
+    clearAll.hidden = entries.length < 2;
     drawAutoBtn();
   }
   ta.addEventListener('input', update);
   ta.addEventListener('keydown', e => { if (auto && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); autoBtn.click(); } });
 
   clearBox = remaining => { retryWords = remaining; dropFromBox(boxWords.filter(w => !remaining.includes(w))); update(); };
-  update(); drawRecent();
+  live = { lang: L.code, ta, drop: dropFromBox, update, retry: r => { retryWords = r; } };
+  ctx.onLeave(() => { if (live?.ta === ta) live = null; });
+  update(); drawRecent(); paintTask();
   // 2.22: words waiting for a card (from books, or for the daily limit) are shown here, where words are added (was on Bugün)
   const waitBox = h('div.add-waiting-box');
   const drawWaiting = () => fill(waitBox, state.pending.length && !ctx.query.hazirla && !jobActive(currentJob())
@@ -193,7 +228,7 @@ export function render(ctx) {
 
   return h(auto ? 'section.screen.add.add-auto' : 'section.screen.add',
     head, job,
-    h('div.step.add-box#add-step1', ta, chips, info, waitBox,
+    h('div.step.add-box#add-step1', ta, chips, h('div.add-info-row', info, clearAll), waitBox,
       auto ? h('label.field.add-list-row', h('span', 'Listeye de ekle'), listSel) : null,
       autoBtn, progress,
       h('p.hint.center#add-hint', auto ? `Anlamları, biçimleri, kalıpları, örnek cümleleri ve çevirileri ${prov.short} hazırlar. Uzun bir listeyi de yapıştırabilirsin.`

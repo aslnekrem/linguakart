@@ -1,6 +1,12 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.30.0', title: 'Süren işler artık kaybolmuyor', items: [
+    'Hikâye yazdırırken, “Bugünün hikâyesi”nde, anlama sorularında ve kartlara kaydetmeden önce bakarken başka ekrana geçebilirsin. İş arkada sürer; alttaki çubukta görünür, ekrana dönünce de “Durdur” ile bekler.',
+    'İş sen başka ekrandayken biterse uygulama seni bir yere götürmez. Alttaki çubukta “hazır” yazar; dokununca açılır, × ile kapatırsın.',
+    'Çok kelime ekleyince sonuç kısa: son eklenen birkaç kart ve “hepsini gör”. Uygulamayı kapatıp açınca bu sonuç kendiliğinden gider.',
+    'Ekle ekranında kutuda birden fazla kelime varken “Hepsini sil” ile kutuyu tek dokunuşta boşaltırsın. Kartların etkilenmez.',
+    'Hikâye yazılırken dil değiştirilirse kitap yanlış dile kaydedilebiliyordu. Düzeldi.'] },
   { version: '2.29.0', title: 'Düğme sonucu kendisi söylüyor', items: [
     'Kaydet, Listeye ekle, Kopyala gibi düğmeler işi bitirince bir an yeşil olur ve ✓ gösterir; pencere ondan sonra kapanır. Okurken “Kartını yap” dediğin kelimenin kartı hazır olunca da “Kart hazır” yazar.',
     'Çalışıp Bugün’e dönünce günlük hedef halkası ve günün dairesi gözünün önünde dolar, sayı artarak gelir. Hedefe ulaştığın an daire ✓ olur.',

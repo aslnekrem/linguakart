@@ -1,7 +1,8 @@
 // Hikâyeler: library, new story (from my words / random), import (plain + illustrated).
 import { h, icon, toast, sheet, menu, confirmBox, download, uid, todayKey, fill, shuffle, selection, selectionBar, trLower, doneFlash } from '../ui.js';
 import { state, cardsOfList } from '../state.js';
-import { header, go } from '../main.js';
+import { header, go, switchLang } from '../main.js';
+import { beginTask, getTask, onTasks, onScreen } from '../tasks.js';
 import { LANGS, LEVELS, parseStory, storyToExternal, displayWord, extractJson } from '../model.js';
 import { storyPrompt, topicsFor, STORY_LENGTHS, storySize, GENRES, MAX_GENRES, pickGenre, PAGE_WORDS } from '../prompts.js';
 import { parseWordInput } from '../input.js';
@@ -19,9 +20,10 @@ export async function ensureBuiltin(lang = state.lang) {
   try { await db.put('books', await builtinBook(lang)); } catch (_) { /* offline before first cache: skip */ }
 }
 
-export async function saveBook({ book, images }, { wordIds = [], source = 'import' } = {}) {
+// lang (2.30): the language the story was written in (the person may switch languages while it is being written)
+export async function saveBook({ book, images }, { wordIds = [], source = 'import', lang = state.lang } = {}) {
   const id = uid('b-');
-  const ops = [{ store: 'books', put: { ...book, id, lang: state.lang, createdAt: Date.now(), source, wordIds } }];
+  const ops = [{ store: 'books', put: { ...book, id, lang, createdAt: Date.now(), source, wordIds } }];
   for (const im of images) ops.push({ store: 'images', put: { key: `${id}:${im.chapter}`, bookId: id, chapter: im.chapter, blob: await (await fetch(im.data)).blob() } });
   await db.write(ops);
   return id;
@@ -96,19 +98,22 @@ function handleStoryText(text, chosenWords, chosenIds = []) {
   }
 }
 
+const STORY = 'story'; // the task key (tasks.js) of the story being written
 // tests: a ready story file goes through the same preview, with the words chosen on the screen
 let lastPrompt = '', lastWords = [], lastIds = [];
 export const _test = { storyText: text => handleStoryText(text, lastWords, lastIds), get prompt() { return lastPrompt; } };
 
 /** Connected AI: save the new story at once and open it (no extra step). */
 /** notes: things the person should still see after saving (only one toast is shown at a time). */
-async function saveDirect(parsed, chosenWords, chosenIds, notes = []) {
+/** 2.30: returns the book's id; the caller opens it only if the person is still on the form (tasks.js). */
+/** here = the person is still on the form; elsewhere the bar's "hazır" row is enough unless there is something to tell. */
+async function saveDirect(parsed, chosenWords, chosenIds, notes = [], lang = state.lang, here = true) {
   const body = parsed.book.chapters.flatMap(c => c.blocks).join(' ').toLocaleLowerCase();
   const missing = chosenWords.filter(w => !body.includes(w.toLocaleLowerCase().replace(/^(der|die|das|to)\s+/, '')));
-  const id = await saveBook(parsed, { wordIds: chosenIds, source: chosenIds.length ? 'mine' : 'ai' });
+  const id = await saveBook(parsed, { wordIds: chosenIds, source: chosenIds.length ? 'mine' : 'ai', lang });
   const all = [...notes, ...(missing.length ? [`Geçmeyen kelimeler: ${missing.join(', ')}.`] : [])];
-  toast(all.length ? `Hikâye hazır. ${all.join(' ')}` : 'Hikâye hazır, iyi okumalar.', all.length ? 'info' : 'ok', all.length ? 7000 : 4500);
-  go('#/oku/' + id, { replace: true }); // × then goes back where the form was opened from, not to the form (2.22)
+  if (all.length || here) toast(all.length ? `Hikâye hazır. ${all.join(' ')}` : 'Hikâye hazır, iyi okumalar.', all.length ? 'info' : 'ok', all.length ? 7000 : 4500);
+  return id;
 }
 
 /** Deletes books with their reading position, marks and pictures. */
@@ -255,10 +260,12 @@ function topicSheet(genre, current, onPick) {
 }
 
 /** Progress text for long stories (plan, chapters, waiting for a busy AI). */
-const longProgress = el => (done, n, phase, secs) => {
-  el.textContent = phase === 'plan' ? 'Hikâyenin planı hazırlanıyor…'
+// out: an element, or (2.30) a function that gets the text (a task's line)
+const longProgress = out => (done, n, phase, secs) => {
+  const put = typeof out === 'function' ? out : text => { out.textContent = text; };
+  put(phase === 'plan' ? 'Hikâyenin planı hazırlanıyor…'
     : phase === 'wait' ? `Yapay zekâ şu an yoğun; ${secs} saniye bekleyip devam ediyor… (${done}/${n})`
-    : `Bölümler yazılıyor… ${done}/${n} (birkaç dakika sürebilir)`;
+    : `Bölümler yazılıyor… ${done}/${n} (birkaç dakika sürebilir)`);
 };
 
 /** Writes the rest of an unfinished long story (its plan was kept) and adds the chapters to the same book. */
@@ -352,7 +359,18 @@ export async function renderCreate(ctx) {
   };
   const typedWords = () => parseWordInput(draft.typed, state.lang).entries;
   const box = h('div#story-form');
-  let running = null, pictures = null;
+  // 2.30: the writing is a task (tasks.js): leaving the form does not lose it, the form shows it again on return
+  // ("Durdur", the progress line), the bar above the tabs shows it on other screens
+  let liveBtn = null, liveProgress = null, liveCan = () => true;
+  const paintRun = () => {
+    if (!liveBtn || !ai.hasKey()) return;
+    const T = getTask(STORY), on = T?.status === 'run';
+    liveProgress.textContent = on ? T.sub : '';
+    liveBtn.classList.toggle('busy', on);
+    if (on) { liveBtn.replaceChildren(T.pictures ? 'Resimleri bekleme' : 'Durdur'); liveBtn.disabled = false; }
+    else { liveBtn.replaceChildren(icon('spark'), 'Hikâye oluştur'); liveBtn.disabled = !liveCan(); }
+  };
+  ctx.onLeave(onTasks(paintRun));
   function draw() {
     const lengths = Object.entries(STORY_LENGTHS).filter(([, v]) => ai.hasKey() || !v.needsAi); // very long is written in many parts: needs the connected AI
     if (!lengths.some(([k]) => k === draft.length)) draft.length = 'long';
@@ -378,42 +396,50 @@ export async function renderCreate(ctx) {
     // the story is then saved with the pictures made so far.
     const autoBtn = h('button.btn.primary.big#story-auto', { type: 'button', disabled: ai.hasKey() && !canWrite(), onclick: async () => {
       if (!ai.hasKey()) { openKeyGuide({ back: 'hikaye-yeni' }); return; }
-      if (pictures) { pictures.abort('cancel'); return; }
-      if (running) { running.abort('cancel'); return; }
-      const o = opts(), picked = o.words, pickedIds = draft.mode === 'mine' ? ids : [];
-      running = new AbortController(); autoBtn.replaceChildren('Durdur'); autoBtn.classList.add('busy');
-      const onRetry = () => { progress.textContent = 'Cevap bozuk geldi; yeniden yazılıyor…'; };
-      progress.textContent = 'Hikâye yazılıyor… (genelde 15–60 saniye)';
+      const now = getTask(STORY);
+      if (now?.status === 'run') { if (now.pictures) now.pictures.abort('cancel'); else now.stop(); return; }
+      const o = opts(), picked = o.words, pickedIds = draft.mode === 'mine' ? ids : [], lang = state.lang;
+      const T = beginTask(STORY, { title: 'Hikâye yazılıyor', href: '#/hikaye-yeni', sub: 'Hikâye yazılıyor… (genelde 15–60 saniye)' });
+      const say = text => T.set({ sub: text });
+      const onRetry = () => say('Cevap bozuk geldi; yeniden yazılıyor…');
       try {
         let parsed, incomplete = false; const notes = [];
         if (len.parts) {
-          const r = await ai.writeLongStory(state.lang, { ...o, illustrated: wantPictures }, { signal: running.signal, onRetry, onProgress: longProgress(progress) });
-          parsed = parseStory(r.text, state.lang); parsed.characters = JSON.parse(r.text).characters || ''; incomplete = r.incomplete;
+          const r = await ai.writeLongStory(lang, { ...o, illustrated: wantPictures }, { signal: T.signal, onRetry, onProgress: longProgress(say) });
+          parsed = parseStory(r.text, lang); parsed.characters = JSON.parse(r.text).characters || ''; incomplete = r.incomplete;
           if (r.continuation) parsed.book.continuation = r.continuation;
         } else {
-          parsed = await ai.generateParsed(storyPrompt(state.lang, { ...o, illustrated: wantPictures }), text => {
-            const ps = parseStory(text, state.lang);
+          parsed = await ai.generateParsed(storyPrompt(lang, { ...o, illustrated: wantPictures }), text => {
+            const ps = parseStory(text, lang);
             try { ps.characters = String(extractJson(text).characters || '').slice(0, 300); } catch (_) {}
             return ps;
-          }, { signal: running.signal, onRetry, onWait: s => { progress.textContent = `Yapay zekâ şu an yoğun; ${s} saniye bekleyip yeniden deniyor…`; } });
+          }, { signal: T.signal, onRetry, onWait: s => say(`Yapay zekâ şu an yoğun; ${s} saniye bekleyip yeniden deniyor…`) });
         }
         if (wantPictures) {
-          pictures = new AbortController(); autoBtn.replaceChildren('Resimleri bekleme');
-          const r = await illustrate(parsed.book, { characters: parsed.characters, mode: draft.pictures, signal: pictures.signal,
+          T.pictures = new AbortController(); T.set({ title: 'Hikâyenin resimleri çiziliyor', sub: 'Resimler hazırlanıyor…' });
+          const r = await illustrate(parsed.book, { characters: parsed.characters, mode: draft.pictures, signal: T.pictures.signal,
             onNotice: msg => { notes.push(msg); toast(msg, 'info', 4500); },
-            onProgress: (i, n, kind) => { progress.textContent = kind === 'drawn' ? `Resimler çiziliyor… ${i}/${n}` : `Resimler hazırlanıyor… ${i}/${n}${kind === 'free' ? ' (her resim yaklaşık 30 saniye)' : ''}`; } });
+            onProgress: (i, n, kind) => say(kind === 'drawn' ? `Resimler çiziliyor… ${i}/${n}` : `Resimler hazırlanıyor… ${i}/${n}${kind === 'free' ? ' (her resim yaklaşık 30 saniye)' : ''}`) });
           parsed.images = r.images;
           if (r.failed && r.images.length) notes.push(`${r.failed} resim hazırlanamadı.`);
         }
-        progress.textContent = '';
         if (incomplete) notes.unshift(`Yapay zekâ şu an çok yoğun; yazılan ${parsed.book.chapters.length} bölüm kaydedildi. Kalanı için kitaplıkta kitabın menüsünden “Hikâyeyi tamamla”.`);
-        if (ai.reviewFirst()) { previewAndSave(parsed, picked, pickedIds); if (notes.length) toast(notes.join(' '), 'info', 7000); }
-        else await saveDirect(parsed, picked, pickedIds, notes);
+        // still on the form: as before (the preview, or the book opens); elsewhere: the bar says it is ready
+        const here = () => state.lang === lang && onScreen('#/hikaye-yeni');
+        if (ai.reviewFirst()) {
+          const open = async () => { if (state.lang !== lang) await switchLang(lang); previewAndSave(parsed, picked, pickedIds); };
+          if (here()) { T.end(); open(); } else T.ready({ title: 'Hikâye hazır', sub: 'Bakıp kaydetmek için dokun', open });
+          if (notes.length) toast(notes.join(' '), 'info', 7000);
+        } else {
+          const id = await saveDirect(parsed, picked, pickedIds, notes, lang, here());
+          if (here()) { T.end(); go('#/oku/' + id, { replace: true }); } // × then goes back where the form was opened from (2.22)
+          else T.ready({ title: `“${parsed.book.title}” hazır`, sub: 'Okumak için dokun', open: () => go('#/oku/' + id) });
+        }
       }
-      catch (e) { progress.textContent = ''; aiErrorToast(e); }
-      finally { running = null; pictures = null; autoBtn.classList.remove('busy'); autoBtn.replaceChildren(icon('spark'), 'Hikâye oluştur'); }
+      catch (e) { T.end(); aiErrorToast(e); }
     } }, icon('spark'), 'Hikâye oluştur');
     if (!ai.hasKey()) autoBtn.replaceChildren(icon('spark'), 'Yapay zekâyı bağla (ücretsiz)');
+    liveBtn = autoBtn; liveProgress = progress; liveCan = canWrite;
 
     const row = (id, label, value, onclick) => h('button.opt-row', { type: 'button', id, onclick }, h('span.opt-label', label), h('span.opt-value', value), icon('chevron'));
     const set = (k, v) => { draft[k] = v; draw(); };
@@ -485,6 +511,7 @@ export async function renderCreate(ctx) {
         ? [autoBtn, progress, h('p.hint.center', `${ai.provider().short} yazar; hikâye hazır olunca kendiliğinden açılır.`)]
         : [autoBtn,
           h('p.hint.center#story-ai-hint', 'Hikâyeyi yapay zekâ yazar. Bir kez bağlaman yeter: ücretsiz, 2 dakika.')]);
+    paintRun();
   }
   draw();
   return h('section.screen.story-new', header('Yeni hikâye', { backTo: '#/hikayeler', sub: `${L.name} hikâye` }), box);

@@ -60,9 +60,10 @@ export default async function () {
   t.check('sonuç kendiliğinden kaybolmaz (3,5 sn sonra da çubukta)', /12 kart eklendi/.test(await text(t, '#jobbar')));
   await t.shot('kelimeler_bitti');
   await t.click('#jobbar-open'); await t.sleep(700);
-  t.check('çubuğa dokununca Ekle: sonuç, liste adı ve 12 kart',
+  // 2.30: a long result shows the newest 3 and "12 kartın hepsini gör" (before: all, up to 30 rows)
+  t.check('çubuğa dokununca Ekle: sonuç, liste adı, son 3 kart ve “12 kartın hepsini gör”',
     (await t.eval('location.hash')) === '#/ekle' && /12 kart eklendi/.test(await text(t, '#add-result')) && /Hepsi “İş” listesinde/.test(await text(t, '#add-result-list'))
-    && (await t.eval(`document.querySelectorAll('#add-job-cards li').length`)) === 12);
+    && (await t.eval(`document.querySelectorAll('#add-job-cards li').length`)) === 3 && /12 kartın hepsini gör/.test(await text(t, '#add-result-all')));
   await t.shot('ekle_sonuc');
   await t.click('#add-result-close'); await t.sleep(300);
   t.check('× ile kapanır; çubuk da gider', (await hidden(t, '#add-job')) && (await hidden(t, '#jobbar')));
@@ -97,13 +98,15 @@ export default async function () {
   await t.click('#add-result-close'); await t.sleep(200);
 
   // ---------- D: the app is closed halfway — at the next start the job goes on ----------
-  await t.eval(`localStorage.setItem('t29.delay','900')`);
+  // 2.30: closed while the words are at the AI (the two batches go at once, so "5 / 10" was often already the end;
+  // that only passed because a finished result came back after the reload, which 2.30 no longer does)
+  await t.eval(`localStorage.setItem('t29.delay','2500'); window.__cardCalls = 0`);
   await t.type('#add-words', W10.join('\n')); await t.sleep(150); await t.click('#add-auto');
-  await t.waitFor(`/^[1-9]\\d* \\/ 10$/.test(document.querySelector('#add-job-count')?.textContent || '') ? 1 : null`, 10000);
+  await t.waitFor(`window.__cardCalls >= 1 ? 1 : null`, 5000); await t.sleep(300);
   const before = await cardCount(t);
   await t.eval('location.reload()'); await t.sleep(2500);
   const resumed = await t.waitFor(`/10 kart eklendi/.test(document.querySelector('#add-job')?.textContent || '') ? 1 : null`, 25000);
-  t.check('uygulama yarıda kapanıp açılınca iş kaldığı yerden sürer ve biter', before > 14 && !!resumed && (await cardCount(t)) === 24, `${before} → ${await cardCount(t)}`);
+  t.check('uygulama yarıda kapanıp açılınca iş kaldığı yerden sürer ve biter', before === 14 && !!resumed && (await cardCount(t)) === 24, `${before} → ${await cardCount(t)}`);
   await t.click('#add-result-close'); await t.sleep(200);
 
   // ---------- E: a list — several new words at once, above the keyboard ----------
@@ -151,7 +154,7 @@ export default async function () {
   await t.shot('listeler_oynat');
   // a finished job in the background: its bar must not show on the full-screen card study, nor pad the screen
   await t.eval(`(async()=>{ const [{ pkey }, a] = await Promise.all([import('./js/profiles.js'), import('./js/addjob.js')]);
-    localStorage.setItem(pkey('lk2.addJob.en'), JSON.stringify({ v: 1, lang: 'en', status: 'done', startedAt: Date.now(), total: 1, left: [], saved: [], existing: ['x'], invalid: [], missing: [], quota: [], lists: [], retries: 0 }));
+    localStorage.setItem(pkey('lk2.addJob.en'), JSON.stringify({ v: 1, lang: 'en', status: 'done', startedAt: Date.now(), endedAt: Date.now(), total: 1, left: [], saved: [], existing: ['x'], invalid: [], missing: [], quota: [], lists: [], retries: 0 }));
     a._test.reset(); return 1; })()`);
   await t.go('#/kartlar', 300); await t.go('#/listeler', 500);
   t.check('arka planda iş varken Listeler’de çubuk görünür', !(await hidden(t, '#jobbar')));
