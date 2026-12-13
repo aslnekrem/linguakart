@@ -32,7 +32,7 @@ import { platform, isStandalone } from './screens/install.js';
 import { mountJobBar, jobBarRoute } from './jobview.js';
 import { resumeJob } from './addjob.js';
 
-export const VERSION = '2.28.1';
+export const VERSION = '2.29.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -115,8 +115,10 @@ function remeasure() {
   if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
   const x = window.scrollX, y = window.scrollY;
   window.scrollTo(x, y > 0 ? y - 1 : y + 1); window.scrollTo(x, y);
+  // 2.29: not in the home-screen app: there the bar hangs from --app-h (top), and bottom: 1px squeezed it for a frame
+  // (measured in Chrome: 13 px instead of 75)
   const bar = document.getElementById('tabbar');
-  if (bar) { bar.style.bottom = '1px'; requestAnimationFrame(() => { bar.style.bottom = ''; }); }
+  if (bar && !document.documentElement.classList.contains('standalone')) { bar.style.bottom = '1px'; requestAnimationFrame(() => { bar.style.bottom = ''; }); }
 }
 if (ownHistory) {
   const soon = () => { setTimeout(remeasure, 100); setTimeout(remeasure, 500); };

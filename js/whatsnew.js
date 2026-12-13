@@ -1,6 +1,11 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.29.0', title: 'Düğme sonucu kendisi söylüyor', items: [
+    'Kaydet, Listeye ekle, Kopyala gibi düğmeler işi bitirince bir an yeşil olur ve ✓ gösterir; pencere ondan sonra kapanır. Okurken “Kartını yap” dediğin kelimenin kartı hazır olunca da “Kart hazır” yazar.',
+    'Çalışıp Bugün’e dönünce günlük hedef halkası ve günün dairesi gözünün önünde dolar, sayı artarak gelir. Hedefe ulaştığın an daire ✓ olur.',
+    'Almanca hikâyelerde konuşma tırnakları („…“) bazen hikâyenin “bozuk” sayılmasına yol açıyordu. Düzeldi.',
+    'Okurken “aufgeben” gibi ayrılabilen bir fiilin kartı varsa, kitaptaki her “auf” ve “gab” o kart sanılıyordu. Artık yalnız gerçekten o fiil olduğunda işaretlenir (“Elif gab nicht auf.”).'] },
   { version: '2.28.1', title: 'Alttaki düğmeler yine tam görünüyor', items: [
     'Ana ekrandan açılan uygulamada alttaki sekmelerin (Bugün, Kelimeler, Ekle…) yalnız üst yarısı görünüyordu. Düzeldi.',
     'Düğmeler basınca tepki verir: hafifçe küçülür ve solar, ortadaki + daha belirgin. Satırlara ve menülere basınca açık renkli bir zemin belirir.'] },

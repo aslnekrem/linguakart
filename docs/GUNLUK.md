@@ -12,6 +12,30 @@ Biçim:
 
 ---
 
+## 2026-12-13 · Claude · 2.29.0
+- **Kullanıcı:** 2.28.1 sonrası önerilen dört fikirden (1) "işi yapan düğme sonucu kendisi gösterir" ve (2) "halkalar dolarak
+  artar": "ikisi birden olsun, hadi yap"; (3) ve (4) "şimdilik böyle dursun"; "hata varsa ben söylerim ama sen de araştır".
+- **(1) Yeşil ✓:** `ui.doneFlash`. Ekle (kaydet, bilinen kelimeleri listeye ekle, "Alındı, hazırlanıyor"), Kelimeler (toplu
+  listeye ekle, kartın listeleri, kart düzenle), Listeler (ad, Kartlarımdan ekle, Taşı/Kopyala, Yeni kelime ekle "Alındı"),
+  Kart çalış "Zor kelimeler" (kalır), okuyucu "Kart hazır" / "Hazırlama listesinde", Hikâye kaydet, Yedek "Hazır".
+- **(2) Halkalar:** `home.js` Bugün'e dönünce hedef halkası ve günün dairesi önceki değerden dolar, sayı artarak gelir; hedefe o an
+  ulaşılırsa daire dolduktan sonra ✓ olur. Hareketi azalt'ta anında.
+- **Düzeltilen hatalar:** DEVIR §13 madde 10 (Almanca „…“ tırnaklı geçerli JSON reddediliyordu; `model.extractJson` önce olduğu
+  gibi dener) ve madde 11 (okuyucuda "aufgeben" kartı her "auf"/"gab"ı işaretliyordu; ayrılabilen biçim öbek olarak, ek yalnız
+  cümle sonundaysa). Ana ekran uygulamasında `remeasure()`'ın 1 px dürtmesi sekme çubuğunu bir kare sıkıştırıyordu (Chrome'da
+  75 → 13 px ölçüldü); `standalone`'da kaldırıldı.
+- **Geliştirirken bulunan (kendi hatalarım, yayına çıkmadı):** ✓ beklerken başka ekrana geçince sonra istenmeden Kelimeler
+  açılıyordu (Ekle, kart düzenle, hikâye kaydet: `location.hash` denetimi); liste › Yeni kelime ekle'de ✓ işin başlamasını da
+  geciktiriyordu (art arda iki kelime tek işe girmiyordu; artık iş hemen başlar, yalnız kapanma bekler); ✓ sırasında düğme yeniden
+  çizilince eski yazı geri gelebiliyordu; Taşı/Kopyala ve liste adında ✓ sırasında ikinci dokunuş (kilit eklendi).
+- **Gezinti (375×667 açık, 393×852 koyu, ana ekran sınıfıyla 12 ekran):** taşma, sekme çubuğunun altında kalan öğe yok. Kelimeler'de
+  "Son eklenenler" açıkken 4. filtre 375 px'e sığmıyor, yana kaydırınca görünüyor (2.23'ten beri; bilerek bırakıldı, §13 madde 12).
+  Fikir (3) (sayıya dokununca kelimeler açılır) 2.25'ten beri vardı; önerirken fark etmemiştim, kullanıcıya söylendi.
+- **Testler:** mantık 36/36 geçti (yeni: Almanca tırnak). Yeni `t33_done229` (17 kontrol). Tarayıcı iPhone tam set (33 dosya):
+  815/815 geçti. Android (t01, t13, t22, t24, t28, t31, t32, t33): 229/229 geçti; Android tam set çalıştırılmadı. t22/t24'te ✓
+  süresi için bekleme eklendi. **Gerçek telefonda denenmedi.**
+- **Açık:** gerçek iPhone'da denenmedi (✓ düğmeleri, halkaların dolması, sekme çubuğu).
+
 ## 2026-12-13 · Claude · 2.28.1
 - **Kullanıcı (iPhone ekran görüntüsü, sert):** son sürümde alttaki sekmelerin yalnız üst yarısı görünüyor. Ayrıca: düğmeler
   basınca tepki versin (mümkün mü, zor mu), görsel iyileştirme / sadeleştirme fikirleri.

@@ -3,7 +3,7 @@
 // Every answer goes into the review schedule like a Quiz answer (srs.applyAnswer, via 'card'). The cards not known come
 // back at the end of the round ("Bilmediklerini tekrar et") until every card is known. "Geri al" takes back the last
 // answer (also its record). Before 2.25: ‹ Önceki / Çevir / Sonraki ›, and looking at a card changed no schedule.
-import { h, icon, todayKey, toast } from '../ui.js';
+import { h, icon, todayKey, toast, doneFlash } from '../ui.js';
 import { state, cardsOfList, setReview, createList, saveList } from '../state.js';
 import { back, go } from '../main.js';
 import { cardView, flipCard } from '../cardview.js';
@@ -260,7 +260,7 @@ export function render(ctx) {
       saveBtn.disabled = true;
       try {
         const { list, added } = await saveHard(S.no);
-        saveBtn.replaceChildren(icon('check'), `“${list.name}” listesinde`);
+        doneFlash(saveBtn, `“${list.name}” listesinde`, { stay: true });
         toast(added ? `${added} kelime “${list.name}” listesine eklendi. Listeler’de oynat düğmesiyle yalnız onları çalışabilirsin.` : `Bu kelimeler zaten “${list.name}” listesinde.`, 'ok', 6000);
       } catch (e) { saveBtn.disabled = false; toast('Listeye eklenemedi: ' + e.message, 'error'); }
     } }, icon('list'), `Zor kelimeler listesine kaydet (${left})`) : null;

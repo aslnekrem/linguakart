@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.27.0, 09.12.2026)
+# LinguaKart — Devir teslim (sürüm 2.29.0, 13.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.28.1** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.29.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -141,6 +141,9 @@ ve günün dairesi dolarak artar (Hareketi azalt'ta anında); (3) Bugün › "Ke
 açılır (ör. 8 Öğreniliyor); (4) sadeleştirme: Bugün'de tekrar için iki düğme var ("Tekrara başla" = Quiz, "Kartlarla hızlı
 tekrar" = kaydırmalı kartlar), hangisi kalsın ya da ikisi mi kalsın kullanıcının kararı. Titreşim: iPhone'da web uygulaması
 titreştiremez (Safari izin vermiyor), Android'de olur.
+**Kullanıcı (13.12.2026):** (1) düğme sonucu kendisi gösterir ve (2) halkalar dolarak artar: "ikisi birden olsun, hadi yap"; (3) ve
+(4) "şimdilik böyle dursun". Ayrıca: "hata varsa ben sana söylerim ama sen de araştır lütfen hataları" → 2.29'da §13 madde 10–11
+düzeltilir ve ekranlar baştan sona gezilip hata aranır. **Yapıldı: 2.29.0** (GUNLUK 13.12.2026).
 
 ---
 
@@ -171,12 +174,12 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 |---|---|
 | `index.html` | kabuk, alt menü (`.tabbar`), viewport (büyütme kapalı), ilk boyamadan önce tema/dil |
 | `js/main.js` | `ROUTES` (`fullscreen` alt menüyü gizler), `go/back/backTo` (iPhone'da tek geçmiş kaydı, §8), açılış sırası, `VERSION`, kart yenilemeyi başlatır. **2.21 Instagram gibi sekmeler:** her sekmenin kendi ekran yığını (`tabStacks`); sekmeye dönünce son ekranı açılır (`tabTapped` sekmesiz ekranı, örn. kelime kartını, o sekmeye bağlar), açık sekmeye dokununca ilk ekranına (`restartTab`), oradaysa en üste; dil değişince yığınlar silinir. **2.22:** uygulama içi bağlantılar sekme DEĞİŞTİRMEZ (açık sekmenin yığınına eklenir; ‹ ve × hep geldiğin yere döner — kullanıcı: "Bugün'den açtığım kitap Hikâyeler'e dönüyor"); yalnız alt menü sekme değiştirir. Yanan sekme ekranın kendi sekmesi, yoksa önceki ekranın yanan sekmesi (`litTab`); okuyucunun × düğmesi `back()` |
-| `js/ui.js` | `h()`, `fill()` (null yazmaz), `sheet`, `toast`, simgeler, `canReadClipboard()` (iPhone'da false), `gesturestart` engeli. **2.26:** bildirimler (`toast`) ekranın **altında** (sekmelerin üstünde; iOS 26 üstteki sabit öğeye göre durum çubuğunu boyuyordu → "kırmızı şerit"); bir pencere açıkken pencerenin içinde (`.sheet-toasts`), pencere kapanınca altta devam eder (`handOnToast`); hata en az 6 sn. `fitLayer()`: penceredeki yazı kutusu odaktayken `#layer`'a görünen alanın ölçüsü (`--vvh`, `--vvtop`, `visualViewport`) yazılır, pencere klavyenin üstünde durur |
+| `js/ui.js` | `h()`, `fill()` (null yazmaz), `sheet`, `toast`, simgeler, `canReadClipboard()` (iPhone'da false), `gesturestart` engeli. **2.26:** bildirimler (`toast`) ekranın **altında** (sekmelerin üstünde; iOS 26 üstteki sabit öğeye göre durum çubuğunu boyuyordu → "kırmızı şerit"); bir pencere açıkken pencerenin içinde (`.sheet-toasts`), pencere kapanınca altta devam eder (`handOnToast`); hata en az 6 sn. `fitLayer()`: penceredeki yazı kutusu odaktayken `#layer`'a görünen alanın ölçüsü (`--vvh`, `--vvtop`, `visualViewport`) yazılır, pencere klavyenin üstünde durur. 2.29 `doneFlash(el, yazı, { ms, stay })`: düğme bir an yeşil ✓ + kısa yazı ("Kaydedildi"), bu sırada kapalı; başka biri düğmeyi yeniden çizerse yeşil hemen gider, eski yazı geri gelmez |
 | `js/addjob.js` | **2.26 kelime ekleme işi**: kişi+dil başına TEK iş, ekranlardan bağımsız, `localStorage` `lk2.addJob.<dil>` + kelimeler bekleme listesinde (`pending`, listesiyle). 5'erli paket (`ai.CHUNK`), Gemini'de 2, diğerlerinde 3 paralel; her paket hazır olunca hemen kaydedilir. Geçici hata (ağ, süre, sunucu, meşgul, bozuk cevap) → "bekliyor", 20 sn / 1 dk / 3 dk sonra ve uygulama yeniden açılınca/ağ gelince kendiliğinden devam; günlük sınır → kalanlar yarına (`queueForTomorrow`); başka hata → durur, kalanlar kaybolmaz ("Devam et"). Dil değişince duraklar, o dile dönünce sürer; uygulama kapanırsa açılışta sürer (`resumeJob`). `startJob`, `stopJob`, `retryJob`, `dismissJob`, `undoJob`, `onJob`. Testte `ai.timing.scale` beklemeleri kısaltır |
 | `js/jobview.js` | 2.27: `jobSheet()` (aynı kutu pencerede, "Tamam" ile kapanır; okuyucu) ve `jobPill(ctx)` (tam ekran sayfa için küçük düğme: "Kartlar hazırlanıyor · n / N", sonunda × ile kapanır). İşin görünümü: Ekle ekranında üstte kutu (`#add-job`: ilerleme, eklenen kartlar, Durdur / Şimdi dene; bitince `#add-result` **× ile kapanana kadar durur**, Geri al, Yeniden dene); diğer sekmeli ekranlarda sekmelerin üstünde küçük çubuk (`#jobbar`, dokununca Ekle; tam ekran sayfalarda ve Ekle'de gizli) |
 | `js/cardview.js` | tek kart çizimi (§7.7): `cardView` (ön `.cv-front` / arka `.cv-back`, bölümler `data-sec`), `setFlipped` (`show-tr` = yalnız arka, `flipped` = ikisi), `flipCard` (2.24: kağıt gibi döner — 150 ms çeyrek tur, yüz değişir, 150 ms; "Hareketi azalt" açıksa hemen), `cardWithToggle`, `formsOf`, `LABELS`, ayar önizlemesi için `SAMPLE_CARDS` |
 | `js/state.js`, `js/db.js` | durum ve IndexedDB (profil başına `linguakart2`, `linguakart2-<id>`); `importCards` (`updateExisting` id/geçmiş/listeleri korur), `updateCard` |
-| `js/model.js` | kart/hikâye biçimleri: `parseCardPack`, `fromExternal` (alanlar: …, `gen`, `edited`), `toExternal`, `parseStory`, `displayWord`, `cardKey` |
+| `js/model.js` | kart/hikâye biçimleri: `parseCardPack`, `fromExternal` (alanlar: …, `gen`, `edited`), `toExternal`, `parseStory`, `displayWord`, `cardKey`. 2.29 `extractJson`: önce metin olduğu gibi `JSON.parse`, olmazsa sondaki virgülsüz, sonra „“” düzeltmeli (Almanca tırnaklı geçerli JSON artık reddedilmez) |
 | `js/profiles.js` | profiller, `pkey()` (profil başına localStorage anahtarı) |
 | `js/ai.js` | Gemini/Claude/OpenAI. `generate` (model sırası, bekleme, `prefer`, `bestOnly`, günlük sınırı dolan modeli o gün atlar), `generateParsed`, `patiently`, `prepareCards` (8'li, `context`, `keepWords`, kartlara `gen`), `writeLongStory` (Lite önce) — hepsi `busy()` içinde |
 | `js/prompts.js` | kart talimatı (çok anlam, sözlük biçimi/`asked`, cümle bağlamı, `keepWords`), `CARD_RULES_VERSION`, hikâye/plan/parça/soru/resim talimatları |
@@ -187,7 +190,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | `js/plan.js` | 2.24 "Bugünkü çalışma" sırası (saf, `tests/plan.test.mjs`): `todayPlan` (tekrar → yeni kartlar: kart çalış, sonra Quiz), `dueCards` (tekrar adımı ve `#/calis?src=due` aynı liste), `nextReview` (sıradaki tekrar günü), `firstDay`, `stageCounts` (§7.6) |
 | `js/screens/study.js` | 2.25 Kart çalış: kaydır/Biliyorum/Bilmiyorum, turlar, Geri al, deste ve gün başına oturum (`sessions`); cevaplar `state.setReview` ile sırayla yazılır (§7.6). 2.26: liste destesi karışık sırada (`shuffle`). 2.27: tur sonunda "Zor kelimeler listesine kaydet (N)" (`#study-save-hard`, `saveHard`, `hardList`: liste `hard: true` ile işaretli, ad değişse de bulunur; aynı adlı liste devralınır; o listenin kendi çalışmasında düğme yok) |
 | `js/badge.js`, `js/settings.js`, `js/speech.js`, `js/pcsync.js`, `js/migrate.js` | simge sayısı, ayarlar, sesli okuma, PC yedeği, eski 1.x verisi |
-| `js/screens/*` | home, add, words, lists, study, quiz, stories, reader, profile, prefs, ai, keyguide (`#/anahtar?geri=…`), welcome (`#/hosgeldin`), install, people, stats, backup, guide |
+| `js/screens/*` | home, add, words, lists, study, quiz, stories, reader, profile, prefs, ai, keyguide (`#/anahtar?geri=…`), welcome (`#/hosgeldin`), install, people, stats, backup, guide. 2.29 `home.js`: Bugün'e dönünce hedef halkası ve günün dairesi önceki değerden dolar (`lastShown`, `countUp`, CSS `@property --p`, `.grow`, `--p0`; Hareketi azalt'ta anında); `reader.js cardForms`: ayrılabilen fiil biçimi ("gab … auf") öbek olarak saklanır, kitapta ek yalnız cümle/yan cümle sonundaysa eşleşir |
 | `sw.js` | **ÜRETİLİR** (`node tools/build-sw.mjs`), §7.4 |
 
 ---
@@ -476,6 +479,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 | Sekme çubuğu ekranın ortasında, altında boş satırlar (2.22.4, kullanıcının ekran görüntüsü, "bazen"; 09.12.2026'da yine) | Klavye kapandıktan sonra iOS sayfa ölçüsünü bazen küçük bırakıyor; sabit alt çubuk eski ölçüye göre yerleşiyor, altındaki satırlar `content-visibility` yüzünden çizilmiyor. 2.22.4 `remeasure()` (1 px kaydırıp geri alma) **yetmedi**. 2.26: ana ekran uygulamasında (`display-mode: standalone`, `html.ios`) alt çubuklar `bottom: 0` yerine `top: 100lvh` + `translateY(-100%)` ile yerleşir (`100lvh` ekranın gerçek boyu, klavyeyle değişmez; iş çubuğu ve seçim çubuğu da); iPhone'da `.word-row` için `content-visibility: visible`. Masaüstünde normal ölçüde konumlar aynı çıktı; **gerçek iPhone'da denenmedi** |
 | Sekme çubuğunun yalnız üst yarısı görünüyor (2.26–2.28.0, ana ekran uygulaması, kullanıcının ekran görüntüsü 13.12.2026) | 2.26'nın `top: 100lvh` kuralı: kullanıcının iPhone'unda (393×852, iOS 26) `100lvh` ekrandan uzun, çubuğun alt kısmı ekranın dışında. Test tarayıcısı `display-mode: standalone`'u taklit edemiyordu (Chrome komutu kabul ediyor ama eşleşmiyor), kural hiç denenmemişti. 2.28.1: `main.js` `html.standalone` sınıfını koyar (`isStandalone()`) ve ekran yüksekliğini ölçer (`--app-h` = `innerHeight`; yalnız büyürse ya da genişlik değişirse güncellenir: klavye ve klavye sonrası yanlış ölçü çubukları yukarı çekmez). Alt çubuklar `html.ios.standalone` ile `top: var(--app-h)` + `translateY(-100%)`. `t32` sınıfı test içinde koyar. **Gerçek iPhone'da denenmedi.** Ders: `lvh/svh/dvh`'ye iPhone'da güvenme; ölçülen yüksekliği kullan |
 | Düğmeye basınca hiçbir şey olmuyor (iPhone) | iOS Safari `:active` görünümünü yalnız sayfada dokunma dinleyicisi varsa gösterir; `-webkit-tap-highlight-color: transparent` da açıktı. 2.28.1: `main.js` boş `touchstart` dinleyicisi (passive); düğmeler basınca %5 küçülür (+ %12) ve solar, satırlar/menüler açık zemin alır (kaydırırken titremesin diye küçülmez); Hareketi azalt'ta yalnız solma |
+| Ana ekran uygulamasında sekme çubuğu bir an incelir (2.28.1'de olası; Chrome'da ölçüldü, iPhone'da görülmedi) | `main.js remeasure()` iOS sayfayı yeniden ölçsün diye çubuğa bir karelik `bottom: 1px` verir (2.22.4). Ana ekran uygulamasında çubuk 2.28.1'den beri `top: --app-h` ile asılı: o bir kare çubuğu sıkıştırıyordu (75 px yerine 13 px). 2.29: `html.standalone`'da bu dürtme yok. **Gerçek iPhone'da denenmedi** |
 | Üstte kırmızı/renkli şerit (09.12.2026, kullanıcı: "neden orada") | iOS 26 Safari durum çubuğunu ekranın üstüne yakın sabit öğenin rengine boyar: üstte çıkan kırmızı hata bildirimi şeridi boyatıyordu. 2.26: bildirimler altta (sekmelerin üstünde) ya da açık pencerenin içinde; okuyucuda üstte kalır (orada alt çubuk var). **Gerçek iPhone'da denenmedi** |
 | Klavye açılınca alttaki pencere klavyenin altında (09.12.2026, liste ⋯ "Yeni kelime ekle") | iOS klavyesi sayfanın ölçüsünü değiştirmez. 2.26 `ui.fitLayer()`: pencerede yazı kutusu odaktayken arka plan ve pencere `visualViewport` ölçüsüne sığdırılır (`--vvh`, `--vvtop`). **Gerçek iPhone'da denenmedi** |
 | A–Z harf şeridi (2.24) | Şeritte `touch-action: none` ve dokunma olayları (pointer capture): parmakla kayınca sayfa kaymaz, harf değişir. **Gerçek iPhone'da denenmedi** |
@@ -566,6 +570,10 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
   tur sonunda düğmeler gizlenmedi). Satırı bütün olarak değiştir; ekran görüntüsüne bak.
 - Uzun süren bir işi bir ekranın içinde tutma: ekrandan çıkınca görünmez olur, ikinci dokunuş ikinci işi başlatır (2.26 öncesi
   kelime ekleme). Ekranlardan bağımsız modül + kalıcı kayıt + `onJob` aboneliği (ekran `ctx.onLeave` ile bırakır).
+- Sonucu bir an gösterip SONRA ekran değiştiren düğme (2.29 ✓): beklerken kişi başka ekrana geçmiş olabilir; geçmeden önce
+  `location.hash` hâlâ aynı mı bak (2.29'un ilk halinde Ekle'de kaydedip hemen başka sekmeye geçince 0,8 sn sonra Kelimeler
+  açılıyordu; t22 yakaladı). İşin kendisini (kart hazırlama) ✓ için bekletme, yalnız pencerenin kapanması beklesin (ilk halinde
+  liste › Yeni kelime ekle'de art arda yazılan iki kelime aynı işe girmiyordu; t24 yakaladı).
 
 ---
 
@@ -582,6 +590,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.29.0 | İşi yapan düğme sonucu kendisi gösterir (bir an yeşil ✓: Kaydet, Listeye ekle, Taşı/Kopyala, okuyucuda "Kart hazır"…); Bugün'e dönünce hedef halkası ve günün dairesi dolarak artar; Almanca tırnaklı yapay zekâ cevabı artık reddedilmez; okuyucuda ayrılabilen fiilin her "auf"/"gab"ı kart sanılmaz |
 | 2.28.1 | Ana ekran uygulamasında sekme çubuğunun yarısı ekranın dışındaydı (2.26'daki `100lvh`, kullanıcının ekran görüntüsü): çubuklar artık `main.js`'in ölçtüğü `--app-h`'ye bağlı; düğmelerde basılı görünüm (iPhone'da ilk kez görünür) |
 | 2.28.0 | Almanca artikel renkleri ve İngilizce kelime türü şeridi (kart, satırlar, kart çalışma); kart çalışmada deste ve tur sonunda kısa konfeti (Hareketi azalt'ta yok); Hikâyeler'de iki sütunlu kitap rafı; Bugün'de günün kartıyla dolan hafta halkaları (`studyDays`); hedef halkası artık doluyor (`h()` CSS değişkeni hatası) |
 | 2.27.0 | Okuyucudan kart yapma da arka plan işinde (kitaptan çıkınca, uygulama kapanınca sürer; cümle saklanır; sayfanın altında iş düğmesi, sonuç penceresi "Tamam"; panelde "Durdu" + "Devam et"); kart çalışma tur sonunda "Zor kelimeler listesine kaydet" |
@@ -645,12 +654,15 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
    dosyaya koyar, betik okur, ekrana yazmaz; Claude ile ölçüm kullanıcının kredisini harcar (sent düzeyinde) — önce onay al.
 8. Kişisel tarama kelimeleri eski kayıtlardan da çıkarıldı (06.12.2026, kullanıcının onayıyla, geçmiş yeniden yazıldı; GUNLUK). GitHub
    eski kayıtları tam kimlik numarasıyla bir süre gösterebilir; tamamen silmek için GitHub Destek talebi gerekir (kullanıcının kararı).
-10. **Almanca tırnak hatası (10.12.2026 bulundu, düzeltilmedi):** `model.extractJson`, `JSON.parse`'tan önce „“” işaretlerini düz
+10. **Almanca tırnak hatası (10.12.2026 bulundu; 2.29.0'da düzeltildi, testler: mantık + t33):** `model.extractJson`, `JSON.parse`'tan önce „“” işaretlerini düz
    tırnağa çeviriyor; metin içinde Almanca tırnak olan geçerli JSON (`„Frau Demir?“, rief er.`) "JSON biçimi bozuk" diye reddedilir.
    Almanca hikâyelerde (ve tırnaklı örnek cümleli kartlarda) yapay zekâ cevabı boşa gidebilir. Öneri: önce olduğu gibi `JSON.parse`,
    olmazsa tırnak düzeltmeli ikinci deneme. Test: Almanca tırnaklı bir hikâye metnini `parseStory`'ye metin olarak ver.
-11. **Ayrılabilen fiil yanlış eşleşmesi (10.12.2026 bulundu, düzeltilmedi):** `reader.js cardForms` dilbilgisi biçimlerini boşluktan
+11. **Ayrılabilen fiil yanlış eşleşmesi (10.12.2026 bulundu; 2.29.0'da düzeltildi, test: t33):** `reader.js cardForms` dilbilgisi biçimlerini boşluktan
    böler: "gab auf" / "sah wieder" → "gab", "auf", "sah", "wieder" kartın biçimi sayılır; okuyucuda kitaptaki her "auf", "gab",
    "sah" kendi kartın gibi (düz çizgi) işaretlenir ve basınca o kart açılır. Kullanıcının gerçek kartlarında da olur. Öneri: birden
    çok içerik kelimesi olan biçim (hat/ist/sich dışında) bölünmesin, öbek olarak eklensin ("gibt auf"); tek içerik kelimeli biçim
    ("hat aufgegeben" → "aufgegeben") kalsın. Test: `aufgeben` kartı + "Es gab alte Kisten auf dem Regal." cümlesinde işaret yok.
+12. **2.29 gerçek iPhone'da denenmedi:** yeşil ✓ düğmeleri, Bugün'de halkaların dolması, ana ekranda sekme çubuğu. Gezintide görülen,
+   bilerek bırakılan: Kelimeler'de "Son eklenenler" açıkken 4 filtre 375 px'e sığmaz, "Öğrenilen" yana kaydırınca görünür (satır
+   2.23'ten beri yana kayar; sekme değiştirmez). Kullanıcı rahatsız olursa "Son eklenenler" kısaltılabilir.

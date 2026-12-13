@@ -286,13 +286,16 @@ export function extractJson(text) {
   const open = s[start], close = open === '{' ? '}' : ']';
   const end = s.lastIndexOf(close);
   if (end <= start) throw new Error('JSON yarım görünüyor (kapanış parantezi yok). Kod bloğunun tamamını kopyaladığından emin ol.');
-  const body = s.slice(start, end + 1)
-    .replace(/[“”„]/g, '"').replace(/[‘’]/g, "'"); // smart quotes from some keyboards
-  try { return JSON.parse(body); }
-  catch (e) {
-    try { return JSON.parse(body.replace(/,\s*([}\]])/g, '$1')); } // trailing commas
-    catch (_) { throw new Error('JSON biçimi bozuk: ' + e.message.replace(/^JSON\.parse: /, '') + '. Yapay zekâdan kod bloğunu yeniden iste.'); }
-  }
+  const body = s.slice(start, end + 1);
+  // 2.29: the JSON as it is first. German text has „…“ inside its strings; turning every smart quote into " first (as
+  // before) broke valid JSON ("JSON biçimi bozuk" for German stories, found 10.12.2026). Repairs only when that fails:
+  // trailing commas, then smart quotes from some keyboards used as JSON quotes.
+  const noTrailing = t => t.replace(/,\s*([}\]])/g, '$1');
+  const smart = body.replace(/[“”„]/g, '"').replace(/[‘’]/g, "'");
+  const tries = smart === body ? [body, noTrailing(body)] : [body, noTrailing(body), smart, noTrailing(smart)];
+  let first = null;
+  for (const t of tries) { try { return JSON.parse(t); } catch (e) { first ??= e; } }
+  throw new Error('JSON biçimi bozuk: ' + first.message.replace(/^JSON\.parse: /, '') + '. Yapay zekâdan kod bloğunu yeniden iste.');
 }
 
 /** Detects the language of a card pack from its header or fields. */

@@ -1,6 +1,6 @@
 // Listeler: personal lists linked to the same card archive.
 // Removing a card from a list never deletes the card.
-import { h, icon, toast, sheet, confirmBox, menu, selection, selectionBar, fill, trLower } from '../ui.js';
+import { h, icon, toast, sheet, confirmBox, menu, selection, selectionBar, fill, trLower, doneFlash } from '../ui.js';
 import { state, createList, saveList, deleteList, deleteLists, deleteCards, cardsOfList, pendingContext } from '../state.js';
 import { header, go } from '../main.js';
 import { displayWord } from '../model.js';
@@ -16,7 +16,12 @@ import { segmented, isRecent, newDot, newCount, rowSide } from './words.js';
 function nameSheet(title, initial, onSave) {
   sheet(close => {
     const input = h('input.input#list-name', { value: initial || '', maxlength: 60, placeholder: 'Ör. İş, Kurs, Seyahat', autofocus: true });
-    const submit = async () => { try { await onSave(input.value); close(); } catch (e) { toast(e.message, 'error'); } };
+    let busy = false; // 2.29: Enter again while the button shows ✓ must not save twice
+    const submit = async () => {
+      if (busy) return; busy = true;
+      try { await onSave(input.value); await doneFlash(input.closest('.sheet')?.querySelector('#list-name-save'), 'Kaydedildi', { ms: 600 }); close(); }
+      catch (e) { busy = false; toast(e.message, 'error'); }
+    };
     input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
     return h('div', input, h('div.row-end', h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'), h('button.btn.primary#list-name-save', { type: 'button', onclick: submit }, 'Kaydet')));
   }, { title });
@@ -164,10 +169,17 @@ function newWordSheet(id) {
     const addBtn = h('button.btn.primary#list-add-go', { type: 'button' });
     const count = () => parseWordInput(input.value, state.lang).entries.length;
     const paint = () => { const n = count(); addBtn.replaceChildren(icon('plus'), n > 1 ? `${Math.min(n, 40)} kelimeyi ekle` : 'Ekle'); };
+    let sent = false;
     const submit = () => {
       const raw = input.value.trim();
       if (!raw) { input.focus(); return; }
-      drafts.delete(id); close(); addToThisList(id, raw);
+      if (sent) return;
+      sent = true; drafts.delete(id);
+      // without a key the key guide opens: close first. Otherwise the work starts now (a word typed right after joins the
+      // running job) and only the closing waits for the short check mark.
+      if (!ai.hasKey()) { close(); addToThisList(id, raw); return; }
+      addToThisList(id, raw);
+      doneFlash(addBtn, 'Alındı', { ms: 450 }).then(close);
     };
     addBtn.addEventListener('click', submit);
     input.addEventListener('input', () => { drafts.set(id, input.value); paint(); });
@@ -191,6 +203,7 @@ function pickCardsSheet(id) {
       const l = list(); if (!l || !chosen.size) return;
       const ids = [...chosen];
       await saveList({ ...l, cardIds: [...new Set([...l.cardIds, ...ids])] });
+      await doneFlash(addBtn, 'Eklendi');
       close(); toast(ids.length === 1 ? `“${displayWord(state.byId.get(ids[0]))}” listeye eklendi.` : `${ids.length} kelime listeye eklendi.`);
     } });
     const paint = () => { addBtn.textContent = chosen.size ? `${chosen.size} kelimeyi ekle` : 'Ekle'; addBtn.disabled = !chosen.size; };
@@ -220,20 +233,23 @@ function pickCardsSheet(id) {
 export function copyMoveSheet(fromId, ids, move, done = () => {}) {
   const others = state.lists.filter(l => l.id !== fromId);
   sheet(close => {
-    const put = async target => {
+    let busy = false; // 2.29: the sheet stays open while the row shows ✓: a second tap must not copy/move again
+    const put = async (target, el) => {
+      if (busy) return; busy = true;
       const to = state.lists.find(l => l.id === target.id), from = state.lists.find(l => l.id === fromId), out = new Set(ids);
       await saveList({ ...to, cardIds: [...new Set([...to.cardIds, ...ids])] });
       if (move && from) await saveList({ ...state.lists.find(l => l.id === fromId), cardIds: from.cardIds.filter(x => !out.has(x)) });
+      await doneFlash(el, move ? 'Taşındı' : 'Kopyalandı');
       close();
       toast(move ? `${ids.length} kelime “${to.name}” listesine taşındı.` : `${ids.length} kelime “${to.name}” listesine kopyalandı; bu listede de duruyor.`, 'ok', 3500);
       done();
     };
     const nameIn = h('input.input#list-target-name', { placeholder: 'Yeni listenin adı', maxlength: 60, autocomplete: 'off' });
-    const create = async () => { try { await put(await createList(nameIn.value)); } catch (e) { toast(e.message, 'error'); } };
+    const create = async () => { if (busy) return; try { await put(await createList(nameIn.value), document.getElementById('list-target-create')); } catch (e) { busy = false; toast(e.message, 'error'); } };
     nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); create(); } });
     return h('div.col',
       h('p.muted', move ? `${ids.length} kelime dokunduğun listeye geçer, bu listeden çıkar.` : `${ids.length} kelime dokunduğun listeye de eklenir, bu listede de kalır.`),
-      others.length ? h('div.card-list.target-lists#list-targets', others.map(l => h('button.list-row', { type: 'button', dataset: { target: l.id }, onclick: () => put(l) },
+      others.length ? h('div.card-list.target-lists#list-targets', others.map(l => h('button.list-row', { type: 'button', dataset: { target: l.id }, onclick: e => put(l, e.currentTarget) },
         h('div', h('strong', l.name), h('small', `${cardsOfList(l).length} kart`)), icon('chevron')))) : null,
       h('p.target-new-label', others.length ? 'ya da yeni bir liste:' : 'Yeni bir liste:'),
       h('div.target-new', nameIn, h('button.btn.primary#list-target-create', { type: 'button', onclick: create }, 'Oluştur')));

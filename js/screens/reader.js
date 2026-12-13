@@ -1,7 +1,7 @@
 // Okuyucu — the whole book flows through CSS columns; every chapter starts a new page.
 // Pages are exact multiples of the viewport width, so text is never cut and the
 // book-wide page counter is simply scrollWidth / width. Position = chapter + paragraph.
-import { h, icon, sheet, toast, toastShowing, fill } from '../ui.js';
+import { h, icon, sheet, toast, toastShowing, fill, doneFlash } from '../ui.js';
 import { state, addPending, findCardByWord, createList, saveList } from '../state.js';
 import { backTo, back, go } from '../main.js';
 import { LANGS, displayWord } from '../model.js';
@@ -48,12 +48,21 @@ function candidates(token, lang) {
 
 // 2.22: a card is found from the forms the person met in a book ("gebrühtem" for "brühen") and from its own
 // conjugated forms (brach ab, abgebrochen, Züge, went …); before, going back a page showed "Kartını yap" again.
-const NOT_FORMS = /^(hat|ist|sich|haben|sein|die|der|das|am|the|has|have|had|been|be)$/i;
+const NOT_FORMS = /^(hat|ist|sich|haben|sein|die|der|das|am|the|has|have|had|been|be|ich|du|er|sie|es|wir|ihr|i|you|he|she|it|we|they)$/i;
+// 2.29: a form of several words stays one phrase ("gibt auf", "sah wieder"): split into single words (as before), every
+// "auf", "gab" and "sah" of a book counted as the card and opened it (found in the trial book, 10.12.2026). A German
+// separable verb (the second word starts the card's word: aufgeben) is kept as "gab … auf": the particle closes the
+// clause ("Elif gab nicht auf."), see buildLexicon.
 export function cardForms(c) {
-  const g = c.grammar || {}, out = new Set(c.seen || []);
+  const g = c.grammar || {}, out = new Set(c.seen || []), word = c.word.toLocaleLowerCase();
   for (const k of ['praesens', 'praeteritum', 'perfekt', 'past', 'pastParticiple', 'thirdPerson', 'gerund', 'plural', 'comparative', 'superlative'])
-    for (const tok of String(typeof g[k] === 'string' ? g[k] : '').split(/[\s,/]+/)) if (tok.length > 2 && !NOT_FORMS.test(tok)) out.add(tok);
-  return [...out].map(f => f.toLocaleLowerCase()).filter(f => f && f !== c.word.toLocaleLowerCase());
+    for (const alt of String(typeof g[k] === 'string' ? g[k] : '').replace(/\([^)]*\)/g, ' ').split(/[,/;]+/)) {
+      const words = alt.trim().split(/\s+/).filter(w => w.length > 1 && !NOT_FORMS.test(w));
+      if (words.length === 1) { if (words[0].length > 2) out.add(words[0]); }
+      else if (words.length === 2 && c.lang === 'de' && word.startsWith(words[1].toLocaleLowerCase())) out.add(`${words[0]} … ${words[1]}`);
+      else if (words.length > 1) out.add(words.join(' '));
+    }
+  return [...out].map(f => f.toLocaleLowerCase()).filter(f => f && f !== word);
 }
 
 /** lemma -> {display, tr, type, card} from the book glossary and my cards. */
@@ -81,8 +90,12 @@ function buildLexicon(book) {
   const byWord = new Map();
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const ph of new Set(phrases)) {
-    const words = ph.split(/\s+/);
-    const re = new RegExp('(?<!\\p{L})' + words.map((w, i) => (i === 0 ? esc(w.replace(/e$/, '')) + '\\p{L}*' : esc(w))).join('\\s+') + '(?!\\p{L})', 'gu');
+    const words = ph.split(/\s+/).filter(w => w !== '…');
+    // 2.29: "gab … auf" = the verb, then the particle where the clause ends (before . , ! ? ; : a closing quote or the
+    // end): "Elif gab nicht auf." yes, "Es gab alte Kisten auf dem Regal." no
+    const re = ph.includes(' … ')
+      ? new RegExp('(?<!\\p{L})' + esc(words[0]) + '\\p{L}{0,3}(?!\\p{L})[^.!?;:,]*?(?<!\\p{L})' + esc(words[1]) + '(?=\\s*(?:[.,!?;:"“”„»«)]|$))', 'gu')
+      : new RegExp('(?<!\\p{L})' + words.map((w, i) => (i === 0 ? esc(w.replace(/e$/, '')) + '\\p{L}*' : esc(w))).join('\\s+') + '(?!\\p{L})', 'gu');
     for (const w of words) { if (!byWord.has(w)) byWord.set(w, []); byWord.get(w).push({ ph, re }); }
   }
   return { lex, byWord, lowerCache: new Map() };
@@ -354,7 +367,7 @@ export async function render(ctx) {
     const { key, card } = e.detail || {};
     if (card) {
       lexicon = buildLexicon(book);
-      const forms = new Set([card.word.toLocaleLowerCase(), ...cardForms(card)]);
+      const forms = new Set([card.word.toLocaleLowerCase(), ...cardForms(card).flatMap(f => [f, ...f.split(/\s+/)])]); // the words of "gab … auf" too
       for (const s of flow.querySelectorAll('.w:not(.mine)')) {
         if (!candidates(s.textContent, L).some(x => forms.has(x))) continue;
         if (lookup(lexicon, s.textContent, s.closest('.rd-p').textContent, L, spanOffset(s))?.card) { s.classList.add('mine'); s.classList.remove('gl'); }
@@ -362,7 +375,10 @@ export async function render(ctx) {
     }
     if (panel.hidden || !lastSpan?.isConnected || !panel.querySelector('#panel-make')) return;
     const hit = lookup(lexicon, lastSpan.textContent, lastSpan.closest('.rd-p')?.textContent || '', L, spanOffset(lastSpan));
-    if (panel.dataset.word === key || hit?.card || findCardByWord(hit?.lemma || lastSpan.textContent)) openWord(lastSpan);
+    if (panel.dataset.word === key || hit?.card || findCardByWord(hit?.lemma || lastSpan.textContent)) {
+      openWord(lastSpan);
+      doneFlash(panel.querySelector('#panel-card'), 'Kart hazır', { ms: 1400 }); // 2.29: the result where the eye is
+    }
   };
   /** The open panel's word in the job: its progress, a wait, a stop (2.27). */
   function paintWordJob() {
@@ -457,7 +473,7 @@ export async function render(ctx) {
             const btn = e.currentTarget; // currentTarget is null after an await
             btn.disabled = true;
             const n = await addPending([word], 'story', context, (await bookList()).id);
-            btn.textContent = '✓ Hazırlama listesinde';
+            doneFlash(btn, 'Hazırlama listesinde', { stay: true });
             toast(n ? 'Kart hazırlama listesine eklendi. Kelime ekle ekranında hazırlayabilirsin.' : 'Bu kelime zaten listede.');
           } }, inPending ? '✓ Hazırlama listesinde' : '+ Kart hazırlama listesine ekle')),
       status);

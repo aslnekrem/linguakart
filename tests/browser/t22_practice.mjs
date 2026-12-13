@@ -48,7 +48,9 @@ export default async function () {
   await t.click('.practice-intro a'); await t.click('#study-yes'); await t.sleep(300);
   await t.click('#study-undo'); await t.sleep(300); await t.click('#study-close');
   await t.go('#/kartlar');
-  t.check('tekrar bakılan kart hedefte bir kez sayılır', /2\/10/.test(await t.text('#home-goal')));
+  // 2.29: the number counts up when it grew since Bugün was last shown: wait for it to settle
+  const goalIs = async re => !!(await t.waitFor(`${re}.test(document.querySelector('#home-goal')?.textContent || '') || null`, 2500));
+  t.check('tekrar bakılan kart hedefte bir kez sayılır', await goalIs(/2\/10/), await t.text('#home-goal'));
   await t.eval("localStorage.setItem('lk2.ai', JSON.stringify({ provider: 'gemini', key: 'AQ.TESTKEYexample', models: ['gemini-flash-latest'] }))");
   await t.go('#/ekle');
   const answers = [enPack(['park']), enPack(['path'])];
@@ -76,6 +78,6 @@ export default async function () {
   }
   await t.waitFor("document.querySelector('#quiz-save')?.textContent.includes('kaydedildi')");
   await t.go('#/kartlar');
-  t.check('çalışma ve testte aynı iki kart iki kez sayılmaz', /5\/10/.test(await t.text('#home-goal')));
+  t.check('çalışma ve testte aynı iki kart iki kez sayılmaz', await goalIs(/5\/10/), await t.text('#home-goal'));
   return t.done();
 }

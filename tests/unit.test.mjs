@@ -251,3 +251,13 @@ test('2.22.4: more genres, several in one story', () => {
   assert.ok(!rolled.has('Korku') && !rolled.has('Sürpriz') && rolled.size >= 10, [...rolled].join(','));
   assert.equal(pickGenre('Polisiye + Gizem'), 'Polisiye + Gizem');
 });
+
+test('2.29 German quotes inside valid JSON are kept (they made German stories "JSON biçimi bozuk")', () => {
+  assert.equal(extractJson('{"t":"„Frau Demir?“, rief er."}').t, '„Frau Demir?“, rief er.');
+  assert.equal(extractJson('```json\n{"t":"Sie sagte: „Ja.“",}\n```').t, 'Sie sagte: „Ja.“'); // with a trailing comma too
+  assert.equal(extractJson('{“a”: “b”, }').a, 'b'); // smart quotes as JSON quotes are still repaired
+  const story = { schema: 'linguakart.story.de.v1', language: 'de', title: 'Der Brief', level: 'B1', description: 'x',
+    chapters: [{ chapter: 1, scene: 'Bahnhof', blocks: ['„Frau Demir?“, rief er. „Willkommen!“', 'Sie lachte.'] }], glossary: { 'der Bahnsteig': ['peron', 'isim'] } };
+  const r = parseStory(JSON.stringify(story), 'de');
+  assert.equal(r.book.chapters[0].blocks[0], '„Frau Demir?“, rief er. „Willkommen!“');
+});

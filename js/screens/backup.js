@@ -1,6 +1,6 @@
 // Yedekleme: one file with both languages (pictures included).
 // Restore has two separate modes: safe merge, or full return to the backup (strong confirm).
-import { h, icon, toast, sheet, confirmBox, download, readFileText, todayKey } from '../ui.js';
+import { h, icon, toast, sheet, confirmBox, download, readFileText, todayKey, doneFlash } from '../ui.js';
 import { state, loadLang } from '../state.js';
 import { header } from '../main.js';
 import { LANGS, cardKey } from '../model.js';
@@ -181,7 +181,9 @@ export async function render() {
     try { restoreFlow(await readFileText(f)); } catch (err) { toast('Dosya okunamadı: ' + err.message, 'error'); }
   } });
   const exportBtn = h('button.btn.primary.full#backup-export', { type: 'button', onclick: async () => {
-    exportBtn.disabled = true; try { await exportBackup(); } catch (e) { toast('Yedek alınamadı: ' + e.message, 'error'); } exportBtn.disabled = false;
+    exportBtn.disabled = true; let ok = false;
+    try { await exportBackup(); ok = true; } catch (e) { toast('Yedek alınamadı: ' + e.message, 'error'); }
+    exportBtn.disabled = false; if (ok) doneFlash(exportBtn, 'Hazır', { ms: 1200 });
   } }, icon('file'), 'Yedek dosyası indir');
   return h('section.screen.backup',
     header('Yedekleme', { backTo: '#/profil' }),

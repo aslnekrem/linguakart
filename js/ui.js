@@ -91,6 +91,29 @@ export function toast(message, kind = 'ok', ms = 2600) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => node.remove(), kind === 'error' ? Math.max(ms, 6000) : ms);
 }
+/** 2.29 (the user's wish: "the button shows the result itself"): the button (or row) that did the work turns green
+ *  with ✓ and a short word for a moment; the promise resolves after it, then a sheet may close or a screen change.
+ *  stay: it keeps the ✓ and the word (a button whose work cannot be done twice). The toast with the details stays. */
+export function doneFlash(el, text, { ms = 800, stay = false } = {}) {
+  if (!el?.isConnected) return Promise.resolve();
+  const kids = [...el.childNodes], wasDisabled = el.disabled, width = Math.round(el.getBoundingClientRect().width);
+  el.classList.remove('busy'); el.classList.add('done');
+  if (!stay && width) el.style.minWidth = width + 'px'; // the button keeps its size while the word is shorter
+  const mark = icon('check');
+  el.replaceChildren(mark, h('span', text));
+  if ('disabled' in el) el.disabled = true;
+  if (stay) return Promise.resolve();
+  // somebody drew the button anew meanwhile (Ekle relabels itself while words are typed): its own label stays and
+  // the green goes at once
+  const plain = () => { el.classList.remove('done'); el.style.minWidth = ''; };
+  const watch = new MutationObserver(() => { if (!el.contains(mark)) { plain(); watch.disconnect(); } });
+  watch.observe(el, { childList: true });
+  return new Promise(res => setTimeout(() => {
+    watch.disconnect();
+    if (el.contains(mark)) { plain(); el.replaceChildren(...kids); if ('disabled' in el) el.disabled = wasDisabled; }
+    res();
+  }, ms));
+}
 /** A sheet that closes hands its toast on (e.g. "“İş” oluşturuldu" shown just before the name sheet closes). */
 function handOnToast(panel) {
   const t = panel.querySelector('.sheet-toasts > .toast');

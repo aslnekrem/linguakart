@@ -1,5 +1,5 @@
 // Kelimeler: searchable alphabetical archive, card detail, card edit.
-import { h, icon, toast, sheet, menu, confirmBox, todayKey, trLower, selection, selectionBar, fill } from '../ui.js';
+import { h, icon, toast, sheet, menu, confirmBox, todayKey, trLower, selection, selectionBar, fill, doneFlash } from '../ui.js';
 import { state, deleteCard, deleteCards, setLearned, updateCard, listsOf, setCardLists, createList, saveList } from '../state.js';
 import { header, back, go } from '../main.js';
 import { LANGS, LEVELS, EXAMPLE_LEVELS, displayWord, fromExternal } from '../model.js';
@@ -165,10 +165,12 @@ function bulkList(ids, done) {
     const nameIn = h('input.input', { placeholder: 'Yeni listenin adı', hidden: choice !== '__new' });
     return h('div', h('p', `${ids.length} kart seçilen listeye eklenecek. Kartlar arşivde kalır.`), sel, nameIn,
       h('div.row-end', h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
-        h('button.btn.primary', { type: 'button', onclick: async () => {
+        h('button.btn.primary', { type: 'button', onclick: async e => {
+          const btn = e.currentTarget; // null after an await
           try {
             const list = choice === '__new' ? await createList(nameIn.value) : state.lists.find(l => l.id === choice);
             await saveList({ ...list, cardIds: [...new Set([...list.cardIds, ...ids])] });
+            await doneFlash(btn, 'Eklendi');
             close(); toast(`${ids.length} kart “${list.name}” listesine eklendi.`); done();
           } catch (e) { toast(e.message, 'error'); }
         } }, 'Kaydet')));
@@ -190,7 +192,7 @@ export function cardListsSheet(card) {
         try { const l = await createList(nameIn.value); chosen.add(l.id); nameIn.value = ''; draw(); } catch (e) { toast(e.message, 'error'); }
       } }, 'Oluştur')),
       h('div.row-end', h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
-        h('button.btn.primary', { type: 'button', onclick: async () => { await setCardLists(card.id, [...chosen]); close(); toast('Listeler kaydedildi.'); } }, 'Kaydet')));
+        h('button.btn.primary', { type: 'button', onclick: async e => { const btn = e.currentTarget; await setCardLists(card.id, [...chosen]); await doneFlash(btn, 'Kaydedildi'); close(); toast('Listeler kaydedildi.'); } }, 'Kaydet')));
   }, { title: `“${displayWord(card)}” listeleri` });
 }
 
@@ -284,7 +286,9 @@ export function renderEdit(ctx) {
       sourceSentence: card.sourceSentence, seen: card.seen }; // the sentence from a story stays (it was lost on edit before 2.19)
     const r = fromExternal(raw, L);
     if (!r.card) { toast(r.errors.join(' '), 'error'); return; }
-    try { await updateCard({ ...r.card, id: card.id, createdAt: card.createdAt, gen: card.gen, edited: true }); toast('Kart kaydedildi.'); back('#/kelime/' + card.id); }
+    // 2.29: back only if the person is still here after the short check mark (they may have tapped ‹ meanwhile)
+    const here = location.hash;
+    try { await updateCard({ ...r.card, id: card.id, createdAt: card.createdAt, gen: card.gen, edited: true }); await doneFlash(document.getElementById('ed-save'), 'Kaydedildi', { ms: 600 }); toast('Kart kaydedildi.'); if (location.hash === here) back('#/kelime/' + card.id); }
     catch (e) { toast(e.message, 'error'); }
   };
   return h('section.screen.edit',

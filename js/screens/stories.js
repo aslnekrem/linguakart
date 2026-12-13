@@ -1,5 +1,5 @@
 // Hikâyeler: library, new story (from my words / random), import (plain + illustrated).
-import { h, icon, toast, sheet, menu, confirmBox, download, uid, todayKey, fill, shuffle, selection, selectionBar, trLower } from '../ui.js';
+import { h, icon, toast, sheet, menu, confirmBox, download, uid, todayKey, fill, shuffle, selection, selectionBar, trLower, doneFlash } from '../ui.js';
 import { state, cardsOfList } from '../state.js';
 import { header, go } from '../main.js';
 import { LANGS, LEVELS, parseStory, storyToExternal, displayWord, extractJson } from '../model.js';
@@ -83,7 +83,7 @@ function previewAndSave(parsed, chosenWords = [], chosenIds = []) {
       h('button.btn.ghost', { type: 'button', onclick: () => close() }, 'Vazgeç'),
       h('button.btn.primary#story-save', { type: 'button', onclick: async e => {
         const btn = e.currentTarget; btn.disabled = true; // currentTarget is null after an await
-        try { const id = await saveBook(parsed, { wordIds: chosenIds, source: chosenIds.length || chosenWords.length ? 'mine' : 'import' }); close(); toast('Hikâye kitaplığına eklendi.'); go('#/oku/' + id, { replace: true }); }
+        try { const id = await saveBook(parsed, { wordIds: chosenIds, source: chosenIds.length || chosenWords.length ? 'mine' : 'import' }); const here = location.hash; await doneFlash(btn, 'Kaydedildi', { ms: 600 }); close(); toast('Hikâye kitaplığına eklendi.'); if (location.hash === here) go('#/oku/' + id, { replace: true }); }
         catch (err) { btn.disabled = false; toast('Kaydedilemedi: ' + err.message, 'error'); }
       } }, 'Kitaplığa kaydet ve oku'))), { title: 'Yeni hikâye', wide: true });
 }

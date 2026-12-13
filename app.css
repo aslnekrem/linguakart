@@ -1053,3 +1053,19 @@ html.ios.standalone .action-bar { top: calc(var(--app-h, 100%) - var(--tabbar-h)
 .jp-err { border-color: var(--bad); } .jp-err .jp-main .ico { color: var(--bad); }
 .jp-x { width: 28px; height: 28px; margin-right: 1px; border: 0; background: none; }
 .sheet .job { border: 0; box-shadow: none; padding: 0; background: none; }
+/* 2.29 (the user's wish): the button (or row) that did the work shows the result itself: green with ✓ for a moment
+   (ui.doneFlash). After the other button rules, so it wins over .btn.primary / .btn.ghost. */
+.btn.done, .btn.done:disabled, .list-row.done { background: var(--ok); border-color: var(--ok); color: var(--on-accent); opacity: 1; }
+.list-row.done { justify-content: center; gap: 8px; font-weight: 700; }
+/* 2.29 (the user's wish): after studying, the goal ring and today's circle on Bugün fill up from --p0 to --p */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
+.wd.grow:not(.full) i .ico { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .done { animation: done-pop .34s cubic-bezier(.3, .7, .3, 1.5); }
+  @keyframes done-pop { from { transform: scale(.9); } }
+  .ring.grow, .wd.grow { animation: fill-up .9s cubic-bezier(.3, .7, .2, 1) .15s backwards; }
+  @keyframes fill-up { from { --p: var(--p0); } }
+  .ring.grow > span { animation: ring-pop .36s ease-out 1.05s; }
+  @keyframes ring-pop { 50% { transform: scale(1.1); } }
+  .wd.grow.full i { animation: ring-pop .36s ease-out; }
+}

@@ -121,7 +121,7 @@ export default async function () {
   await t.type('#list-pick-search', 'Haus'); await t.sleep(150);
   await t.eval(`document.querySelector('#list-pick-list .check input').click(); 1`);
   t.check('arama ve işaretleme: düğme “1 kelimeyi ekle”', (await t.eval(`document.querySelectorAll('#list-pick-list .check').length`)) === 1 && (await t.text('#list-pick-add')) === '1 kelimeyi ekle');
-  await t.click('#list-pick-add'); await t.sleep(400);
+  await t.click('#list-pick-add'); await t.sleep(1100); // 2.29: the button shows ✓ first, then the sheet closes
   t.check('kartı olan kelime listeye girdi (yapay zekâ yok)', /Haus” listeye eklendi/.test(await toastText() || '') && (await t.eval(listCards(reise))).join() === 'Haus' && (await t.eval('window.__calls')) === calls, await toastText());
   // a word without a card in the search: "… için kart yap ve ekle"
   await t.click('#list-menu'); await t.menuItem('/Kartlarımdan ekle/'); await t.sleep(250);
@@ -138,6 +138,7 @@ export default async function () {
   t.check('liste değişince yazılan kutu yerinde (odak ve yazı)', (await t.eval(`document.activeElement?.id === 'list-add-input' && document.activeElement.value === 'Bahnhof, Fahrkarte'`)) === true);
   await t.eval(enter);
   const added = await t.waitFor(`/2 kart eklendi/.test(document.querySelector('#jobbar')?.textContent || '') ? 1 : null`, 8000);
+  await t.waitFor(`document.querySelector('.sheet') ? null : 1`, 2000); // 2.29: the box closes after its short check mark
   t.check('yeni kelimelerin kartı hazırlandı ve listeye girdi (“Ekle” ile, kutu kapandı; çubukta sonuç)', !!added && (await t.eval(listCards(reise))).join() === 'Haus,Bahnhof,Fahrkarte' && (await t.eval('window.__calls')) === calls + 1 && !(await t.exists('.sheet')), await t.text('#jobbar'));
   await t.click('#jobbar-close');
   t.check('liste ekranı: 3 satır, “3 kart · 3 son eklenen”, Kart çalış / Quiz / Hikâye yaz', (await t.eval(`document.querySelectorAll('#list-words .word-row').length`)) === 3 && (await t.text('.screen-head .sub')) === '3 kart · 3 son eklenen'

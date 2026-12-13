@@ -2,7 +2,7 @@
 // Without a connection the same button opens the free key guide; the typed words wait in the box (draft).
 // 2.20: up to 500 words at once (a whole list from a game or a series), saved round by round, and "Listeye de ekle":
 // the new cards and the words that already had a card go straight into the chosen list.
-import { h, icon, toast, sheet, fill } from '../ui.js';
+import { h, icon, toast, sheet, fill, doneFlash } from '../ui.js';
 import { state, importCards, createList, saveList, removePending, pendingContext } from '../state.js';
 import { header, switchLang, go } from '../main.js';
 import { LANGS, parseCardPack, displayWord, cardKey } from '../model.js';
@@ -93,7 +93,7 @@ export function render(ctx) {
       await addToList(listId, knownCards.map(c => c.id));
       dropFromBox(entriesOf().filter(w => knownCards.some(c => sameWord(c, w))));
       update();
-      if (!freshWords.length) { toast(`${n} kelime “${listName()}” listesine eklendi.`); drawListSel(); return; }
+      if (!freshWords.length) { toast(`${n} kelime “${listName()}” listesine eklendi.`); drawListSel(); doneFlash(autoBtn, 'Eklendi'); return; }
     }
     if (!freshWords.length) { ta.focus(); return; }
     // 2.26: the cards are made by the word job, outside this screen (addjob.js): the words leave the box at once and the
@@ -102,6 +102,7 @@ export function render(ctx) {
       const words = [...freshWords];
       await startJob(words.map(w => ({ w, l: listId || '' })));
       retryWords = []; dropFromBox(words); update(); drawWaiting();
+      doneFlash(autoBtn, 'Alındı, hazırlanıyor', { ms: 1300 });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -264,9 +265,12 @@ function previewSheet(parsed, asked, onSaved, onRetry, defaultList = '', stay = 
       try {
         const saved = await importCards(items, { listId: listId || null, updateExisting: update.checked });
         await removePending([...asked.filter(w => !missing.includes(w)), ...saved.map(c => c.word)]);
+        const here = location.hash;
+        await doneFlash(saveBtn, 'Kaydedildi');
         close(); onSaved(missing);
         toast(`${saved.length} kart kaydedildi.`);
-        if (!missing.length && !stay) go('#/kelimeler?yeni=1');
+        // 2.29: not when the person went to another screen while the button showed ✓
+        if (!missing.length && !stay && location.hash === here) go('#/kelimeler?yeni=1');
       } catch (e) { saveBtn.disabled = false; toast('Kaydedilemedi, hiçbir şey değişmedi: ' + e.message, 'error'); }
     });
     return h('div.preview',

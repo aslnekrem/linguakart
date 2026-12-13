@@ -45,6 +45,23 @@ async function otherCount(lang) {
   try { return (await db.all('cards', lang)).length; } catch (_) { return 0; }
 }
 
+// 2.29 (the user's wish): after studying, back on Bugün the goal ring and today's circle fill up from what they showed
+// the last time (the number counts up) instead of jumping. Only when the count grew since Bugün was last drawn in this
+// session (same day, language and goal); with "Reduce motion" they are drawn at once.
+let lastShown = null; // { key, done }
+const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The number in the goal ring counts up with the fill (the timing of the CSS fill-up animation). */
+function countUp(node, from, to, goal) {
+  const start = performance.now() + 150, dur = 900;
+  const step = now => {
+    if (!node.isConnected) return;
+    const k = Math.min(1, Math.max(0, (now - start) / dur)), e = 1 - (1 - k) ** 3;
+    node.nodeValue = `${Math.round(from + (to - from) * e)}/${goal}`;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 export async function render(ctx) {
   ctx.onChange(() => ctx.rerender());
   maybeRetryPending(); // words that waited for Gemini's daily limit: prepared quietly on a later day
@@ -79,6 +96,9 @@ export async function render(ctx) {
   const goal = dailyGoal(), [seen, extra] = await Promise.all([seenToday(today), extraToday(today)]);
   const plan = todayPlan({ cards: state.cards, reviews: state.reviews, seen, newPerDay: goal + extra, today });
   const done = countToday(seen, today), pct = Math.min(100, Math.round(done / goal * 100));
+  const showKey = `${today}|${state.lang}|${goal}`;
+  const from = lastShown?.key === showKey && lastShown.done < done && !calm() ? lastShown.done : null;
+  lastShown = { key: showKey, done };
 
   // today's story: the last step, only with the AI connected (it writes the story)
   let story = null;
@@ -143,16 +163,20 @@ export async function render(ctx) {
     go('#/quiz-oyna?pool=all&n=10');
   }
 
+  const ring = h('a.ring#home-goal', { href: '#/ayarlar', class: from != null ? 'grow' : null,
+    style: from != null ? { '--p': pct, '--p0': Math.min(100, Math.round(from / goal * 100)) } : { '--p': pct },
+    'aria-label': `Günlük hedef: ${done} / ${goal}. Hedefi Ayarlar’dan değiştir.` },
+  h('span', `${Math.min(from ?? done, 999)}/${goal}`, h('small', 'bugün')));
+  if (from != null) countUp(ring.querySelector('span').firstChild, from, Math.min(done, 999), goal);
   screen.append(
     h('div.hero#home-hero',
       h('div.hero-row',
-        h('a.ring#home-goal', { href: '#/ayarlar', style: { '--p': pct }, 'aria-label': `Günlük hedef: ${done} / ${goal}. Hedefi Ayarlar’dan değiştir.` },
-          h('span', `${Math.min(done, 999)}/${goal}`, h('small', 'bugün'))),
+        ring,
         h('div', h('h2#home-title', step ? 'Bugünkü çalışma' : 'Bugünlük tamam'), sub)),
       planEl, btn,
       // 2.25 (the user's wish): the same cards with "Biliyorum / Bilmiyorum", quicker than the Quiz
       step === 'review' ? h('a.hero-alt#home-swipe', { href: '#/calis?src=due' }, icon('swap'), 'Kartlarla hızlı tekrar') : null),
-    weekCard(activity, today, { studyDays, goal, done }),
+    weekCard(activity, today, { studyDays, goal, done, from }),
     ...(plan.small ? [] : [masteryCard()]));
   if (c.total >= 4) screen.append(h('div.actions.two',
     action('#/calis?src=all', 'book', 'Kart çalış', `Bütün kartlar (${c.total - c.learned})`, 'home-cards'),
@@ -184,19 +208,28 @@ export function weekFill({ day, today, activity, studyDays, byAnswer, goal, done
   const p = Math.min(100, Math.round(n / Math.max(1, goal) * 100));
   return p || (activity[day] ? 15 : 0);
 }
-function weekCard(activity, today, { studyDays = {}, goal = 10, done = 0 } = {}) {
+function weekCard(activity, today, { studyDays = {}, goal = 10, done = 0, from = null } = {}) {
   const start = addDays(today, -((new Date().getDay() + 6) % 7)), streak = streakOf(activity);
   const days = WEEKDAYS.map((name, i) => ({ name, day: addDays(start, i) }));
   const byAnswer = {};
   for (const r of state.reviews.values()) if (r.last) { const k = todayKey(new Date(r.last)); if (k >= start) byAnswer[k] = (byAnswer[k] || 0) + 1; }
   for (const d of days) d.p = weekFill({ day: d.day, today, activity, studyDays, byAnswer, goal, done });
+  // 2.29: today's circle fills up from what it showed before; a goal reached now turns full (✓) when the fill ends
+  const t = days.find(d => d.day === today);
+  if (t && from != null) { t.p0 = weekFill({ day: today, today, activity, studyDays, byAnswer, goal, done: from }); if (t.p0 >= t.p) t.p0 = null; }
+  const late = t?.p0 != null && t.p >= 100;
   const doneDays = days.filter(d => d.p).length;
   return h('a.week#home-week', { href: '#/istatistik', 'aria-label': `Bu hafta ${doneDays} gün çalıştın. ${streak ? streak + ' gün seri.' : ''} İstatistikler` },
     h('div.week-head', h('strong', 'Bu hafta'),
       h('span#home-streak', icon('flame'), streak ? `${streak} gün seri` : 'Seriyi bugün başlat')),
-    h('div.week-days', days.map(d => h('span.wd', { class: [d.p ? 'on' : '', d.p >= 100 ? 'full' : '', d.day === today ? 'today' : '', d.day > today ? 'later' : ''].filter(Boolean).join(' '),
-      dataset: { day: d.day, p: String(d.p) }, style: { '--p': d.p } },
-      h('i', d.p >= 100 ? icon('check') : null), h('small', d.name)))));
+    h('div.week-days', days.map(d => {
+      const grow = d === t && d.p0 != null;
+      const el = h('span.wd', { class: [d.p ? 'on' : '', d.p >= 100 && !(grow && late) ? 'full' : '', d.day === today ? 'today' : '', d.day > today ? 'later' : '', grow ? 'grow' : ''].filter(Boolean).join(' '),
+        dataset: { day: d.day, p: String(d.p) }, style: grow ? { '--p': d.p, '--p0': d.p0 } : { '--p': d.p } },
+        h('i', d.p >= 100 ? icon('check') : null), h('small', d.name));
+      if (grow && late) { const full = () => el.classList.add('full'); el.addEventListener('animationend', full, { once: true }); setTimeout(full, 1400); }
+      return el;
+    })));
 }
 
 /** 2.25 (the user's wish: "34 kalıcı kelime gibi bir sayı"): how many words sit how well (srs.stageOf); each number opens
