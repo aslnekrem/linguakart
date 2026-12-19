@@ -12,6 +12,13 @@ Biçim:
 
 ---
 
+## 2026-12-20 · Codex · 2.31.0 yayını
+- Kullanıcı ilk sahneyi incelemek için yayın istedi. 2.30.1 ve 2.30.2 düzeltmeleri de bu sürümde.
+- Yeni sürüme sessiz geçiş, Resimli Oyun açıkken bekler. Arka plana geçişte yerleştirilmiş kelimenin
+  kaybolmaması için updates.js, t19 ve mantık testi güncellendi.
+- Mantık 45/45, iPhone görünümünde tam tarayıcı seti 898/898 (37 dosya), Android görünümünde t19 ve t37
+  28/28 geçti. Gerçek telefonda denenmedi. İlk sahne için kullanıcı geri bildirimi bekleniyor.
+
 ## 2026-12-19 · Codex · 2.31.0 (yerel, yayımlanmadı)
 - Kullanıcının onayladığı ilk Resimli Oyun, Quiz içinde çalışma masası ve 10 nesneyle başladı. Sürükleme, dokunma,
   ses, yanlışları tekrar etme, seçili gruptan oynama ve tur sonunda kart ekleme var. Büyük arşiv ertelendi.

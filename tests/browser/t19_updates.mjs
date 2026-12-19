@@ -26,6 +26,16 @@ export default async function () {
     await t.eval(`window.__same = 1; navigator.serviceWorker.getRegistration().then(r => r.update())`);
     const got = await t.waitFor(waiting, 20000);
     t.check('yeni sürüm arka planda indi; bant yok, soru yok', !!got && !(await t.exists('#update-band')) && !(await t.exists('#update-reload')));
+    // Switching versions in the middle of a picture round would erase its progress.
+    await t.go('#/resimli-oyun?pool=all');
+    await t.click('[data-word=lamp]');
+    await t.click('[data-object=lamp]');
+    await t.eval(flip('hidden')); await t.sleep(900);
+    await t.eval(flip('visible')); await t.sleep(900);
+    t.check('Resimli Oyun açıkken güncelleme bekler ve yerleştirilen kelime kalır',
+      (await t.eval('window.__same')) === 1 && await t.eval(waiting) && await t.exists('[data-object=lamp].placed'));
+    await t.go('#/kartlar');
+
     // an AI task is running: going to the background does not switch
     await t.eval(`import('./js/updates.js').then(u => { u.busy(() => new Promise(r => { window.__release = r; })); return 1; })`);
     await t.eval(flip('hidden')); await t.sleep(1500);

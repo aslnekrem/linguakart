@@ -49,3 +49,10 @@ test('A matching spelling alone cannot make a card a picture question', () => {
   const screen = fromExternal(readyCard('en','screen'),'en').card;
   assert.equal(pictureFor({...screen, pos:'verb'}), undefined);
 });
+
+test('Updates wait for active picture rounds, including a quiz from a list', async () => {
+  const { IN_USE } = await import('../js/updates.js');
+  assert.ok(IN_USE.test('#/resimli-oyun'));
+  assert.ok(IN_USE.test('#/resimli-oyun?pool=list%3Aabc'));
+  assert.ok(!IN_USE.test('#/quiz'));
+});

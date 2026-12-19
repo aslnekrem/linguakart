@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (yerel 2.31.0, yayında 2.30.0, 19.12.2026)
+# LinguaKart — Devir teslim (2.31.0 yayını, 20.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.31.0** (yerel, henüz yayımlanmadı) — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.31.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -99,7 +99,7 @@ bir arada sunulmalı. Ek ücret ve bilgisayara kurulum gerektirmeyen yollar terc
 hazırlayıp uygulamada kalıcı tutmayı da önerdi.
 
 Kullanıcı 1–5. maddelerle başlamayı onayladı. Bir sahnede 10 kelime, sürükleyip bırakma ve doğru eşleşmeyi gösterme,
-kalıcı hazır kart arşivi ve kitaplardan cümle biriktirme. İlk örnek 2.31.0'da yerel olarak hazır (§7.6). Kullanıcı
+kalıcı hazır kart arşivi ve kitaplardan cümle biriktirme. Kullanıcı ilk örneği incelemek için 2.31.0'ın yayımlanmasını istedi (§7.6). Kullanıcı
 ilk aşamada 100 sahne olasılığını sordu. Örnekleri mutfak, araba, bilgisayar, salon, ofis, toplantı odası, masa üstü,
 sınıf ve kitaplık. Önce ilk sahnenin iPhone'da denenmesi önerildi. 6. maddedeki büyük arşiv (500 sahne ve binlerce kart)
 ileride yavaş yavaş düşünülecek. ChatGPT Plus ile doğrudan giriş konusu soruldu, bu sürümde bağlantı eklenmedi.
@@ -418,7 +418,8 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   `games/desk.jpg` ve `js/desk.js` sabit çalışma masası, yüzdelik hedef alanları, kart görseli için kırpma konumları
   ve iki dilde 10'ar hazır kart içerir. Çevrimdışı önbelleğe girer. Oyun sırasında görsel üretilmez.
   `js/screens/desk.js` ilk denemeyi puanlar, yalnız biten ilk turdaki kişisel kartları tekrar takvimine yazar.
-  Düzeltme turu tekrar kaydı oluşturmaz. İlk kez eklenen kartlar geriye dönük puanlanmaz.
+  Düzeltme turu tekrar kaydı oluşturmaz. İlk kez eklenen kartlar geriye dönük puanlanmaz. Oyun açıkken
+  `updates.js` içindeki `IN_USE` sessiz sürüm geçişini erteler. Tur sırasında arka plana geçiş t19'da sınanır.
 - **Hazır kartlar ve kitap cümleleri (2.31.0).** `ai.prepareCards` önce yerel kartları ayırır. Mevcut kartı yenileme
   ayrı kalır. `addjob` hazır kelimeleri ayrı işler. Anahtarsız karışık girişte hazır kartlar eklenir, diğerleri kutuda kalır.
   Okuyucuda kelimeye basılı tutmak mevcut kartın `bookSentences` alanına benzersiz cümle ekler. Yeni kartın ilk
@@ -559,8 +560,8 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 
 ### Test
 - Üst klasörde: `python -m http.server 18898 --bind 127.0.0.1` (arka planda).
-- Mantık: `node --test tests/*.test.mjs` (23, ~1 saniye).
-- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **30 dosya, ~760 kontrol, ~12–15 dk**. Çıktıyı dosyaya yaz
+- Mantık: `node --test tests/*.test.mjs` (45, ~1 saniye).
+- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **37 dosya, 898 kontrol, son tam koşu yaklaşık 19 dk**. Çıktıyı dosyaya yaz
   (`> dosya 2>&1`); `grep` ile borulama çıktıyı sona kadar tutar.
 - Test tarayıcısı kendini **iPhone** olarak tanıtır; `LK_DEVICE=android node tests/browser/run.mjs` aynı testleri **Android Chrome**
   olarak çalıştırır (2.21.1). Android'de t20'nin "geçmiş kaydı eklenmez" kontrolleri tersine döner (orada kayıt eklenir).
@@ -659,9 +660,9 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
-| 2.31.0 | Yerel. Quiz’de Resimli Oyun, iki dilde hazır kartlar ve kitap cümleleri |
-| 2.30.2 | Yerel. Yazılı Quiz’de harf değişimi, başka bir kartla eşleşen cevap ve İngilizce zarf denetimi |
-| 2.30.1 | Yerel. Kelimeler, liste ve hikâye araması, dar ekranlarda filtreler ve yalnız ilgili kartları açan ekleme sonucu |
+| 2.31.0 | Quiz’de Resimli Oyun, iki dilde hazır kartlar ve kitap cümleleri |
+| 2.30.2 | 2.31.0 ile birlikte. Yazılı Quiz’de harf değişimi, başka bir kartla eşleşen cevap ve İngilizce zarf denetimi |
+| 2.30.1 | 2.31.0 ile birlikte. Kelimeler, liste ve hikâye araması, dar ekranlarda filtreler ve yalnız ilgili kartları açan ekleme sonucu |
 | 2.30.0 | Süren işler kaybolmuyor (`tasks.js`): Hikâye oluştur, Bugünün hikâyesi, anlama soruları, "Eklemeden önce göster", liste ekleme; ekrana dönünce "Durdur", başka ekranda alttaki çubukta, başka yerdeyken biterse kimseyi taşımaz, "hazır" satırı. Ekle sonucu kısa (son 3 + "hepsini gör") ve yeniden açılışta gider; "Hepsini sil"; hikâye doğru dile kaydedilir |
 | 2.29.0 | İşi yapan düğme sonucu kendisi gösterir (bir an yeşil ✓: Kaydet, Listeye ekle, Taşı/Kopyala, okuyucuda "Kart hazır"…); Bugün'e dönünce hedef halkası ve günün dairesi dolarak artar; Almanca tırnaklı yapay zekâ cevabı artık reddedilmez; okuyucuda ayrılabilen fiilin her "auf"/"gab"ı kart sanılmaz |
 | 2.28.1 | Ana ekran uygulamasında sekme çubuğunun yarısı ekranın dışındaydı (2.26'daki `100lvh`, kullanıcının ekran görüntüsü): çubuklar artık `main.js`'in ölçtüğü `--app-h`'ye bağlı; düğmelerde basılı görünüm (iPhone'da ilk kez görünür) |

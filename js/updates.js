@@ -14,7 +14,7 @@ export async function busy(task) { busyCount++; try { return await task(); } fin
 export const isBusy = () => busyCount > 0;
 
 // a study round, a quiz or a book is open: switching would end it
-export const IN_USE = /^#\/(calis|quiz-oyna|oku\/|duzenle\/)/;
+export const IN_USE = /^#\/(calis|quiz-oyna|resimli-oyun|oku\/|duzenle\/)/;
 const safe = () => !busyCount && !IN_USE.test(location.hash);
 
 /** Switches to a downloaded (waiting) version when it is safe. Returns true when it started. */
