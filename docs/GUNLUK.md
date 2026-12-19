@@ -13,6 +13,11 @@ Biçim:
 ---
 
 ## 2026-12-19 · Codex · sürüm yok
+- Resimli Oyun için 10 kelimeyi sürükleyip bırakma tercihi, görsel sayısı sorusu ve kitap cümleleriyle zenginleşen
+  hazır kart arşivi fikri DEVIR_TESLIM §4'e eklendi. Görsel üretilmedi, uygulama kodu değişmedi.
+- Mantık 39/39 geçti. sw.js yeniden üretildi, değişmedi. Tarayıcı testleri çalıştırılmadı. Telefonda denenmedi.
+
+## 2026-12-19 · Codex · sürüm yok
 - Resimli Oyun için kendi kartlarını kullanma, görselleştirilemeyen anlamları eleme ve seçenekleri bir arada tutma
   tercihleri DEVIR_TESLIM §4'e kaydedildi. Menü yeri ve görsel yöntemi açık. Uygulama kodu değişmedi.
 - Mantık 39/39 geçti. sw.js yeniden üretildi, değişmedi. Tarayıcı testleri çalıştırılmadı. Telefonda denenmedi.

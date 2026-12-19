@@ -98,7 +98,13 @@ karıştırılan kelimeleri birlikte gösterme ve yazım farklarını renkle vur
 bir arada sunulmalı. Ek ücret ve bilgisayara kurulum gerektirmeyen yollar tercih ediliyor. Kullanıcı görselleri önceden
 hazırlayıp uygulamada kalıcı tutmayı da önerdi.
 
-Henüz uygulanmadı. Menü yeri ve görsel yöntemi açık. Codex önerisi, mevcut Quiz ekranında liste seçimini koruyarak
+Kullanıcının tarif ettiği turda 10 kelime görünür. Oyuncu kelimeyi doğru nesneye sürükleyip bırakır ve doğru eşleşmeyi
+görür. Kullanıcı ilk aşamada 100, zamanla 500 görselin mümkün olup olmadığını sordu. Örnekleri mutfak, araba, bilgisayar,
+salon, ofis, toplantı odası, masa üstü, sınıf ve kitaplık. Kalıcı bir hazır kart arşivinden kelime istendiğinde kişisel
+kartlara ekleme ve kitapta karşılaşılan cümleyi o karta iliştirme fikrini önerdi. Okuyucu bugün yeni kartta kaynak
+cümleyi saklayabiliyor, mevcut kartı açarken yeni cümle eklemiyor.
+
+Oyun ve arşiv henüz uygulanmadı. Görsel sayısı, menü yeri ve yöntem açık. Codex önerisi, mevcut Quiz ekranında liste seçimini koruyarak
 önceden hazırlanmış arka plan ve nesneleri cihazda birleştirmek. Yalnız anlamı ve konumu doğrulanmış nesneler sorulsun.
 Kişisel kartlar depoya girmez. Sabit sahne denemesi için hazır kitaptaki 5. bölümde kitap, saksı, çiçek ve çit var.
 
