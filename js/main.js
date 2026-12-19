@@ -32,7 +32,7 @@ import { platform, isStandalone } from './screens/install.js';
 import { mountJobBar, jobBarRoute } from './jobview.js';
 import { resumeJob } from './addjob.js';
 
-export const VERSION = '2.30.1';
+export const VERSION = '2.30.2';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [

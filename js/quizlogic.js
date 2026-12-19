@@ -11,12 +11,11 @@ const ARTS = ['der', 'die', 'das'];
 
 /** Lower-case, single spaces, no punctuation at the ends; German umlaut spellings unified. */
 export function normalizeAnswer(s, lang) {
-  let x = String(s || '').toLocaleLowerCase(lang === 'de' ? 'de-DE' : 'en-US').replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim()
+  let x = String(s || '').normalize('NFC').toLocaleLowerCase(lang === 'de' ? 'de-DE' : 'en-US').replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim()
     .replace(/^[.,;:!?"'()]+|[.,;:!?"'()]+$/g, '');
   if (lang === 'de') x = x.replace(/ae/g, 'ä').replace(/oe/g, 'ö').replace(/ue/g, 'ü').replace(/ß/g, 'ss');
   return x;
 }
-const stripMarks = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
 export function editDistance(a, b) {
   if (a === b) return 0;
   const m = a.length, n = b.length; if (!m || !n) return m || n;
@@ -33,11 +32,12 @@ export function acceptedAnswers(card) {
   const w = card.word, out = new Set([w]);
   if (card.lang === 'de' && card.grammar?.article) out.add(card.grammar.article + ' ' + w);
   if (card.lang === 'en' && /^to\s+/i.test(w)) out.add(w.replace(/^to\s+/i, ''));
-  if (card.lang === 'en' && /verb/i.test(card.pos || '') && !/^to\s/i.test(w)) out.add('to ' + w);
+  if (card.lang === 'en' && /\bverb\b/i.test(card.pos || '') && !/^to\s/i.test(w)) out.add('to ' + w);
   return [...out];
 }
-/** 'right' | 'near' (one small typo or missing accent: counted as right, spelling shown) | 'wrong' */
-export function checkTyped(given, card) {
+// A substituted letter can change the word (house/horse, schön/schon), even outside the collection.
+// Allow a missing or extra letter only when it does not spell another card in this language.
+export function checkTyped(given, card, cards = []) {
   const g = normalizeAnswer(given, card.lang);
   if (!g) return 'wrong';
   const acc = acceptedAnswers(card).map(a => normalizeAnswer(a, card.lang));
@@ -48,11 +48,11 @@ export function checkTyped(given, card) {
   }
   // 2.20: a reflexive verb without "sich" is wrong, but told as such (learning "sich verspäten", not "verspäten")
   if (card.lang === 'de' && /^sich\s+/i.test(card.word) && g === normalizeAnswer(card.word.replace(/^sich\s+/i, ''), 'de')) return 'wrong-sich';
-  for (const a of acc) {
-    if (stripMarks(a) === stripMarks(g)) return 'near';
-    if (a.length >= 5 && editDistance(a, g) === 1) return 'near';
-  }
-  return 'wrong';
+  const typo = acc.some(a => a.length >= 5 && Math.abs(a.length - g.length) === 1 && editDistance(a, g) === 1);
+  if (!typo) return 'wrong';
+  const otherWord = cards.some(c => c.lang === card.lang && c !== card &&
+    acceptedAnswers(c).some(a => normalizeAnswer(a, card.lang) === g));
+  return otherWord ? 'wrong' : 'near';
 }
 
 const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

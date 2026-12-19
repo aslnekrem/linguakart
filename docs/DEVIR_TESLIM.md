@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (yerel 2.30.1, yayında 2.30.0, 19.12.2026)
+# LinguaKart — Devir teslim (yerel 2.30.2, yayında 2.30.0, 19.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.30.1** (yerel, henüz yayımlanmadı) — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.30.2** (yerel, henüz yayımlanmadı) — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -87,6 +87,13 @@ Bu istek, daha önce ertelenen özellikleri onayladığı anlamına gelmiyor.
 | Liste satırlarında × (listeden çıkar), liste ekranında sürekli duran yazı kutusu (2.22.5) | 2.23'te kalktı (kullanıcı: "hepsinin yanında çarpı olmasına gerek yok, üç nokta içine sil özelliği"): ekleme ve çıkarma ⋯ menüsünde |
 | Kelimeler'de "Tümü" ve "Son eklenenler" çipleri, "Yeni" adı | 2.23'te kalktı (satır iPhone'a sığmıyordu, "Yeni" ile "Son eklenenler" karışıyordu): çipler aç/kapa, "Yeni" = "Sorulmamış"; "Son eklenenler" yalnız kelime ekledikten sonra ilk çip olarak görünür |
 | Testleri seyrek çalıştırmak | Gerek yok: testler yapay zekâ hakkı harcamaz (sahte cevaplar), yapay zekâ asistanının token'ı yalnız sonucu okurken gider. Kural aynı: geliştirirken ilgili testler, yayından önce tam set (06.12.2026) |
+
+**19.12.2026, 2.30.1 sonrası.** Kullanıcı önce bulunan hataların giderilmesini istedi. Önceki öneriler (“Seçtiklerimi çalış”,
+karıştırılan kelimeleri birlikte gösterme ve yazım farklarını renkle vurgulama) şimdilik istenmedi. Quiz puanlama düzeltmesi
+2.30.2'de yapıldı (§7.6). Kullanıcı bir resimdeki nesnelerin üzerine kelimeleri yerleştiren bir Quiz oyununun mümkün olup
+olmadığını sordu. Bu bir fikir, uygulama kararı yok. İlk örnek için hazır kitaptaki 5. bölümde kitap, saksı, çiçek ve çit var.
+Önceden kontrol edilmiş sahneler ve nesne konumları çevrimdışı çalışabilir. Rastgele internet görselleri veya üretilen
+sahneler için nesne konumları ayrıca doğrulanmalı.
 
 **Bekliyor (kullanıcı isteyince):** rol yapma sohbeti, dinle ve tekrar et (önce iPhone'da ses tanıma denenmeli), FSRS.
 06.12.2026'da kullanıcıya açıklandı, karar bekliyor: günlük hatırlatma bildirimi (ücretsiz küçük sunucu, örn. Cloudflare Workers;
@@ -395,6 +402,11 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 ---
 
 ### 7.6 Günlük hedef ve çalışma
+- **Yazılı Quiz (2.30.2).** `checkTyped(given, card, state.cards)` önce geçerli yazımları kontrol eder (ör. schön / schoen).
+  Bir harfi başka bir harfle değiştirmek yanlış sayılır (house / horse, schön / schon). En az beş karakterli kabul edilen
+  yazımlarda tek eksik veya fazla karakter ancak cevap aynı dildeki başka bir kartın yazımıyla eşleşmezse doğru sayılır.
+  Bu denetim Quiz dışındaki ve elle öğrenildi işaretlenmiş kartları da kapsar. Tüm dilin sözlüğüne bakılmaz.
+  Önceki puanlar korunur. İngilizcede “to” ekleme kuralı artık zarfları fiil saymaz.
 - Bir profilde, bir dilde ve bir yerel takvim gününde bakılan ve testlerde cevaplanan farklı kartlar birer kez sayılır. Çalışılan kart kimlikleri `studyDay:<dil>` kaydında günle birlikte tutulur ve yedeklenir.
 - Kart çalışmada kartın tam ön yüzü (ayarlara göre) görünür; karta dokunmak ya da "Çevir" Türkçe arka yüzü açar (§7.7). 2.18'deki "Diğer anlamlar ve örnekler" katlanır bölümü 2.19'da kalktı.
 - **Kart çalış (2.25, kullanıcının isteği; `study.js`):** kelime uygulamalarındaki gibi bir kart; **sağa kaydır = Biliyorum,
@@ -626,6 +638,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.30.2 | Yerel. Yazılı Quiz’de harf değişimi, başka bir kartla eşleşen cevap ve İngilizce zarf denetimi |
 | 2.30.1 | Yerel. Kelimeler, liste ve hikâye araması, dar ekranlarda filtreler ve yalnız ilgili kartları açan ekleme sonucu |
 | 2.30.0 | Süren işler kaybolmuyor (`tasks.js`): Hikâye oluştur, Bugünün hikâyesi, anlama soruları, "Eklemeden önce göster", liste ekleme; ekrana dönünce "Durdur", başka ekranda alttaki çubukta, başka yerdeyken biterse kimseyi taşımaz, "hazır" satırı. Ekle sonucu kısa (son 3 + "hepsini gör") ve yeniden açılışta gider; "Hepsini sil"; hikâye doğru dile kaydedilir |
 | 2.29.0 | İşi yapan düğme sonucu kendisi gösterir (bir an yeşil ✓: Kaydet, Listeye ekle, Taşı/Kopyala, okuyucuda "Kart hazır"…); Bugün'e dönünce hedef halkası ve günün dairesi dolarak artar; Almanca tırnaklı yapay zekâ cevabı artık reddedilmez; okuyucuda ayrılabilen fiilin her "auf"/"gab"ı kart sanılmaz |

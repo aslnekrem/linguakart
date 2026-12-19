@@ -5,6 +5,29 @@ import { checkTyped, clozeOf, findForm, normalizeAnswer, editDistance, defaultCo
 import { answerText, classify } from '../js/ai.js';
 import { storyPrompt, pickGenre, GENRES } from '../js/prompts.js';
 
+test('typed answers: a different letter changes the word even without a second card', () => {
+  const en = word => ({ word, lang: 'en', pos: 'noun' });
+  assert.equal(checkTyped('horse', en('house')), 'wrong');
+  assert.equal(checkTyped('LIGHT!', en('night')), 'wrong');
+  const de = { word: 'schön', lang: 'de' };
+  assert.equal(checkTyped('schon', de), 'wrong');
+  assert.equal(checkTyped('schoen', de), 'right');
+  assert.equal(checkTyped('scho\u0308n', de), 'right');
+  assert.equal(checkTyped('to slowly', { ...en('slowly'), pos: 'adverb' }), 'wrong');
+  assert.equal(checkTyped('to get up', { ...en('get up'), pos: 'phrasal verb' }), 'right');
+});
+
+test('typed answers: one extra or missing letter must not match a different card', () => {
+  const desert = { word: 'desert', lang: 'en' }, dessert = { word: 'dessert', lang: 'en', learned: true };
+  const cards = [desert, dessert];
+  assert.equal(checkTyped('Dessert!', desert, cards), 'wrong');
+  assert.equal(checkTyped('desert', dessert, cards), 'wrong');
+  assert.equal(checkTyped('desert', desert, cards), 'right');
+  assert.equal(checkTyped('desrt', desert, cards), 'near');
+  assert.equal(checkTyped('deserrt', desert, cards), 'near');
+  assert.equal(checkTyped('dessert', desert, [{ ...dessert, lang: 'de' }]), 'near');
+});
+
 test('typed answers: exact, article, umlaut spelling, small typo, wrong article', () => {
   const de = { lang: 'de', word: 'Straße', grammar: { article: 'die' } };
   assert.equal(checkTyped('Straße', de), 'right');

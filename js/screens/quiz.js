@@ -249,7 +249,7 @@ export function renderPlay(ctx) {
     const q = questions[qi], given = input.value;
     if (!giveUp && !given.trim()) { input.focus(); return; }
     answered = true;
-    const verdict = giveUp ? 'wrong' : checkTyped(given, q.card), ok = verdict === 'right' || verdict === 'near';
+    const verdict = giveUp ? 'wrong' : checkTyped(given, q.card, state.cards), ok = verdict === 'right' || verdict === 'near';
     answers.push({ card: q.card, correct: ok, given: given.trim() || '(boş)' });
     input.readOnly = true; input.classList.add(ok ? 'right' : 'wrong');
     body.querySelector('#quiz-check').disabled = true; body.querySelector('#quiz-giveup').hidden = true;

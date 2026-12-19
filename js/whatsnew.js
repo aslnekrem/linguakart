@@ -1,6 +1,8 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.30.2', title: 'Yazılı Quiz cevapları', items: [
+    'Bir harf değişince kelime de değişebilir. “house” yerine “horse” veya “schön” yerine “schon” artık yanlış sayılır. “schön” için “schoen” yazabilirsin.'] },
   { version: '2.30.1', title: 'Kelimelerini daha kolay bul', items: [
     'Bir filtre aradığın kelimeyi gizliyorsa eşleşen kartları tek dokunuşla görebilirsin.',
     'Aramada “Invoice” için “invoice”, “Straße” için “strasse” yazabilirsin.',

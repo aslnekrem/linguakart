@@ -12,6 +12,15 @@ Biçim:
 
 ---
 
+## 2026-12-19 · Codex · 2.30.2 (yerel, yayımlanmadı)
+- Kullanıcı bulunan hataların giderilmesini istedi. Önceki öneriler ertelendi. Resimdeki nesnelere kelimeleri yerleştiren
+  oyun fikri değerlendirildi, uygulamaya eklenmedi (DEVIR_TESLIM §4).
+- Yazılı Quiz'de harf değişimi artık yanlış sayılır (house / horse, schön / schon). Tek eksik veya fazla karakter için
+  mevcut tolerans başka kartla eşleşiyorsa uygulanmaz (desert / dessert). Geçerli Almanca yazımlar korunur.
+  İngilizce zarflar “to” almaz. Puan ve tekrar kaydı yeni cevaplarla sınandı (§7.6). Eski kayıtlara dokunulmadı.
+- Mantık 39/39 geçti. İlk tarayıcı denemesi eski yerel test sunucusu nedeniyle açılamadı. Sunucu kapatıldıktan sonra
+  iPhone görünümü t09 + t36 69/69, Android görünümü t36 9/9 geçti. Tam set çalıştırılmadı. Gerçek telefonda denenmedi.
+
 ## 2026-12-19 · Codex · 2.30.1 (yerel, yayımlanmadı)
 - Kullanıcının önceliği önce hatalar, ardından kolay anlaşılır ve güzel bir arayüz. DEVIR_TESLIM §2 ve §7.2 güncellendi.
 - Kelimeler'de filtre dışındaki kart için yeniden ekleme öneriliyordu. Artık aramayı koruyarak eşleşmeleri gösterir.
