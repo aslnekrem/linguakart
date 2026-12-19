@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (sürüm 2.30.0, 14.12.2026)
+# LinguaKart — Devir teslim (yerel 2.30.1, yayında 2.30.0, 19.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.30.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.30.1** (yerel, henüz yayımlanmadı) — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -21,6 +21,10 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 ---
 
 ## 2. Ürün ilkeleri (kullanıcının açıkça istedikleri)
+
+**19.12.2026 önceliği.** Kullanıcı önce hataların bulunup giderilmesini, ardından uygulamanın kolay anlaşılır, kolay
+kullanılır ve görsel olarak özenli olmasını istiyor. Benzer uygulamalardaki güncel gelişmeleri inceleyip somut öneriler sun.
+Bu istek, daha önce ertelenen özellikleri onayladığı anlamına gelmiyor.
 
 1. **Sadelik ve zahmetsizlik her şeyden önce.** "Çok zahmetli olmaması ve sade olması en önemlisi." Elle kopyala-yapıştır,
    başka uygulamaya gidip gelme, çok adımlı yollar istenmiyor (2.16'da kaldırıldı).
@@ -330,9 +334,16 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   (`state.lists` ada göre, Türkçe sıralama; `cardsOfList` `state.cards` sırasıyla; listenin `cardIds` sırası veride aynen kalır;
   çalışma ve Quiz kendi sıralarını kullanır). "En yeni üstte" sıralama İSTENMEDİ: bunun yerine son 3 günde eklenen kelimenin yanında
   küçük nokta (`words.isRecent/newDot`, Kelimeler ve liste ekranı) ve sayı satırında "· ● N son eklenen".
-- **Kelimeler filtreleri (2.23):** üç çip, aç/kapa: Tekrar zamanı · Sorulmamış (Quiz'de hiç sorulmamış; Kart çalış tekrar kaydı
-  tutmaz, bu yüzden "Çalışılmamış" denmedi) · Öğrenilen. "Tümü" yok: açık çipe tekrar dokununca hepsi. "Son eklenenler" yalnız
-  kelime ekledikten sonra (`?yeni=1`) ilk çip olarak çıkar. Kelime yokken arama ve filtreler gizli. 375 px'te sığar (test var).
+- **Kelimeler filtreleri (2.30.1).** Tekrar zamanı, Sorulmamış (kartla veya Quiz ile hiç cevaplanmamış), Öğrenilen
+  (elle işaretlenmiş). Yeniden dokununca filtre kapanır. Özel filtreler sayının yanında × ile kapanır. Son üç günün
+  işareti korunur. Önizlemeden kaydetme `?yeni=1` ile son üç günü açar. Ekle'de “N kartın hepsini gör” artık
+  `?eklenen=<startedAt>` ile yalnız o işte kaydedilen kartları açar. Aynı işlem bulunamazsa (ör. uygulama yeniden
+  açıldığında) normal arşiv gösterilir. “Tümü” (`?tumu=1`) arama ve filtre olmadan bütün arşivi açar.
+- **Arama (2.30.1).** `model.cardSearch` Kelimeler, Kartlarımdan ekle ve hikâye için seçimde ortak. Hedef dilde
+  I/i, İ/i ve ß/ss, Türkçe anlamlarda Türkçe harf kuralları kullanılır. Kart kimliği ve Quiz değişmedi.
+  Eşleşmeyi yalnız filtre gizliyorsa ekleme önerilmez, arama korunarak filtre kaldırılabilir. `words.wordView`
+  dil ve grup başına arama/filtreyi bellekte tutar. `main.js` içinde `ctx.restoring` karttan geri gelmeyi, sekmeye
+  dönmeyi ve yeniden çizimi bildirir. Bugün'den bir grubu veya Ekle'den bir sonucu yeniden açınca temiz başlar.
 - Kısmi yanıtta yalnız başarıyla hazırlanmış veya zaten var olan kelimeler kutudan çıkar. Eksikler (çekimli biçimleri dâhil) aynı kutudan tekrar denenir. Önizleme açıksa eksiklerle Ekle ekranında kalınır.
 - Okuyucudan eklenen ve beklemeye alınan kelimeler kaynak cümleyi taşır. İlk anlam o kullanıma göre istenir. Kartta kaynak cümle ilk örnektir. Eski bekleme kayıtları cümlesiz de çalışır.
 
@@ -615,6 +626,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.30.1 | Yerel. Kelimeler, liste ve hikâye araması, dar ekranlarda filtreler ve yalnız ilgili kartları açan ekleme sonucu |
 | 2.30.0 | Süren işler kaybolmuyor (`tasks.js`): Hikâye oluştur, Bugünün hikâyesi, anlama soruları, "Eklemeden önce göster", liste ekleme; ekrana dönünce "Durdur", başka ekranda alttaki çubukta, başka yerdeyken biterse kimseyi taşımaz, "hazır" satırı. Ekle sonucu kısa (son 3 + "hepsini gör") ve yeniden açılışta gider; "Hepsini sil"; hikâye doğru dile kaydedilir |
 | 2.29.0 | İşi yapan düğme sonucu kendisi gösterir (bir an yeşil ✓: Kaydet, Listeye ekle, Taşı/Kopyala, okuyucuda "Kart hazır"…); Bugün'e dönünce hedef halkası ve günün dairesi dolarak artar; Almanca tırnaklı yapay zekâ cevabı artık reddedilmez; okuyucuda ayrılabilen fiilin her "auf"/"gab"ı kart sanılmaz |
 | 2.28.1 | Ana ekran uygulamasında sekme çubuğunun yarısı ekranın dışındaydı (2.26'daki `100lvh`, kullanıcının ekran görüntüsü): çubuklar artık `main.js`'in ölçtüğü `--app-h`'ye bağlı; düğmelerde basılı görünüm (iPhone'da ilk kez görünür) |
@@ -691,7 +703,9 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
    ("hat aufgegeben" → "aufgegeben") kalsın. Test: `aufgeben` kartı + "Es gab alte Kisten auf dem Regal." cümlesinde işaret yok.
 12. **2.29 gerçek iPhone'da denenmedi:** yeşil ✓ düğmeleri, Bugün'de halkaların dolması, ana ekranda sekme çubuğu. Gezintide görülen,
    bilerek bırakılan: Kelimeler'de "Son eklenenler" açıkken 4 filtre 375 px'e sığmaz, "Öğrenilen" yana kaydırınca görünür (satır
-   2.23'ten beri yana kayar; sekme değiştirmez). Kullanıcı rahatsız olursa "Son eklenenler" kısaltılabilir.
+   2.23'ten beri yana kayar). **2.30.1 yerelde düzeltildi** (§7.2).
 13. **2.30 gerçek iPhone'da denenmedi:** alttaki çubukta iki satır (kelime ekleme + hikâye), "hazır" satırı, Ekle'de "Hepsini sil".
    Bilerek bırakılan: `tasks.js` kaydı bellekte, uygulama kapanınca hikâye/soru işi gider (önceden de böyleydi); kalıcı yapmak
    gerekirse kelime ekleme işi gibi `localStorage` ile devam ettirilir.
+
+14. **2.30.1 yerel.** Gerçek telefonda denenmedi. Küçük ekranda klavye açıkken arama ve filtreleri, toplu eklemeden sonra “hepsini gör”ü ve karttan geri dönüşü dene. Yayımdan önce tam test ve iki tarama gerekli.

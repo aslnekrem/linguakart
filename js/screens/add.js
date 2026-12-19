@@ -185,7 +185,7 @@ export function render(ctx) {
   const recent = h('div#add-recent');
   function drawRecent() {
     const last = [...state.cards].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
-    recent.replaceChildren(...(last.length ? [h('div.section-head', h('h2', 'Son eklenenler'), h('a.link', { href: '#/kelimeler' }, 'Tümü')),
+    recent.replaceChildren(...(last.length ? [h('div.section-head', h('h2', 'Son eklenenler'), h('a.link', { href: '#/kelimeler?tumu=1' }, 'Tümü')),
       h('div.card-list.compact', last.map(c => h('a.word-row', { href: '#/kelime/' + c.id, class: toneClass(c) },
         h('div.wr-main', h('span.wr-word', wordText(c)), h('span.wr-tr', c.meanings.find(m => m.tr)?.tr || '')), c.level ? h('span.chip', c.level) : null)))] : []));
   }

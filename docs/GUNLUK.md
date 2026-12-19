@@ -12,6 +12,22 @@ Biçim:
 
 ---
 
+## 2026-12-19 · Codex · 2.30.1 (yerel, yayımlanmadı)
+- Kullanıcının önceliği önce hatalar, ardından kolay anlaşılır ve güzel bir arayüz. DEVIR_TESLIM §2 ve §7.2 güncellendi.
+- Kelimeler'de filtre dışındaki kart için yeniden ekleme öneriliyordu. Artık aramayı koruyarak eşleşmeleri gösterir.
+  Arama dil ve grup başına ayrı. Karttan dönünce kaldırılan filtre yeniden açılmaz. Üç ana filtre yerinde kalır,
+  özel filtre sonuç sayısının yanında kapanır. 375 px açık ve 320 px koyu temada ekran görüntüleri incelendi.
+- Kelimeler, liste ve hikâye seçiminde ortak arama (Invoice, die Insel, Straße). Ekle'de “Tümü” eski aramaya takılmaz.
+  Denemede “8 kartın hepsini gör” arşivdeki 13 karttan yalnızca o işlemde eklenen 8 kartı açtı.
+- Testler geçti. Mantık 37/37, seçili tarayıcı testleri (t24, t27, t28, t34, t35) iPhone 174/174 ve Android 174/174.
+  İlk iPhone turunda t27 başarısızdı. M başlığının −0,4375 px farkı yuvarlanınca −0 oldu ve ölçüm okunamadı.
+  Artık aynı 3 px sınırında doğrudan ölçülüyor. t34 düğmeye dokunup açılan kartları doğruluyor. t35 yeni.
+  Tam tarayıcı seti çalıştırılmadı. Gerçek telefonda ve gerçek yapay zekâ anahtarıyla denenmedi.
+- Öneriler (karar bekliyor). Kelimeler'de “Seçtiklerimi çalış” ile liste oluşturmadan kısa tur (Quizlet'teki seçili kart pratiği).
+  Quiz'de karışan iki kelimenin anlamlarını birlikte gösterme (Duolingo'nun cevap açıklamalarından esinle).
+  Yazım toleransı house yerine horse, light yerine night ve schön yerine schon yazılınca doğru sayıyor. Quiz puanlama
+  kuralı henüz değişmedi. İki kelime de kartlarda ve anlamları farklıysa yanlış sayma kullanıcıya soruldu.
+
 ## 2026-12-14 · Claude · 2.30.0
 - **Kullanıcı (13.12.2026):** "o ekranda bir şey yapmışsak, kart oluşturma gibi, arka planda veya o ekranda çalıştığını bilelim"
   (başka ekrana geçip dönünce iş "hiç yapılmamış gibi"; ✓ beklerken uygulama kişiyi istemeden başka ekrana götürüyordu); "geliştirdiğin

@@ -1,17 +1,33 @@
 // Kelimeler: searchable alphabetical archive, card detail, card edit.
-import { h, icon, toast, sheet, menu, confirmBox, todayKey, trLower, selection, selectionBar, fill, doneFlash } from '../ui.js';
+import { h, icon, toast, sheet, menu, confirmBox, todayKey, selection, selectionBar, fill, doneFlash } from '../ui.js';
 import { state, deleteCard, deleteCards, setLearned, updateCard, listsOf, setCardLists, createList, saveList } from '../state.js';
 import { header, back, go } from '../main.js';
-import { LANGS, LEVELS, EXAMPLE_LEVELS, displayWord, fromExternal } from '../model.js';
+import { LANGS, LEVELS, EXAMPLE_LEVELS, displayWord, fromExternal, cardSearch } from '../model.js';
+import { currentJob } from '../addjob.js';
 import { cardWithToggle, LABELS, stageMark, wordText, toneClass } from '../cardview.js';
 import { stageOf, STAGE_NAME } from '../srs.js';
 
-// 2.23: "Yeni" was mixed up with "Son eklenenler" and the last chip was cut off on the phone (the user). "Yeni" means
-// "never asked in a Quiz" ("Sorulmamış" now); "Son eklenenler" left the row (the dot shows new words) and comes back,
-// first, only after adding words. No "Tümü" either: a chip is a switch, tapping the lit one shows every word again.
+// Keep the three usual filters in place. A group opened from Bugün or Ekle can be dismissed beside the count.
 const FILTERS = [['due', 'Tekrar zamanı'], ['new', 'Sorulmamış'], ['learned', 'Öğrenilen']];
-const RECENT = ['recent', 'Son eklenenler'];
-let lastFilter = 'all', lastSearch = '';
+const views = new Map();
+
+function wordView(ctx) {
+  const { durum, yeni, eklenen, tumu } = ctx.query;
+  let group = 'all';
+  if (eklenen) group = 'batch';
+  else if (yeni) group = 'recent';
+  else if (durum === 'learned' || durum === 'new') group = durum;
+  else if (Object.hasOwn(STAGE_NAME, durum)) group = 'st:' + durum;
+  const key = state.lang + ':' + (tumu ? 'archive' : group);
+  const saved = views.get(key);
+  if (saved && saved.job === eklenen && (ctx.restoring || (group === 'all' && !tumu))) return saved;
+  // Keep the set when returning from a card. Never substitute a later job or the last three days.
+  const job = eklenen && currentJob();
+  const ids = job && String(job.startedAt) === eklenen ? new Set(job.saved) : null;
+  const view = { job: eklenen, ids, filter: eklenen && !ids ? 'all' : group, search: '' };
+  views.set(key, view);
+  return view;
+}
 
 export function segmented(active) {
   return h('div.segmented', { role: 'tablist' },
@@ -27,11 +43,12 @@ export const newCount = cards => { const n = cards.filter(isRecent).length; retu
 /** The right side of a word row (Kelimeler, a list): 2.25 how well the word sits (three bars), or ✓ when marked learned; the level. */
 export const rowSide = c => h('div.wr-side', c.learned ? h('span.chip.ok', '✓') : stageMark(stageOf(state.reviews.get(c.id))), c.level ? h('span.chip', c.level) : null);
 
-function matches(card, f, today) {
+function matches(card, f, today, ids) {
   const r = state.reviews.get(card.id);
   if (f === 'due') return !card.learned && r && r.due <= today;
   if (f === 'new') return !card.learned && !r;
   if (f === 'learned') return card.learned;
+  if (f === 'batch') return ids.has(card.id);
   if (f === 'recent') return isRecent(card);
   if (f.startsWith('st:')) return !card.learned && stageOf(r) === f.slice(3); // 2.25: from Bugün's "Kelimelerin"
   return true;
@@ -39,16 +56,20 @@ function matches(card, f, today) {
 const firstMeaning = c => c.meanings.map(m => m.tr).filter(Boolean).slice(0, 2).join('; ');
 
 export function renderList(ctx) {
-  if (ctx.query.yeni) lastFilter = 'recent';
-  if (STAGE_NAME[ctx.query.durum]) lastFilter = 'st:' + ctx.query.durum;
-  if (ctx.query.durum === 'learned') lastFilter = 'learned';
+  const view = wordView(ctx);
   const L = LANGS[state.lang];
-  const search = h('input.input.search#words-search', { type: 'search', placeholder: `${L.name} veya Türkçe ara`, value: lastSearch, 'aria-label': 'Kelime ara', autocapitalize: 'off' });
-  const filterBar = h('div.filter-chips#words-filters');
+  const search = h('input.input.search#words-search', { type: 'search', placeholder: `${L.name} veya Türkçe ara`, value: view.search, 'aria-label': 'Kelime ara', autocapitalize: 'off', autocomplete: 'off' });
+  const chip = ([k, label], removable = false) => h('button.fchip', { type: 'button', dataset: { f: k },
+    'aria-label': removable ? label + ' filtresini kaldır' : label,
+    onclick: () => { view.filter = view.filter === k ? 'all' : k; draw(); } }, label, removable ? icon('close') : null);
+  const filters = FILTERS.map(pair => chip(pair));
   const listEl = h('div.word-list#words-list');
-  const countEl = h('p.muted.count#words-count');
+  const countEl = h('p.muted.count#words-count', { role: 'status' });
+  const summary = h('div.word-summary', countEl);
+  const filterBar = h('div#words-filters', h('div.filter-chips', filters), summary);
+  const tip = h('p.hint.center.sel-tip', 'İpucu: bir kelimeye basılı tutarak da seçebilirsin (toplu silme, listeye ekleme).');
   const bar = h('div.action-bar#words-actions', { hidden: true });
-  const tools = h('div.sticky-tools', search, filterBar, countEl); // 2.23: hidden while there is no word (a new person saw an empty search and filters)
+  const tools = h('div.sticky-tools', h('div.word-search', icon('search'), search), filterBar);
   const selectBtn = h('button.btn.small.ghost#words-select', { type: 'button', onclick: () => (sel.on ? sel.stop() : sel.start()) }, 'Seç');
   let rows = [];
   const screen = h('section.screen.words');
@@ -113,12 +134,20 @@ export function renderList(ctx) {
   }
 
   function draw() {
-    const q = trLower(search.value.trim()), today = todayKey();
-    const stageChip = lastFilter.startsWith('st:') ? [[lastFilter, STAGE_NAME[lastFilter.slice(3)]]] : []; // shown only while it is on (like "Son eklenenler")
-    filterBar.replaceChildren(...[...(lastFilter === 'recent' ? [RECENT] : []), ...stageChip, ...FILTERS].map(([k, label]) => h('button.fchip', { type: 'button', class: k === lastFilter ? 'on' : '', 'aria-pressed': String(k === lastFilter), dataset: { f: k }, onclick: () => { lastFilter = lastFilter === k ? 'all' : k; draw(); } }, label)));
-    rows = state.cards.filter(c => matches(c, lastFilter, today) &&
-      (!q || trLower(displayWord(c)).includes(q) || trLower(c.word).includes(q) || c.meanings.some(m => trLower(m.tr).includes(q) || trLower(m.t).includes(q))));
-    fill(countEl, `${rows.length} kelime` + (lastFilter !== 'all' || q ? ` (toplam ${state.cards.length})` : ''), lastFilter === 'recent' ? null : newCount(rows));
+    const q = search.value.trim(), today = todayKey(), f = view.filter;
+    const label = f === 'recent' ? 'Son eklenenler' : f === 'batch' ? 'Son eklediklerin' : f.startsWith('st:') ? STAGE_NAME[f.slice(3)] : '';
+    const extra = label ? chip([f, label], true) : null;
+    summary.querySelector('.fchip')?.remove();
+    if (extra) summary.prepend(extra);
+    for (const btn of extra ? [...filters, extra] : filters) {
+      const active = btn.dataset.f === f;
+      btn.classList.toggle('on', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+    const found = q ? state.cards.filter(cardSearch(q, { definitions: true })) : state.cards;
+    rows = f === 'all' ? found : found.filter(c => matches(c, f, today, view.ids));
+    fill(countEl, `${rows.length} kelime` + (rows.length !== state.cards.length ? ` (toplam ${state.cards.length})` : ''), label || q ? null : newCount(rows));
+    tip.hidden = rows.length < 2 || !!q;
     let letter = '';
     const frag = [];
     heads = [];
@@ -131,19 +160,20 @@ export function renderList(ctx) {
         h('div.wr-main', h('span.wr-word', wordText(c), isRecent(c) ? newDot() : null), h('span.wr-tr', firstMeaning(c))),
         rowSide(c)));
     }
-    const typed = search.value.trim();
-    if (!rows.length) frag.push(typed && typed.length <= 60
-      ? h('div.quick-add#words-quick-add', h('p', `“${typed}” koleksiyonunda yok.`),
-          h('a.btn.primary', { href: '#/ekle?kelime=' + encodeURIComponent(typed) }, icon('plus'), `“${typed}” kelimesini ekle`))
-      : h('div.empty', state.cards.length
-        ? h('p', 'Bu filtreye uyan kelime yok.')
-        : [h('p', 'Henüz kelime yok.'), h('a.btn.primary', { href: '#/ekle' }, 'Kelime ekle')]));
+    if (!rows.length) {
+      if (!state.cards.length) frag.push(h('div.empty', h('p', 'Henüz kelime yok.'), h('a.btn.primary', { href: '#/ekle' }, 'Kelime ekle')));
+      else if (found.length) frag.push(h('div.quick-add', h('p', q ? 'Bu filtrede eşleşme yok.' : 'Bu filtreye uyan kelime yok.'),
+        h('button.btn.primary#words-unfilter', { type: 'button', onclick: () => { view.filter = 'all'; draw(); } },
+          q ? `${found.length} sonucu göster` : 'Filtreyi kaldır')));
+      else frag.push(h('div.quick-add#words-quick-add', h('p', 'Kartlarında eşleşme bulunamadı.'),
+        q.length <= 60 ? h('a.btn.primary', { href: '#/ekle?kelime=' + encodeURIComponent(q) }, icon('plus'), `“${q}” kelimesini ekle`) : null));
+    }
     listEl.replaceChildren(...frag);
     drawAz();
     for (const id of [...sel.ids]) if (!state.byId.has(id)) sel.ids.delete(id);
     sel.paint(); drawBar();
   }
-  search.addEventListener('input', () => { lastSearch = search.value; draw(); });
+  search.addEventListener('input', () => { view.search = search.value; draw(); });
   ctx.onChange(what => { if (what !== 'lang') draw(); });
   draw();
   screen.append(...[ // filter: append(null) writes "null" (seen with a single card)
@@ -151,7 +181,7 @@ export function renderList(ctx) {
     segmented('words'),
     tools,
     listEl,
-    state.cards.length > 1 ? h('p.hint.center.sel-tip', 'İpucu: bir kelimeye basılı tutarak da seçebilirsin (toplu silme, listeye ekleme).') : null,
+    tip,
     bar, az, bubble].filter(Boolean));
   return screen;
 }

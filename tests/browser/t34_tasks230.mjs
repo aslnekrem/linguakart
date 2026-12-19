@@ -138,10 +138,17 @@ export default async function () {
   await t.type('#add-words', ['lantern', 'harbour', 'meadow', 'whisper', 'journey', 'pebble', 'thunder', 'blanket'].join('\n')); await t.sleep(200);
   await t.click('#add-auto');
   const done8 = await t.waitFor(`/8 kart eklendi/.test(document.querySelector('#add-job')?.textContent || '') ? 1 : null`, 20000);
-  t.check('sonuç kısa: 3 kart satırı ve “8 kartın hepsini gör” (Kelimeler › Son eklenenler)', !!done8 && (await t.eval(`document.querySelectorAll('#add-job-cards li').length`)) === 3
-    && /8 kartın hepsini gör/.test(await t.text('#add-result-all') || '') && (await t.eval(`document.querySelector('#add-result-all').getAttribute('href')`)) === '#/kelimeler?yeni=1');
+  t.check('sonuç kısa: 3 kart satırı ve “8 kartın hepsini gör”', !!done8 && (await t.eval(`document.querySelectorAll('#add-job-cards li').length`)) === 3
+    && (await t.text('#add-result-all')) === '8 kartın hepsini gör');
   t.check('yazı kutusu ilk ekranda kalır (sonuç onu aşağı itmez)', (await t.eval(`document.querySelector('#add-words').getBoundingClientRect().top`)) < 600);
   await t.shot('ekle_sonuc_kisa');
+  await t.click('#add-result-all');
+  const shown = await t.eval(`[...document.querySelectorAll('#words-list .wr-word')].map(el => el.textContent).join(',')`);
+  t.check('yalnız bu 8 kart var, aynı gün eklenen eski kartlar yok', shown === 'blanket,harbour,journey,lantern,meadow,pebble,thunder,whisper', shown);
+  await t.shot('eklenenler');
+  await t.click('#words-list .word-row'); await t.click('#detail-back');
+  t.check('karttan geri gelince aynı 8 kelime', (await t.eval("document.querySelectorAll('#words-list .word-row').length")) === 8);
+  await t.go('#/ekle');
   await t.eval('location.reload(); 1'); await t.sleep(2200);
   t.check('uygulama yeniden açılınca biten sonuç kendiliğinden gider (kartlar duruyor)', !(await t.exists('#add-job')) && !(await t.eval(`Object.keys(localStorage).some(k => k.startsWith('lk2.addJob'))`))
     && (await t.db('cards', 'en')).length === cards0 + 10);

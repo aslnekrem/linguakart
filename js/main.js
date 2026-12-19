@@ -32,7 +32,7 @@ import { platform, isStandalone } from './screens/install.js';
 import { mountJobBar, jobBarRoute } from './jobview.js';
 import { resumeJob } from './addjob.js';
 
-export const VERSION = '2.30.0';
+export const VERSION = '2.30.1';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -187,6 +187,8 @@ async function route() {
   const targetTab = tabTapped || (stack.length ? activeTab : target.opts.tab || activeTab); tabTapped = null;
   // the lit tab: the screen's own, otherwise the one lit before it (a word card opened from Kelimeler keeps Kelimeler lit)
   const lit = target.opts.tab || (fresh ? targetTab : litTab || targetTab); litTab = lit;
+  const restoring = route.rerendering || (targetTab !== activeTab
+    ? tabStacks[targetTab]?.at(-1) === target.hash : stack.at(-2) === target.hash);
   const wasReplace = replacing; replacing = false;
   if (restartTab) { restartTab = false; stack.length = 0; }
   else if (wasReplace && stack.length) stack.pop(); // e.g. a story just written: its reader replaces the "Yeni hikâye" form
@@ -203,7 +205,7 @@ async function route() {
   setTab({ ...target.opts, tab: targetTab }, lit);
   const seq = ++renderSeq;
   const ctx = {
-    params: target.params, query: target.query, hash: target.hash,
+    params: target.params, query: target.query, hash: target.hash, restoring,
     onLeave: fn => cleanups.push(fn),
     onChange: fn => cleanups.push(onChange(fn)),
     // Coalesced and deferred: many changes in one tick cause a single re-render.

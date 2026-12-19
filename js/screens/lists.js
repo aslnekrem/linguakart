@@ -1,9 +1,9 @@
 // Listeler: personal lists linked to the same card archive.
 // Removing a card from a list never deletes the card.
-import { h, icon, toast, sheet, confirmBox, menu, selection, selectionBar, fill, trLower, doneFlash } from '../ui.js';
+import { h, icon, toast, sheet, confirmBox, menu, selection, selectionBar, fill, doneFlash } from '../ui.js';
 import { state, createList, saveList, deleteList, deleteLists, deleteCards, cardsOfList, pendingContext } from '../state.js';
 import { header, go, switchLang } from '../main.js';
-import { displayWord } from '../model.js';
+import { displayWord, cardSearch } from '../model.js';
 import { parseWordInput } from '../input.js';
 import * as ai from '../ai.js';
 import { beginTask, onScreen } from '../tasks.js';
@@ -217,17 +217,18 @@ function pickCardsSheet(id) {
     } });
     const paint = () => { addBtn.textContent = chosen.size ? `${chosen.size} kelimeyi ekle` : 'Ekle'; addBtn.disabled = !chosen.size; };
     const draw = () => {
-      const typed = search.value.trim(), q = trLower(typed);
-      const rows = pool.filter(c => !q || trLower(displayWord(c)).includes(q) || trLower(c.word).includes(q) || c.meanings.some(m => trLower(m.tr).includes(q)));
-      const inList = typed && !rows.length ? cardFinder()(typed) : null;
+      const typed = search.value.trim();
+      const rows = pool.filter(cardSearch(typed));
+      // A partial match in the list (Hausaufgabe) must not prevent adding a different word (Haus).
+      const inList = typed && !rows.length ? cardsOfList(list()).filter(cardSearch(typed, { exactWord: true })) : [];
       fill(box, rows.slice(0, 300).map(c => h('label.check', { dataset: { id: c.id } },
         h('input', { type: 'checkbox', checked: chosen.has(c.id), onchange: e => { e.target.checked ? chosen.add(c.id) : chosen.delete(c.id); paint(); } }),
         h('span', displayWord(c), isRecent(c) ? newDot() : null), h('small.muted', firstMeaning(c)))),
       rows.length ? null
-        : inList ? h('p.muted#list-pick-none', `“${displayWord(inList)}” zaten bu listede.`)
+        : inList.length ? h('p.muted#list-pick-none', inList.length === 1 ? `“${displayWord(inList[0])}” zaten bu listede.` : `Eşleşen ${inList.length} kart zaten bu listede.`)
         : typed && typed.length <= 60 ? h('div.quick-add#list-pick-new', h('p', `“${typed}” kartlarında yok.`),
             h('button.btn.primary', { type: 'button', onclick: () => { close(); addToThisList(id, typed); } }, icon('plus'), `“${typed}” için kart yap ve ekle`))
-        : h('p.muted#list-pick-none', state.cards.length ? 'Bütün kartların zaten bu listede.' : 'Henüz hiç kartın yok.'));
+        : h('p.muted#list-pick-none', typed ? 'Kartlarında eşleşme bulunamadı.' : state.cards.length ? 'Bütün kartların zaten bu listede.' : 'Henüz hiç kartın yok.'));
       paint();
     };
     search.addEventListener('input', draw);

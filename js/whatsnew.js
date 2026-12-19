@@ -1,6 +1,10 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.30.1', title: 'Kelimelerini daha kolay bul', items: [
+    'Bir filtre aradığın kelimeyi gizliyorsa eşleşen kartları tek dokunuşla görebilirsin.',
+    'Aramada “Invoice” için “invoice”, “Straße” için “strasse” yazabilirsin.',
+    '“Hepsini gör” artık yalnızca o sefer eklediğin kartları açıyor. Filtreler de küçük ekranlara sığıyor.'] },
   { version: '2.30.0', title: 'Süren işler artık kaybolmuyor', items: [
     'Hikâye yazdırırken, “Bugünün hikâyesi”nde, anlama sorularında ve kartlara kaydetmeden önce bakarken başka ekrana geçebilirsin. İş arkada sürer; alttaki çubukta görünür, ekrana dönünce de “Durdur” ile bekler.',
     'İş sen başka ekrandayken biterse uygulama seni bir yere götürmez. Alttaki çubukta “hazır” yazar; dokununca açılır, × ile kapatırsın.',

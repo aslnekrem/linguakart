@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseWordInput } from '../js/input.js';
-import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal, keepOwnVerb, usesOtherVerb, tidyCard, mentionsWord, applyTurkishFixes } from '../js/model.js';
+import { fromExternal, parseCardPack, extractJson, cardKey, displayWord, parseStory, toExternal, keepOwnVerb, usesOtherVerb, tidyCard, mentionsWord, applyTurkishFixes, cardSearch } from '../js/model.js';
 import { nextInterval, applyAnswer } from '../js/srs.js';
 import { cardPrompt, storyPrompt, reviewPrompt, GENRES, MAX_GENRES, topicsFor, pickGenre, TOPICS } from '../js/prompts.js';
 import { enUnitToPosition } from '../js/migrate.js';
@@ -11,6 +11,19 @@ import { quotaDay } from '../js/ai.js';
 const ex5 = lang => ['A1', 'A2', 'A2+', 'B1', 'B2'].map(l => ({ level: l, [lang]: `Sentence ${l}.`, tr: `Cümle ${l}.` }));
 const enCard = (word, extra = {}) => ({ word, pos: 'noun', level: 'A2', frequency: 3, meanings: [{ en: 'meaning', tr: 'anlam', frequency: 4 }], examples: ex5('en'), ...extra });
 const deCard = (word, extra = {}) => ({ word, pos: 'Nomen', level: 'A1', frequency: 4, meanings: [{ de: 'Bedeutung', tr: 'anlam' }], examples: ex5('de'), ...extra });
+
+test('search respects Turkish case and finds English I and German ß without changing card identity', () => {
+  const en = { lang: 'en', word: 'Invoice', meanings: [{ t: 'Itemized bill', tr: 'IŞIK, İŞ' }] };
+  const de = { lang: 'de', word: 'Straße', grammar: { article: 'die' }, meanings: [{ tr: 'sokak' }] };
+  for (const q of [' invoice ', 'İNVOICE', 'ışık', 'iş']) assert.ok(cardSearch(q)(en), q);
+  assert.ok(!cardSearch('itemized')(en));
+  assert.ok(cardSearch('itemized', { definitions: true })(en));
+  assert.ok(cardSearch('DIE STRASSE')(de));
+  assert.ok(!cardSearch('der straße')(de));
+  assert.ok(cardSearch('strasse', { exactWord: true })(de));
+  assert.ok(!cardSearch('strass', { exactWord: true })(de));
+  assert.notEqual(cardKey(de), cardKey({ ...de, word: 'Strasse' }));
+});
 
 test('phrases are never split by spaces (old bug: "look forward to" -> 3 words)', () => {
   assert.deepEqual(parseWordInput('look forward to\nrun out of\nresilient', 'en').entries, ['look forward to', 'run out of', 'resilient']);

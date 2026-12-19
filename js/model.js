@@ -36,6 +36,17 @@ export function displayWord(card) {
   return card.lang === 'de' && ARTICLES.includes(card.grammar?.article) ? `${card.grammar.article} ${card.word}` : card.word;
 }
 
+// Search only. Card identity and Quiz answers still distinguish spelling and articles.
+const searchText = s => (s || '').normalize('NFC').replace(/İ/g, 'i').toLowerCase().replace(/ß/g, 'ss');
+const searchTr = s => (s || '').normalize('NFC').toLocaleLowerCase('tr');
+export function cardSearch(text, { definitions = false, exactWord = false } = {}) {
+  const typed = text.trim(), q = searchText(typed), tr = searchTr(typed);
+  if (exactWord) return card => searchText(displayWord(card)) === q || searchText(card.word) === q ||
+    (card.lang === 'de' && searchText(card.word) === 'sich ' + q);
+  return card => !q || searchText(displayWord(card)).includes(q) ||
+    card.meanings.some(m => searchTr(m.tr).includes(tr) || (definitions && searchText(m.t).includes(q)));
+}
+
 function cleanGrammar(g) {
   if (!isObj(g)) return {};
   const out = {};

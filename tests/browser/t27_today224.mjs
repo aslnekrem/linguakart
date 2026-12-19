@@ -101,7 +101,7 @@ export default async function () {
   await t.shot('03_az');
   const m = await t.eval(`(()=>{ const r = [...document.querySelectorAll('#words-az b')].find(x => x.textContent === 'M').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
   await t.b.tap(m.x, m.y); await t.sleep(500);
-  const mTop = await t.eval(`Math.round([...document.querySelectorAll('h3.letter')].find(x => x.textContent === 'M').getBoundingClientRect().top - document.querySelector('.sticky-tools').getBoundingClientRect().bottom)`);
+  const mTop = await t.eval(`([...document.querySelectorAll('h3.letter')].find(x => x.textContent === 'M').getBoundingClientRect().top - document.querySelector('.sticky-tools').getBoundingClientRect().bottom)`);
   t.check('M’ye dokununca M grubu aramanın hemen altına gelir', Math.abs(mTop) <= 3, String(mTop));
   t.check('şerit kayınca aramanın altında kalır', await t.eval(`Math.abs(document.querySelector('#words-az').getBoundingClientRect().top - document.querySelector('.sticky-tools').getBoundingClientRect().bottom) <= 6`));
   await t.shot('04_az_M');

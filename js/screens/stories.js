@@ -1,9 +1,9 @@
 // Hikâyeler: library, new story (from my words / random), import (plain + illustrated).
-import { h, icon, toast, sheet, menu, confirmBox, download, uid, todayKey, fill, shuffle, selection, selectionBar, trLower, doneFlash } from '../ui.js';
+import { h, icon, toast, sheet, menu, confirmBox, download, uid, todayKey, fill, shuffle, selection, selectionBar, doneFlash } from '../ui.js';
 import { state, cardsOfList } from '../state.js';
 import { header, go, switchLang } from '../main.js';
 import { beginTask, getTask, onTasks, onScreen } from '../tasks.js';
-import { LANGS, LEVELS, parseStory, storyToExternal, displayWord, extractJson } from '../model.js';
+import { LANGS, LEVELS, parseStory, storyToExternal, displayWord, extractJson, cardSearch } from '../model.js';
 import { storyPrompt, topicsFor, STORY_LENGTHS, storySize, GENRES, MAX_GENRES, pickGenre, PAGE_WORDS } from '../prompts.js';
 import { parseWordInput } from '../input.js';
 import { illustrate, pictureChapters, imageKey, FEW } from '../pictures.js';
@@ -221,13 +221,14 @@ function pickWordsSheet(pool, chosenIds, onDone) {
     const done = h('button.btn.primary#story-pick-done', { type: 'button', onclick: () => { close(); onDone([...chosen]); } }, 'Tamam');
     const paint = () => { count.textContent = `${chosen.size} seçili`; done.disabled = !chosen.size; };
     const draw = () => {
-      const q = trLower(search.value.trim());
-      box.replaceChildren(...sorted.filter(c => !q || trLower(displayWord(c)).includes(q) || c.meanings.some(m => trLower(m.tr).includes(q))).slice(0, 300).map(c => h('label.check',
+      const rows = sorted.filter(cardSearch(search.value));
+      box.replaceChildren(...rows.slice(0, 300).map(c => h('label.check',
         h('input', { type: 'checkbox', checked: chosen.has(c.id), dataset: { id: c.id }, onchange: e => {
           if (e.target.checked && chosen.size >= MAX_PICK) { e.target.checked = false; toast(`Bir hikâyede en fazla ${MAX_PICK} kelime olur.`, 'info'); return; }
           e.target.checked ? chosen.add(c.id) : chosen.delete(c.id); paint();
         } }),
         h('span', displayWord(c)), h('small.muted', c.meanings.find(m => m.tr)?.tr || ''))));
+      if (!rows.length) box.append(h('p.muted', 'Bu grupta eşleşen kelime yok.'));
       paint();
     };
     search.addEventListener('input', draw);

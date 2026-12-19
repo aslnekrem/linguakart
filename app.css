@@ -251,8 +251,22 @@ h3.cv-label { font-size: 1em; margin: 0 0 2px; }
 /* ---------- words ---------- */
 .sticky-tools[hidden] { display: none; }
 .sticky-tools { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: calc(var(--safe-top) + 6px) 0 6px; margin-top: calc(-1 * var(--safe-top) - 6px); display: flex; flex-direction: column; gap: 8px; }
-.filter-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.filter-chips::-webkit-scrollbar { display: none; }
+.word-search { position: relative; }
+.word-search .ico { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
+.word-search:focus-within .ico { color: var(--accent-ink); }
+.word-search .input { padding-left: 41px; }
+.word-search .input::placeholder { color: var(--muted); opacity: 1; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.filter-chips .fchip { flex: 1 0 auto; padding-inline: 8px; min-height: 40px; }
+@media (max-width: 359px) {
+  .filter-chips .fchip { font-size: 13px; padding-inline: 4px; }
+}
+.word-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-top: 8px; }
+.word-summary .fchip.on { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; min-height: 36px;
+  background: var(--accent-2); color: var(--accent-ink); border-color: transparent; }
+.word-summary .ico { width: 17px; height: 17px; }
+.word-summary .count { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.words .quick-add .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .fchip { flex: none; border: 1px solid var(--line); background: var(--surface); padding: 7px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
 .fchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .count { font-size: 14px; }

@@ -33,7 +33,7 @@ export function jobStatus(J, live = liveInfo()) {
   const k = J.saved.length;
   if (!k && J.quota.length) return { kind: 'ok', title: 'Günlük sınır doldu', count, sub: `${J.quota.length} kelime yarın kendiliğinden hazırlanır.` };
   return { kind: 'ok', title: k ? `${k} kart eklendi` : 'Yeni kart eklenmedi', count,
-    sub: J.missing.length ? `${J.missing.length} kelime hazırlanamadı.` : J.quota.length ? `${J.quota.length} kelime yarına kaldı.` : 'Görmek için dokun.' };
+    sub: J.missing.length ? `${J.missing.length} kelime hazırlanamadı.` : J.quota.length ? `${J.quota.length} kelime yarına kaldı.` : 'Ekle’de ayrıntıları gör.' };
 }
 
 /** The box on Kelime ekle. onEnd(): the screen redraws its own parts (the waiting words, the list counts).
@@ -55,11 +55,11 @@ export function jobPanel(ctx, { onEnd = () => {}, inSheet = false } = {}) {
     const head = h('div.job-head', lead, h('strong.job-title', S.title), jobActive(J) ? h('span.job-count#add-job-count', S.count) : inSheet ? null : close);
     const cards = J.saved.map(id => state.byId.get(id)).filter(Boolean);
     // 2.30 (the user: 48 words, the app closed and opened, "48 kelime hâlâ oradaydı"): at most 5 cards as rows; a longer
-    // result shows the newest 3 and one button for all of them (Kelimeler › Son eklenenler)
+    // result shows the newest 3 and one button for this job's cards only.
     const shown = cards.length > 5 ? cards.slice(-3).reverse() : cards.slice().reverse();
     const links = shown.length ? h('ul.result-cards#add-job-cards', shown.map(c => h('li', h('a', { href: '#/kelime/' + c.id },
       h('strong', displayWord(c)), h('span', c.meanings.find(m => m.tr)?.tr || ''), icon('chevron'))))) : null;
-    const more = cards.length > 5 ? h('a.btn.ghost.small#add-result-all', { href: '#/kelimeler?yeni=1' }, `${cards.length} kartın hepsini gör`) : null;
+    const more = cards.length > 5 ? h('a.btn.ghost.small#add-result-all', { href: '#/kelimeler?eklenen=' + J.startedAt }, `${cards.length} kartın hepsini gör`) : null;
     const newest = cards.slice(-3).reverse().map(displayWord).join(', ');
     const names = listNames(J);
     if (jobActive(J)) {

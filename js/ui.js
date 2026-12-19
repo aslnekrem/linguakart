@@ -218,7 +218,6 @@ export function addDays(dayKey, n) {
   return todayKey(dt);
 }
 export const uid = (p = '') => p + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-export const trLower = s => String(s || '').toLocaleLowerCase('tr');
 export const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /** Copy text; returns true only when the browser confirms it. */
