@@ -1,8 +1,7 @@
 // The same scene supplies the game and the detail on the card. Boxes are percentages of the artwork.
 import { EXAMPLE_LEVELS, isNoun } from './model.js';
 import { CARD_RULES_VERSION } from './prompts.js';
-
-export const deskImage = './games/desk.jpg';
+import { kitchen, beach } from './scene-cards.js';
 function noun(name, plural, level, ipa, definition, usage, examples, other = []) {
   const [article, word] = name.includes(' ') ? name.split(' ') : [null, name];
   return { word, pos: article ? 'Nomen' : 'noun', grammar: { article, plural }, level, ipa, definition, usage, examples, other };
@@ -39,7 +38,7 @@ export const desk = [
     en: noun('keyboard', 'keyboards', 'A2', 'ˈkiːbɔːd', 'A set of keys used for typing on a computer.', 'type on the keyboard',
       ['The keyboard is white.', 'Where is my keyboard?', 'I type fast on this keyboard.', 'My keyboard stopped working yesterday.', 'After I cleaned the keyboard, I could press all the keys again.']),
     translations: ['Klavye beyaz.', 'Klavyem nerede?', 'Bu klavyede hızlı yazıyorum.', 'Klavyem dünden beri çalışmıyor.', 'Klavyeyi temizledikten sonra bütün tuşlara tekrar basabildim.'] },
-  { id: 'mouse', box: [82, 49, 15, 17], crop: [88, 57, 17], tr: 'bilgisayar faresi',
+  { id: 'mouse', tag: [87, 57], box: [82, 49, 15, 17], crop: [88, 57, 17], tr: 'bilgisayar faresi',
     de: noun('die Maus', 'Mäuse', 'A1', 'maʊ̯s', 'Ein kleines Gerät, mit dem man den Zeiger auf dem Bildschirm bewegt.', 'mit der Maus klicken',
       ['Die Maus ist klein.', 'Die Katze sieht eine Maus.', 'Die Maus liegt neben der Tastatur.', 'Klicke mit der rechten Taste der Maus auf das Bild.', 'Obwohl die Batterien neu sind, reagiert die kabellose Maus kaum.'], [['Ein kleines Nagetier.', 'fare (hayvan)']]),
     en: noun('mouse', 'mice', 'A1', 'maʊs', 'A small device used to move the pointer on a screen.', 'click the mouse',
@@ -51,19 +50,19 @@ export const desk = [
     en: noun('cup', 'cups', 'A1', 'kʌp', 'A small container for drinking, usually with a handle.', 'a cup of coffee',
       ['The cup is empty.', 'I am drinking a cup of tea.', 'Please put the cup on the table.', 'The cup you gave me is broken.', 'Although the cup has a crack in it, I want to keep it.']),
     translations: ['Fincan boş.', 'Bir fincan çay içiyorum.', 'Lütfen fincanı masaya koy.', 'Bana hediye ettiğin fincan kırıldı.', 'Fincan çatlak olsa da onu saklamak istiyorum.'] },
-  { id: 'phone', box: [29, 69, 16, 23], crop: [37, 81, 23], tr: 'cep telefonu',
+  { id: 'phone', tag: [37, 75], box: [29, 69, 16, 23], crop: [37, 81, 23], tr: 'cep telefonu',
     de: noun('das Handy', 'Handys', 'A1', 'ˈhɛndi', 'Ein Telefon, das man unterwegs benutzen kann.', 'das Handy aufladen',
       ['Wo ist mein Handy?', 'Mein Handy klingelt.', 'Ich habe mein Handy zu Hause vergessen.', 'Während der Besprechung schalte ich mein Handy aus.', 'Falls du dein Handy verlierst, kannst du es aus der Ferne sperren.']),
     en: noun('smartphone', 'smartphones', 'A2', 'ˈsmɑːtfəʊn', 'A mobile phone that can run apps and access the internet.', 'charge a smartphone',
       ['Where is my smartphone?', 'My smartphone is ringing.', 'I left my smartphone at home.', 'I switch off my smartphone during the meeting.', 'If you lose your smartphone, you can lock it remotely.']),
     translations: ['Cep telefonum nerede?', 'Cep telefonum çalıyor.', 'Cep telefonumu evde unuttum.', 'Toplantı sırasında cep telefonumu kapatırım.', 'Cep telefonunu kaybedersen uzaktan kilitleyebilirsin.'] },
-  { id: 'pen', box: [47, 68, 22, 25], crop: [58, 80, 26], tr: 'kalem',
+  { id: 'pen', tag: [57, 86], box: [47, 68, 22, 25], crop: [58, 80, 26], tr: 'kalem',
     de: noun('der Stift', 'Stifte', 'A1', 'ʃtɪft', 'Ein Gegenstand zum Schreiben oder Zeichnen.', 'mit einem Stift schreiben',
       ['Das ist ein Stift.', 'Kann ich deinen Stift haben?', 'Ich schreibe mit einem blauen Stift.', 'Leihst du mir kurz einen Stift, damit ich die Nummer aufschreiben kann?', 'Der Stift, mit dem ich den Vertrag unterschrieben habe, gehörte meinem Vater.']),
     en: noun('pen', 'pens', 'A1', 'pen', 'A tool that uses ink to write or draw.', 'write with a pen',
       ['This is a pen.', 'Can I have your pen?', 'I write with a blue pen.', 'Could you lend me a pen so I can write down the number?', 'The pen I used to sign the contract belonged to my father.']),
     translations: ['Bu bir kalem.', 'Kalemini alabilir miyim?', 'Mavi bir kalemle yazıyorum.', 'Numarayı yazabilmem için bana bir kalem ödünç verir misin?', 'Sözleşmeyi imzaladığım kalem babama aitti.'] },
-  { id: 'notebook', box: [71, 67, 27, 27], crop: [85, 80, 28], tr: 'not defteri',
+  { id: 'notebook', tag: [83, 80], box: [71, 67, 27, 27], crop: [85, 80, 28], tr: 'not defteri',
     de: noun('das Notizbuch', 'Notizbücher', 'A2', 'noˈtiːtsˌbuːx', 'Ein kleines Buch mit leeren Seiten für Notizen.', 'etwas ins Notizbuch schreiben',
       ['Mein Notizbuch ist grün.', 'Ich kaufe ein Notizbuch.', 'Das Notizbuch liegt auf dem Tisch.', 'Ich schreibe neue Wörter in mein Notizbuch.', 'Beim Blättern in meinem alten Notizbuch stieß ich auf eine vergessene Idee.']),
     en: noun('notebook', 'notebooks', 'A2', 'ˈnəʊtbʊk', 'A small book with blank pages for notes.', 'write something in a notebook',
@@ -72,10 +71,28 @@ export const desk = [
 ];
 
 export const labelOf = (item, lang) => [item[lang].grammar.article, item[lang].word].filter(Boolean).join(' ');
+export const scenes = [
+  { id: 'desk', title: 'Çalışma masası', items: desk },
+  { id: 'kitchen', title: 'Mutfak', items: kitchen },
+  { id: 'beach', title: 'Plaj', items: beach },
+];
+
+// Use the same artwork for the game, the scene selector and each card.
+const vocabulary = { en: new Map(), de: new Map() };
+for (const scene of scenes) {
+  scene.image = './games/' + scene.id + '.jpg';
+  for (const item of scene.items) {
+    item.image = scene.image;
+    for (const lang of ['en', 'de']) {
+      vocabulary[lang].set(item[lang].word.toLowerCase(), item);
+      vocabulary[lang].set(labelOf(item, lang).toLowerCase(), item);
+    }
+  }
+}
+
 export function deskItem(lang, word) {
   if (!['de', 'en'].includes(lang) || !word) return;
-  const key = word.trim().toLowerCase();
-  return desk.find(item => [item[lang].word, labelOf(item, lang)].some(w => w.toLowerCase() === key));
+  return vocabulary[lang].get(word.trim().toLowerCase());
 }
 
 // Never show a computer mouse for a card that only means the animal.
@@ -83,7 +100,9 @@ export function pictureFor(card) {
   const item = deskItem(card.lang, card.word);
   if (!item || !isNoun(card) || (card.grammar?.article && item.de.grammar.article !== card.grammar.article)) return;
   const meanings = card.meanings.map(m => (m.tr || '').toLocaleLowerCase('tr').trim());
-  const matches = item.id === 'mouse' ? /bilgisayar fare|fare .*bilgisayar/ :
+  const matches = item.id === 'camera' ? /fotoğraf makine|kamera/ :
+    item.id === 'starfish' ? /deniz ?yıldızı/ : item.id === 'ball' ? /(?:^|\s)top(?:$|[\s(,;])/ :
+    item.id === 'mouse' ? /bilgisayar fare|fare .*bilgisayar/ :
     item.id === 'notebook' ? /defter/ : item.id === 'phone' ? /telefon/ :
     item.id === 'binder' ? /klasör|telli dosya/ : item.id === 'laptop' ? /dizüstü|laptop/ : null;
   if (meanings.some(tr => matches ? matches.test(tr) : tr.includes(item.tr))) return item;

@@ -12,6 +12,15 @@ Biçim:
 
 ---
 
+## 2026-12-20 · Codex · 2.32.0 (yerel, yayımlanmadı)
+- Kullanıcının isteğiyle oyun yönergesi kaldırıldı. Küçük kelimeler resmin içine alındı, doğru yerleştirmede
+  kelime nesnenin üzerinde kalır. Quiz'de ortak kelime grubu üstte, soru ayarları yalnız Kelime testi içinde.
+- Mutfak ve plaj eklendi. Üç sahnede her dilde 30 hazır kart var. t29'daki ağ hatası senaryosunda artık yerel
+  hazırlanan iki kelime yerine yine ağ isteği gerektiren iki örnek kullanıldı.
+- İlk denemelerde mutfakta kesişen hedef alanları ve küçük ekranda çakışan etiketler düzeltildi. Son koşularda
+  mantık 52/52, iPhone görünümü t22, t24, t29, t37 ve t38 157/157, Android görünümü t37 ve t38 45/45 geçti.
+  Tam tarayıcı seti çalıştırılmadı. Gerçek telefonda denenmedi.
+
 ## 2026-12-20 · Codex · 2.31.0 yayını
 - Kullanıcı ilk sahneyi incelemek için yayın istedi. 2.30.1 ve 2.30.2 düzeltmeleri de bu sürümde.
 - Yeni sürüme sessiz geçiş, Resimli Oyun açıkken bekler. Arka plana geçişte yerleştirilmiş kelimenin

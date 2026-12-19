@@ -24,7 +24,8 @@ const MOCK = `(()=>{ if (window.__mocked) return; window.__mocked = true; const 
   }; import('./js/ai.js').then(m => { m.timing.scale = 0.01; }); })()`;
 
 const W12 = ['lantern', 'harbour', 'meadow', 'whisper', 'journey', 'pebble', 'thunder', 'blanket', 'orchard', 'compass', 'kettle', 'anchor'];
-const W15 = ['apple', 'butter', 'carrot', 'dough', 'eggplant', 'fennel', 'garlic', 'honey', 'icing', 'jelly', 'kiwi', 'lemon', 'mango', 'nutmeg', 'olive'];
+// This failure case needs three five-word AI requests. Apple and carrot are now available offline.
+const W15 = ['apricot', 'butter', 'celery', 'dough', 'eggplant', 'fennel', 'garlic', 'honey', 'icing', 'jelly', 'kiwi', 'lemon', 'mango', 'nutmeg', 'olive'];
 const W10 = ['saddle', 'bridle', 'stirrup', 'hoof', 'mane', 'reins', 'foal', 'stable', 'hay', 'paddock'];
 const cardCount = t => t.db('cards', 'en').then(c => c.length);
 const listOf = (t, name) => t.eval(`(async()=>{ const s = await import('./js/state.js'); const l = s.state.lists.find(l => l.name === ${JSON.stringify(name)}); return l ? { id: l.id, n: l.cardIds.length, ids: l.cardIds } : null; })()`);

@@ -4,7 +4,7 @@
 //   Back (Turkish):           word, Bedeutung (Türkçe) with frequency dots, Çeviriler, Synonyme, Gegenteile, Hinweis
 // Every section can be switched off in Ayarlar › Kart görünümü; the text size too. Nothing is folded away.
 // "Çevir": only the back (default) or both sides one under the other (Ayarlar › “Çevir”e basınca).
-import { pictureFor, deskImage } from './desk.js';
+import { pictureFor } from './desk.js';
 import { h, icon, dots } from './ui.js';
 import { speak, supported } from './speech.js';
 import { displayWord, toneOf } from './model.js';
@@ -84,7 +84,7 @@ export function stageMark(stage, { label = false } = {}) {
 function pictureDetail(item) {
   const [x, y, size] = item.crop;
   return h('div.desk-detail', { role: 'img', 'aria-label': item.tr, style: {
-    backgroundImage: 'url(' + deskImage + ')', backgroundSize: (10000 / size) + '%',
+    backgroundImage: 'url(' + item.image + ')', backgroundSize: (10000 / size) + '%',
     backgroundPosition: [x, y].map(n => (n - size / 2) * 100 / (100 - size) + '%').join(' '),
   } });
 }

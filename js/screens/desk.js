@@ -3,7 +3,7 @@ import { header, back, go } from '../main.js';
 import { state, saveReviews } from '../state.js';
 import { cardWithToggle } from '../cardview.js';
 import { speak } from '../speech.js';
-import { desk, deskImage, labelOf, pictureFor, readyCard } from '../desk.js';
+import { scenes, labelOf, pictureFor, readyCard } from '../desk.js';
 import { fromExternal } from '../model.js';
 import { cardFinder } from '../quickadd.js';
 import { startJob } from '../addjob.js';
@@ -13,18 +13,20 @@ import { logActivity } from './stats.js';
 
 export function renderDesk(ctx) {
   const lang = state.lang, pool = ctx.query.pool || 'all';
+  const scene = scenes.find(s => s.id === ctx.query.scene) || scenes[0];
+  const desk = scene.items;
   const label = item => labelOf(item, lang);
   const own = new Map();
   for (const card of pool === 'all' ? [] : poolCards(pool)) {
     const item = pictureFor(card);
-    if (item) own.set(item, card);
+    if (desk.includes(item)) own.set(item, card);
   }
   const items = pool === 'all' ? desk : [...own.keys()];
   const screen = h('section.screen.desk');
-  const title = right => header('Çalışma masası', { backTo: '#/quiz', right });
+  const title = right => header(scene.title, { backTo: '#/quiz', right });
   if (!items.length) {
-    return h('section.screen.desk', title(), h('div.empty', h('h2', 'Bu grupta masadaki nesnelerden hiçbiri yok.'),
-      h('button.btn.primary', { type: 'button', onclick: () => go('#/resimli-oyun', { replace: true }) }, '10 hazır kelimeyle oyna')));
+    return h('section.screen.desk', title(), h('div.empty', h('h2', 'Bu grupta bu sahneye uygun kelime yok.'),
+      h('button.btn.primary', { type: 'button', onclick: () => go('#/resimli-oyun?scene=' + scene.id, { replace: true }) }, '10 hazır kelimeyle oyna')));
   }
   let drag, timer;
   function cancelDrag() {
@@ -38,14 +40,14 @@ export function renderDesk(ctx) {
       own.clear();
       for (const card of state.cards) {
         const item = pictureFor(card);
-        if (item) own.set(item, card);
+        if (desk.includes(item)) own.set(item, card);
       }
     }
     const placed = new Set(), mistakes = new Set();
     const count = h('strong.desk-count', '0 / ' + round.length);
     const progress = h('div.desk-progress', h('i'));
-    const feedback = h('p.desk-hint', { 'aria-live': 'polite' }, 'Kelimeyi sürükle veya önce kelimeye, sonra nesneye dokun.');
-    const board = h('div.desk-board', h('img', { src: deskImage, alt: 'Üzerinde ofis eşyaları bulunan bir çalışma masası',
+    const feedback = h('span.desk-hint', { role: 'status' });
+    const board = h('div.desk-board', h('img', { src: scene.image, alt: scene.title,
       draggable: 'false', onerror: () => {
         if (screen.contains(board)) fill(screen, title(), h('p.muted', 'Resim yüklenemedi.'),
           h('button.btn.primary', { type: 'button', onclick: () => play(round) }, 'Yeniden dene'));
@@ -57,7 +59,7 @@ export function renderDesk(ctx) {
       selected = item;
       for (const [key, chip] of chips) chip.setAttribute('aria-pressed', String(key === item));
       feedback.classList.remove('miss');
-      feedback.textContent = item ? label(item) + ' nerede?' : 'Bir kelime seç.';
+      feedback.textContent = item ? label(item) : '';
     }
     function place(item, target) {
       if (!item || placed.has(item) || !target) return;
@@ -74,11 +76,14 @@ export function renderDesk(ctx) {
       }
       placed.add(item);
       chip.disabled = true;
-      chip.prepend(icon('check'));
+      chip.replaceChildren(icon('check'), h('span', item.tr));
       const spot = targets.get(item);
       spot.classList.add('placed');
       spot.setAttribute('aria-label', label(item));
-      spot.append(icon('check'));
+      const [x, y, w, height] = item.box;
+      const [cx, cy] = item.tag || [Math.max(14, Math.min(86, x + w / 2)), y + height / 2];
+      board.append(h('span.scene-tag', { 'aria-hidden': 'true',
+        style: { left: cx + '%', top: cy + '%' } }, label(item)));
       count.textContent = placed.size + ' / ' + round.length;
       progress.firstChild.style.width = (100 * placed.size / round.length) + '%';
       feedback.textContent = label(item) + ' · ' + item.tr;
@@ -96,8 +101,12 @@ export function renderDesk(ctx) {
         onclick: () => {
           if (selected) place(selected, item);
           else if (placed.has(item)) speak(label(item), lang);
-          else feedback.textContent = 'Önce aşağıdan bir kelime seç.';
         } });
+      // Some diagonal objects extend past their main target. Keep the extra hit area inside the same button.
+      for (const [left, top, width, hgt] of item.extensions || []) {
+        spot.append(h('span.hit-extension', { style: { left: 100 * (left - x) / w + '%', top: 100 * (top - y) / height + '%',
+          width: 100 * width / w + '%', height: 100 * hgt / height + '%' } }));
+      }
       board.append(spot);
       targets.set(item, spot);
     }
@@ -145,7 +154,8 @@ export function renderDesk(ctx) {
       chips.set(item, chip);
       tray.append(chip);
     }
-    fill(screen, title(count), progress, board, feedback, tray);
+    const art = h('div.desk-art', { style: { '--art': 'url(' + scene.image + ')' } }, board, tray);
+    fill(screen, title(count), progress, art, feedback);
     if (screen.isConnected) window.scrollTo(0, 0);
   }
 

@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (2.31.0 yayını, 20.12.2026)
+# LinguaKart — Devir teslim (yerel 2.32.0, yayında 2.31.0, 20.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.31.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.32.0** (yerel, henüz yayımlanmadı) — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -91,6 +91,10 @@ Bu istek, daha önce ertelenen özellikleri onayladığı anlamına gelmiyor.
 **19.12.2026, 2.30.1 sonrası.** Kullanıcı önce bulunan hataların giderilmesini istedi. Önceki öneriler (“Seçtiklerimi çalış”,
 karıştırılan kelimeleri birlikte gösterme ve yazım farklarını renkle vurgulama) şimdilik istenmedi. Quiz puanlama düzeltmesi
 2.30.2'de yapıldı (§7.6).
+
+**20.12.2026, Resimli Oyun ve Quiz.** Kullanıcı 2.31.0'da sürüklemeyi beğendi. Sürükleme açıklaması istemiyor.
+Daha küçük kelimeler resmin içine yerleşsin ve Quiz ayarlarının hangi çalışmaya ait olduğu belli olsun.
+2.32.0'da iki sahne daha eklendi. Bu istekteki sadeliği yeni sahnelerde de koru.
 
 **19.12.2026, Resimli Oyun.** Kullanıcı kendi kartlarındaki kelimeleri resimdeki nesnelerle eşleştirme oyununu istiyor.
 Özellikle zorlandığı kelimelerden veya hikâyedeki gibi seçtiği listeden bir sahne oluşturulmasını önerdi.
@@ -412,11 +416,13 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 ---
 
 ### 7.6 Günlük hedef ve çalışma
-- **Resimli Oyun (2.31.0).** Bugün → Quiz → Resimli Oyun. Dörtten az kartla da ulaşılır. Liste → Quiz veya Quiz'in
-  seçili grubu ile açıldığında yalnız adı, türü ve Türkçe anlamı sahneyle eşleşen kartlar sorulur. Uygun kelime yoksa
-  tam sahneye geçiş ayrı seçimdir. Genel oyunda 10 nesne her zaman vardır. Oyun bitince eksik kartlar istenirse eklenir.
-  `games/desk.jpg` ve `js/desk.js` sabit çalışma masası, yüzdelik hedef alanları, kart görseli için kırpma konumları
-  ve iki dilde 10'ar hazır kart içerir. Çevrimdışı önbelleğe girer. Oyun sırasında görsel üretilmez.
+- **Resimli Oyun (2.31–2.32).** Bugün → Quiz → Resimli Oyun. Dörtten az kartla da ulaşılır. Liste → Quiz veya Quiz'in
+  seçili grubu ile açıldığında yalnız adı, türü ve Türkçe anlamı sahneyle eşleşen kartlar ve ilgili sahneler görünür.
+  “Tüm kelimelerim” grubunda her sahnede 10 hazır nesne vardır. Oyun bitince eksik kartlar istenirse eklenir.
+  `js/desk.js` sahne dizini ve çalışma masasını, `js/scene-cards.js` mutfak ve plajı tanımlar. Üç sahne ve her dilde 30
+  hazır kart çevrimdışı önbelleğe girer. Kart görseli kendi sahnesinden alınır. Hedef alanları ve etiket konumları yüzdeyle
+  tanımlı. Sürükleme ve iki dokunuş korunur. Kelimeler resimle aynı çerçevede, doğru cevap resimde nesnenin üzerinde kalır.
+  Eski `#/resimli-oyun` bağlantısı çalışma masasına gider. Yeni bağlantılarda `scene` ve `pool` birlikte taşınır.
   `js/screens/desk.js` ilk denemeyi puanlar, yalnız biten ilk turdaki kişisel kartları tekrar takvimine yazar.
   Düzeltme turu tekrar kaydı oluşturmaz. İlk kez eklenen kartlar geriye dönük puanlanmaz. Oyun açıkken
   `updates.js` içindeki `IN_USE` sessiz sürüm geçişini erteler. Tur sırasında arka plana geçiş t19'da sınanır.
@@ -440,7 +446,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   sola kaydır", `lk2.swipeHint`). Kapatıp aynı gün aynı desteye dönünce kaldığı yerden sürer. Her yerde aynı ekran: Bugün'ün
   yeni kartları, "Kartlarla hızlı tekrar" (`src=due`), "Kart çalış" kutusu (`src=all`), listede "Kart çalış", kelimenin ⋯ menüsü.
   Önce: ‹ Önceki / Çevir / Sonraki ›, kartlara bakmak takvimi değiştirmiyordu.
-- Dörtten az kart varsa Quiz eldeki kartları çalıştırır veya ilk kelimeyi eklemeye götürür. Havuz, tür, yön ve soru sayısı “Testi özelleştir” içindedir.
+- Dörtten az kart varsa Quiz eldeki kartları çalıştırır veya ilk kelimeyi eklemeye götürür. Kelime grubu üstte her iki çalışma için ortaktır. “Soru sayısı ve türleri” yalnız Kelime testi içindedir ve testin yönünü de içerir.
 - **Quiz soru sayısı (2.23, kullanıcı: "listeden açtığım quiz 5 soruyla başla diyor; özelleştirde 20 yaptım hâlâ 5 görünüyor; default
   listenin yüzde 20'si, istersek o listenin quizini özelleştirelim"):** hata: büyük düğmede 5 sabit yazılıydı. Şimdi üstteki büyük
   düğme ile ayarların altındaki düğme aynı düğmedir, hep aynı sayıyı gösterir ("N soruyla başla"). Varsayılan
@@ -560,8 +566,8 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 
 ### Test
 - Üst klasörde: `python -m http.server 18898 --bind 127.0.0.1` (arka planda).
-- Mantık: `node --test tests/*.test.mjs` (45, ~1 saniye).
-- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **37 dosya, 898 kontrol, son tam koşu yaklaşık 19 dk**. Çıktıyı dosyaya yaz
+- Mantık: `node --test tests/*.test.mjs` (52, ~1 saniye).
+- Tarayıcı: `node tests/browser/run.mjs t19 t21` veya hepsi — **38 dosya, önceki sürümde tam koşu yaklaşık 19 dk**. Çıktıyı dosyaya yaz
   (`> dosya 2>&1`); `grep` ile borulama çıktıyı sona kadar tutar.
 - Test tarayıcısı kendini **iPhone** olarak tanıtır; `LK_DEVICE=android node tests/browser/run.mjs` aynı testleri **Android Chrome**
   olarak çalıştırır (2.21.1). Android'de t20'nin "geçmiş kaydı eklenmez" kontrolleri tersine döner (orada kayıt eklenir).
@@ -660,6 +666,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.32.0 | Yerel. Mutfak ve plaj, resmin içinde kelimeler ve ayrı kelime testi ayarları |
 | 2.31.0 | Quiz’de Resimli Oyun, iki dilde hazır kartlar ve kitap cümleleri |
 | 2.30.2 | 2.31.0 ile birlikte. Yazılı Quiz’de harf değişimi, başka bir kartla eşleşen cevap ve İngilizce zarf denetimi |
 | 2.30.1 | 2.31.0 ile birlikte. Kelimeler, liste ve hikâye araması, dar ekranlarda filtreler ve yalnız ilgili kartları açan ekleme sonucu |

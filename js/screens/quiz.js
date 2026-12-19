@@ -9,7 +9,7 @@ import { speakButton } from '../cardview.js';
 import { speak, supported as speechSupported } from '../speech.js';
 import { logActivity } from './stats.js';
 import { TYPES, checkTyped, clozeOf, defaultCount, stepCount } from '../quizlogic.js';
-import { desk, deskImage, pictureFor } from '../desk.js';
+import { scenes, pictureFor } from '../desk.js';
 import { pkey } from '../profiles.js';
 
 const DIRS = { 'to-tr': 'Kelime → Türkçe', 'from-tr': 'Türkçe → Kelime', mix: 'Karışık' };
@@ -50,12 +50,17 @@ function saveQuiz(pool, s) {
   try { localStorage.setItem(qkey(), JSON.stringify(all)); } catch (_) {}
 }
 
-function gameLink(pool = 'all') {
-  const count = pool === 'all' ? desk.length : new Set(poolCards(pool).map(pictureFor).filter(Boolean)).size;
-  return h('a.desk-link#quiz-picture', { href: '#/resimli-oyun?pool=' + encodeURIComponent(pool) },
-    h('img', { src: deskImage, alt: '' }),
-    h('span', h('strong', 'Resimli Oyun'), h('small', count ? 'Çalışma masası · ' + count + ' kelime' : 'Bu grupta uygun kelime yok')),
-    icon('play'));
+function games(pool = 'all') {
+  const matches = pool === 'all' ? null : new Set(poolCards(pool).map(pictureFor).filter(Boolean));
+  const links = scenes.map(scene => {
+    const n = matches ? scene.items.filter(item => matches.has(item)).length : scene.items.length;
+    if (!n) return null;
+    return h('a.scene-link', { id: scene.id === 'desk' ? 'quiz-picture' : 'quiz-' + scene.id,
+      href: '#/resimli-oyun?scene=' + scene.id + '&pool=' + encodeURIComponent(pool) },
+      h('img', { src: scene.image, alt: '' }), h('strong', scene.title), h('small', n + ' kelime'));
+  }).filter(Boolean);
+  return h('section.quiz-games', h('h2', 'Resimli Oyun'),
+    links.length ? h('div.scene-links', links) : h('p.muted', 'Bu grupta resimli kelime yok.'));
 }
 
 export function renderSetup(ctx) {
@@ -63,7 +68,7 @@ export function renderSetup(ctx) {
   if (count < 4) return h('section.screen.quiz-setup', header('Quiz', { backTo: '#/kartlar' }),
     h('div.practice-intro', icon('quiz'), h('h2', count ? `${count} kartın hazır` : 'İlk kelimeni ekle'),
       h('p.muted', count ? 'Dört kartın olduğunda test de çözebilirsin.' : 'Eklediğin kelimelerle burada test çözebilirsin.'),
-      h('a.btn.primary.big.full', { href: count ? '#/calis?src=all' : '#/ekle' }, count ? 'Kartları çalış' : 'Kelime ekle')), gameLink(ctx.query.pool));
+      h('a.btn.primary.big.full', { href: count ? '#/calis?src=all' : '#/ekle' }, count ? 'Kartları çalış' : 'Kelime ekle')), games(ctx.query.pool));
   const pools = ['all', 'due', 'new', 'wrong', ...state.lists.map(l => 'list:' + l.id)];
   const pool = ctx.query.pool && (pools.includes(ctx.query.pool) || ctx.query.pool.startsWith('ids:')) ? ctx.query.pool : 'all';
   if (pool.startsWith('ids:') && !pools.includes(pool)) pools.unshift(pool);
@@ -89,8 +94,8 @@ export function renderSetup(ctx) {
   const allBtn = h('button.link.small#quiz-count-all', { type: 'button', onclick: () => setN(askable()) });
   const countNote = h('p.hint#quiz-avail');
   const seg = (items, cur, set, id) => h('div.segmented.wrap', { id }, items.map(([v, label]) => h('button', { type: 'button', class: v === cur() ? 'on' : '', 'aria-pressed': String(v === cur()), onclick: e => { set(v); [...e.currentTarget.parentElement.children].forEach(b => { b.classList.toggle('on', b === e.currentTarget); b.setAttribute('aria-pressed', String(b === e.currentTarget)); }); remember(); refresh(); } }, label)));
-  // another group: the screen again with that group's own choices (the settings stay open)
-  const poolSel = h('select.input#quiz-pool', { onchange: e => go('#/quiz?pool=' + encodeURIComponent(e.target.value) + '&ozel=1', { replace: true }) }, pools.map(p => h('option', { value: p, selected: p === pool }, poolLabel(p))));
+  // The group applies to both modes. Keep question settings open only if they were already open.
+  const poolSel = h('select.input#quiz-pool', { 'aria-label': 'Kelime grubu', onchange: e => go('#/quiz?pool=' + encodeURIComponent(e.target.value) + (custom.open ? '&ozel=1' : ''), { replace: true }) }, pools.map(p => h('option', { value: p, selected: p === pool }, poolLabel(p))));
   const dirField = h('div.field#quiz-dir-field', h('span', 'Seçmeli soruların yönü'), seg(Object.entries(DIRS), () => dir, v => dir = v, 'quiz-dir'));
   const typeGrid = h('div.type-grid#quiz-types', available.map(t => {
     const box = h('input', { type: 'checkbox', checked: types.has(t), value: t, onchange: e => {
@@ -111,15 +116,14 @@ export function renderSetup(ctx) {
     dirField.hidden = !types.has('choice');
   }
   refresh();
-  return h('section.screen.quiz-setup',
-    header('Quiz', { backTo: '#/kartlar' }),
-    h('div.practice-intro', icon('quiz'), h('h2#quiz-title', poolLabel(pool)), summary, quickBtn), gameLink(pool),
-    h('details.quiz-custom', { open: !!ctx.query.ozel || !askable() }, h('summary', 'Testi özelleştir'), h('div.quiz-fields',
-    h('label.field', h('span', 'Hangi kelimeler?'), poolSel),
+  const custom = h('details.quiz-custom', { open: !!ctx.query.ozel || (!askable() && poolCards(pool).length > 0) }, h('summary', 'Soru sayısı ve türleri'), h('div.quiz-fields',
     h('div.field.quiz-count-field', h('div.opt-row.count-row#quiz-count', h('span.opt-label', 'Soru sayısı'), h('span.stepper', minus, value, plus)), allBtn),
     h('div.field', h('span', 'Soru türleri (karışık sorulur)'), typeGrid),
     dirField,
-    countNote, startBtn)));
+    countNote, startBtn));
+  return h('section.screen.quiz-setup', header('Quiz', { backTo: '#/kartlar' }), poolSel,
+    h('section.practice-intro.quiz-classic', h('h2#quiz-title', 'Kelime testi'), summary, quickBtn, custom),
+    games(pool));
 }
 
 /** Question types (of the chosen ones) a card can be asked with. */

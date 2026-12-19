@@ -1,6 +1,9 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.32.0', title: 'Mutfak ve plaj', items: [
+    'Resimli Oyun’da iki yeni sahne ve her dilde 20 yeni hazır kart var.',
+    'Kelimeler artık resmin içinde. Quiz’de soru ayarlarını Kelime testi bölümünde bulabilirsin.'] },
   { version: '2.31.0', title: 'Resimli Oyun', items: [
     'Quiz’de çalışma masasındaki 10 nesneyi bul. Kelimeyi sürükle veya önce kelimeye, sonra nesneye dokun.',
     'Bu kelimelerin resimli kartları hazır. Eklerken yapay zekâya gerek yok.',

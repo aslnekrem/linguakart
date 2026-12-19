@@ -1,0 +1,71 @@
+import { start } from './harness.mjs';
+
+export default async function () {
+  const t = await start('scenes232', {width:393, height:852});
+  const fit = () => t.eval(`(()=>{
+    const art = document.querySelector('.desk-art').getBoundingClientRect();
+    const tags = [...document.querySelectorAll('.scene-tag')].map(e=>e.getBoundingClientRect());
+    const errors = [];
+    if (art.bottom>innerHeight+1 || document.documentElement.scrollWidth>innerWidth) errors.push('height');
+    for (const [i,r] of tags.entries()) {
+      if (r.x<art.x || r.right>art.right || tags.slice(i+1).some(b=>r.left<b.right && b.left<r.right && r.top<b.bottom && b.top<r.bottom)) errors.push([i,Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]);
+    }
+    for (const chip of document.querySelectorAll('.desk-chip')) {
+      if (chip.scrollWidth>chip.clientWidth+1 || chip.scrollHeight>chip.clientHeight+1) errors.push(chip.textContent);
+    }
+    return errors;
+  })()`);
+  const size = async (width,height) => {
+    await t.b.send('Emulation.setDeviceMetricsOverride',{width,height,mobile:true,deviceScaleFactor:1});
+    await t.sleep(200);
+  };
+  const place = `c=>{c.click(); document.querySelector('[data-object='+c.dataset.word+']').click();}`;
+  try {
+    await t.open('#/quiz', {lang:'de'});
+    t.check('boş koleksiyonda üç sahne', await t.eval("document.querySelectorAll('.scene-link').length") === 3);
+    await t.click('#quiz-kitchen');
+    for (const scene of ['kitchen','beach','desk']) {
+      if (scene!=='kitchen') await t.go('#/resimli-oyun?scene='+scene);
+      t.check(scene+' görsel ve 10 kelime', await t.eval("document.querySelector('.desk-board img').src.endsWith('/"+scene+".jpg') && document.querySelectorAll('.desk-art .desk-chip').length===10 && !document.body.innerText.includes('Kelimeyi sürükle')")===true);
+      t.check(scene+' çevrimdışı', await t.eval("caches.match('./games/"+scene+".jpg').then(r=>r?.ok)")===true);
+      await t.shot(scene);
+      await t.eval("[...document.querySelectorAll('.desk-chip')].filter(c=>c.dataset.word!=='"+({kitchen:'apple',beach:'bucket',desk:'screen'})[scene]+"').forEach("+place+")");
+      await t.sleep(440);
+      await t.shot(scene+'-tags');
+      for (const [w,h] of [[393,852],[320,568],[812,375]]) {
+        await size(w,h);
+        const errors = await fit();
+        t.check(scene+' '+w+' etiketler ve dokunma alanları sığıyor', Array.isArray(errors)&&errors.length===0, JSON.stringify(errors));
+        if (w===320) await t.shot(scene+'-small');
+      }
+      await size(393,852);
+      await t.eval("document.querySelectorAll('.desk-chip:not(:disabled)').forEach("+place+")");
+      t.check(scene+' puanı', await t.waitFor("document.querySelector('#desk-result strong')?.textContent")==='10 / 10');
+      await t.click('#desk-add');
+      await t.waitFor("import('./js/addjob.js').then(m=>m.currentJob()?.status==='done')");
+    }
+    const cards = await t.db('cards','de');
+    t.check('30 ayrı kart kaydedildi', cards.length===30 && new Set(cards.map(c=>c.word)).size===30);
+    await t.eval("import('./js/addjob.js').then(m=>m.dismissJob())");
+    await t.go('#/quiz');
+    await t.shot('quiz');
+    t.check('ortak kelime grubu, kelime testine ait ayarlar ve üç sahne', await t.eval("!!document.querySelector('.quiz-setup > #quiz-pool') && !!document.querySelector('.quiz-classic .quiz-custom:not([open])') && document.querySelectorAll('.quiz-games .scene-link').length===3")===true);
+    await t.click('.quiz-custom summary');
+    await t.shot('custom');
+    await t.click('#quiz-count-minus');
+    t.check('ayarlar açıkken tek başlatma ve oyunların sayısı değişmiyor', await t.eval("!document.querySelector('#quiz-quick').offsetWidth && !!document.querySelector('#quiz-start').offsetWidth && [...document.querySelectorAll('.scene-link small')].every(e=>e.textContent==='10 kelime')")===true);
+    await t.click('.quiz-custom summary');
+    const id = await t.eval("import('./js/state.js').then(async m=>{const l=await m.createList('Tatil'); await m.saveList({...l,cardIds:m.state.cards.filter(c=>['Teller','Gabel','Kamera'].includes(c.word)).map(c=>c.id)});return l.id})");
+    await t.go('#/quiz?pool=list:'+id);
+    t.check('gruptaki kelimeler sahnelerine göre ayrılır', !await t.exists('#quiz-picture') && /2 kelime/.test(await t.text('#quiz-kitchen')) && /1 kelime/.test(await t.text('#quiz-beach')));
+    await t.click('#quiz-beach');
+    t.check('oyunda yalnızca gruptaki kamera var', await t.eval("document.querySelectorAll('.desk-chip').length===1 && !!document.querySelector('[data-word=camera]')")===true);
+    const camera=cards.find(c=>c.word==='Kamera');
+    await t.go('#/kelime/'+camera.id);
+    await t.click('#cv-toggle');
+    await t.sleep(500);
+    t.check('kartta kendi sahnesinden görsel', await t.eval("document.querySelector('.desk-detail').style.backgroundImage.includes('beach.jpg')")===true);
+    await t.shot('camera');
+  } catch(e) { t.check('test tamamlandı', false, String(e)); }
+  return t.done();
+}
