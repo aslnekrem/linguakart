@@ -20,10 +20,10 @@ export default async function () {
   await t.open('#/kartlar');
   await t.eval(`localStorage.setItem('lk2.ai', JSON.stringify({provider:'gemini', key:'AIzaTESTKEY12345678901234', models:['gemini-3.5-flash-lite']}))`);
   await t.go('#/ekle', 700); await t.eval(mock); await t.eval(`window.__mode = 'day'`);
-  await t.type('#add-words', 'kettle\nteapot'); await t.sleep(200); await t.click('#add-auto');
+  await t.type('#add-words', 'acorn\nteapot'); await t.sleep(200); await t.click('#add-auto');
   const msg = await t.waitFor(`/yarın uygulamayı açınca kendiliğinden hazırlanır/.test(document.querySelector('#add-result-quota')?.textContent || '') ? document.querySelector('#add-result').textContent : null`, 8000);
   const pending = await t.eval(`import('./js/state.js').then(m => m.state.pending.map(p => p.word + ':' + p.source).join(','))`);
-  t.check('günlük sınır dolunca kelimeler bekleme listesine alınır', !!msg && pending === 'kettle:quota,teapot:quota' && (await t.eval(`document.querySelector('#add-words').value`)) === '', `${pending} · ${msg}`);
+  t.check('günlük sınır dolunca kelimeler bekleme listesine alınır', !!msg && pending === 'acorn:quota,teapot:quota' && (await t.eval(`document.querySelector('#add-words').value`)) === '', `${pending} · ${msg}`);
   t.check('hiçbir kart eklenmedi; sonuç “Günlük sınır doldu”', (await t.db('cards', 'en')).length === 0 && /Günlük sınır doldu/.test(await t.text('#add-result .job-title') || ''), await t.text('#add-result .job-title'));
   await t.click('#add-result-close');
 
@@ -43,7 +43,7 @@ export default async function () {
   const done = await t.waitFor(`/Bekleyen 2 kelime hazırlandı/.test(document.querySelector('#toasts')?.textContent || '') ? 1 : null`, 8000);
   await t.sleep(500);
   const words = (await t.db('cards', 'en')).map(c => c.word).sort().join(',');
-  t.check('ertesi gün kendiliğinden hazırlanıp eklenir', !!done && words === 'kettle,teapot' && (await t.eval(`import('./js/state.js').then(m => m.state.pending.length)`)) === 0, words);
+  t.check('ertesi gün kendiliğinden hazırlanıp eklenir', !!done && words === 'acorn,teapot' && (await t.eval(`import('./js/state.js').then(m => m.state.pending.length)`)) === 0, words);
   await t.go('#/ekle', 600);
   t.check('bekleme bandı kalkar', !(await t.exists('#add-waiting')));
   return t.done();

@@ -78,27 +78,27 @@ export default async function () {
   await t.shot('ekle_bagli');
   await t.click('#add-result-close');
   // undo
-  await t.type('#add-words', 'kettle\nanchor\nribbon\ncandle'); await t.sleep(150); await t.click('#add-auto');
+  await t.type('#add-words', 'acorn\nanchor\nribbon\ncandle'); await t.sleep(150); await t.click('#add-auto');
   await t.waitFor(`document.querySelector('#add-undo') ? 1 : null`, 8000);
   t.check('4 kart eklendi', (await t.db('cards', 'en')).length === 14);
   await t.click('#add-undo'); await t.sleep(500);
   t.check('“Geri al” ekleneni siler', (await t.db('cards', 'en')).length === 10);
   // "show before saving" option
   await t.eval(`localStorage.setItem('lk2.aiReview','1')`); await t.go('#/kelimeler'); await t.go('#/ekle'); await t.eval(mockAi('ok'));
-  await t.type('#add-words', 'kettle'); await t.sleep(150); await t.click('#add-auto');
+  await t.type('#add-words', 'acorn'); await t.sleep(150); await t.click('#add-auto');
   const pv = await t.waitFor(`document.querySelector('#pv-save')?.textContent`, 8000);
   t.check('“Eklemeden önce göster” açıkken önizleme', pv === '1 kartı kaydet' && (await t.db('cards', 'en')).length === 10, pv);
   await t.click('#pv-cancel'); await t.eval(`localStorage.removeItem('lk2.aiReview')`); await t.type('#add-words', '');
   // quota error is explained, nothing saved
   await t.go('#/ekle'); await t.eval(mockAi('quota'));
-  await t.type('#add-words', 'kettle'); await t.sleep(200); await t.click('#add-auto');
+  await t.type('#add-words', 'acorn'); await t.sleep(200); await t.click('#add-auto');
   const waiting = await t.waitFor(`/yoğun; [0-9]+ sn sonra yeniden deniyor/.test(document.querySelector('#add-job-sub')?.textContent || '') ? 1 : null`, 6000);
   t.check('dakikalık sınırda bekleyip yeniden dener (ekranda yazar)', !!waiting);
   await t.click('#add-job-stop'); await t.sleep(400);
-  t.check('“Durdur” ile vazgeçilir, hiçbir şey eklenmez (kutuda “Durduruldu”)', /Durduruldu/.test(await t.text('#add-job') || '') && !(await t.db('cards', 'en')).some(c => c.word === 'kettle'), await t.text('#add-job'));
+  t.check('“Durdur” ile vazgeçilir, hiçbir şey eklenmez (kutuda “Durduruldu”)', /Durduruldu/.test(await t.text('#add-job') || '') && !(await t.db('cards', 'en')).some(c => c.word === 'acorn'), await t.text('#add-job'));
   await t.click('#add-result-close');
   await t.go('#/kartlar', 300); await t.go('#/ekle'); await t.eval(mockAi('quota-day'));
-  await t.type('#add-words', 'kettle'); await t.sleep(200); await t.click('#add-auto');
+  await t.type('#add-words', 'acorn'); await t.sleep(200); await t.click('#add-auto');
   const quota = await t.waitFor(`/bugünkü ücretsiz sınırı doldu/.test(document.querySelector('#add-result-quota')?.textContent || '') ? 1 : null`, 6000);
   t.check('günlük sınır dolunca hemen anlaşılır mesaj', !!quota);
   await t.click('#add-result-close');

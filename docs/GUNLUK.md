@@ -12,6 +12,14 @@ Biçim:
 
 ---
 
+## 2026-12-20 · Codex · 2.32.0 yayını
+- Kullanıcı üç sahnenin korunmasını ve yayını istedi. Gerçekçi çiçekçi ve oturma odası görselleri bu sürüme dahil değil.
+- Mutfaktaki "kettle" artık çevrimdışı hazırlanıyor. Bu yüzden t09, t15 ve t21'in ağ gerektiren örneklerinde
+  "acorn" kullanıldı. Uygulama davranışı ve test beklentileri değişmedi.
+- Mantık 52/52 geçti. iPhone görünümünde tam tarayıcı setinde 919 geçti, t09'da 5 başarısız oldu.
+  Örnek düzeltildikten sonra t09 60/60 geçti. Böylece 38 dosyada 924 kontrolün tamamı geçti.
+  Android görünümünde oyunlar daha önce 45/45 geçti. Gerçek telefonda denenmedi.
+
 ## 2026-12-20 · Codex · 2.32.0 (yerel, yayımlanmadı)
 - Kullanıcının isteğiyle oyun yönergesi kaldırıldı. Küçük kelimeler resmin içine alındı, doğru yerleştirmede
   kelime nesnenin üzerinde kalır. Quiz'de ortak kelime grubu üstte, soru ayarları yalnız Kelime testi içinde.

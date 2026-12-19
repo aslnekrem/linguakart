@@ -45,10 +45,10 @@ export default async function () {
   t.check('hepsi yenilenince satır kaybolur', !(await t.exists('#ai-renew')));
   // Flash's daily limit is used up: a new card comes from Flash-Lite and is marked to be renewed by Flash later
   await t.eval(`import('./js/ai.js').then(a => { localStorage.setItem('lk2.aiDayOut', JSON.stringify({ day: a.quotaDay(), models: ['gemini-3.8-flash'] })); return 1; })`);
-  await t.eval(`import('./js/quickadd.js').then(q => q.autoAddWords(['kettle'])).then(() => 1)`);
-  const kettle = (await t.db('cards', 'en')).find(c => c.word === 'kettle');
+  await t.eval(`import('./js/quickadd.js').then(q => q.autoAddWords(['acorn'])).then(() => 1)`);
+  const acorn = (await t.db('cards', 'en')).find(c => c.word === 'acorn');
   const last = cardsOnly(await t.eval('window.__prompts')).at(-1) || '';
   t.check('Flash’ın günlük hakkı bitince: kart Flash-Lite’tan gelir, sonra yenilenmek üzere işaretlenir',
-    !!kettle && kettle.gen === V - 1 && last.startsWith('gemini-3.5-flash-lite |') && (await t.eval(`import('./js/quickadd.js').then(q => q.cardsToRenew().some(c => c.word === 'kettle'))`)), `${kettle?.gen} ${last.slice(0, 30)}`);
+    !!acorn && acorn.gen === V - 1 && last.startsWith('gemini-3.5-flash-lite |') && (await t.eval(`import('./js/quickadd.js').then(q => q.cardsToRenew().some(c => c.word === 'acorn'))`)), `${acorn?.gen} ${last.slice(0, 30)}`);
   return t.done();
 }
