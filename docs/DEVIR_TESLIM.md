@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (yerel 2.30.2, yayında 2.30.0, 19.12.2026)
+# LinguaKart — Devir teslim (yerel 2.31.0, yayında 2.30.0, 19.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.30.2** (yerel, henüz yayımlanmadı) — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.31.0** (yerel, henüz yayımlanmadı) — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -98,15 +98,12 @@ karıştırılan kelimeleri birlikte gösterme ve yazım farklarını renkle vur
 bir arada sunulmalı. Ek ücret ve bilgisayara kurulum gerektirmeyen yollar tercih ediliyor. Kullanıcı görselleri önceden
 hazırlayıp uygulamada kalıcı tutmayı da önerdi.
 
-Kullanıcının tarif ettiği turda 10 kelime görünür. Oyuncu kelimeyi doğru nesneye sürükleyip bırakır ve doğru eşleşmeyi
-görür. Kullanıcı ilk aşamada 100, zamanla 500 görselin mümkün olup olmadığını sordu. Örnekleri mutfak, araba, bilgisayar,
-salon, ofis, toplantı odası, masa üstü, sınıf ve kitaplık. Kalıcı bir hazır kart arşivinden kelime istendiğinde kişisel
-kartlara ekleme ve kitapta karşılaşılan cümleyi o karta iliştirme fikrini önerdi. Okuyucu bugün yeni kartta kaynak
-cümleyi saklayabiliyor, mevcut kartı açarken yeni cümle eklemiyor.
-
-Oyun ve arşiv henüz uygulanmadı. Görsel sayısı, menü yeri ve yöntem açık. Codex önerisi, mevcut Quiz ekranında liste seçimini koruyarak
-önceden hazırlanmış arka plan ve nesneleri cihazda birleştirmek. Yalnız anlamı ve konumu doğrulanmış nesneler sorulsun.
-Kişisel kartlar depoya girmez. Sabit sahne denemesi için hazır kitaptaki 5. bölümde kitap, saksı, çiçek ve çit var.
+Kullanıcı 1–5. maddelerle başlamayı onayladı. Bir sahnede 10 kelime, sürükleyip bırakma ve doğru eşleşmeyi gösterme,
+kalıcı hazır kart arşivi ve kitaplardan cümle biriktirme. İlk örnek 2.31.0'da yerel olarak hazır (§7.6). Kullanıcı
+ilk aşamada 100 sahne olasılığını sordu. Örnekleri mutfak, araba, bilgisayar, salon, ofis, toplantı odası, masa üstü,
+sınıf ve kitaplık. Önce ilk sahnenin iPhone'da denenmesi önerildi. 6. maddedeki büyük arşiv (500 sahne ve binlerce kart)
+ileride yavaş yavaş düşünülecek. ChatGPT Plus ile doğrudan giriş konusu soruldu, bu sürümde bağlantı eklenmedi.
+Kişisel kartlar ve kitaplardan biriken kullanıcı cümleleri depoya girmez.
 
 **Bekliyor (kullanıcı isteyince):** rol yapma sohbeti, dinle ve tekrar et (önce iPhone'da ses tanıma denenmeli), FSRS.
 06.12.2026'da kullanıcıya açıklandı, karar bekliyor: günlük hatırlatma bildirimi (ücretsiz küçük sunucu, örn. Cloudflare Workers;
@@ -415,6 +412,17 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 ---
 
 ### 7.6 Günlük hedef ve çalışma
+- **Resimli Oyun (2.31.0).** Bugün → Quiz → Resimli Oyun. Dörtten az kartla da ulaşılır. Liste → Quiz veya Quiz'in
+  seçili grubu ile açıldığında yalnız adı, türü ve Türkçe anlamı sahneyle eşleşen kartlar sorulur. Uygun kelime yoksa
+  tam sahneye geçiş ayrı seçimdir. Genel oyunda 10 nesne her zaman vardır. Oyun bitince eksik kartlar istenirse eklenir.
+  `games/desk.jpg` ve `js/desk.js` sabit çalışma masası, yüzdelik hedef alanları, kart görseli için kırpma konumları
+  ve iki dilde 10'ar hazır kart içerir. Çevrimdışı önbelleğe girer. Oyun sırasında görsel üretilmez.
+  `js/screens/desk.js` ilk denemeyi puanlar, yalnız biten ilk turdaki kişisel kartları tekrar takvimine yazar.
+  Düzeltme turu tekrar kaydı oluşturmaz. İlk kez eklenen kartlar geriye dönük puanlanmaz.
+- **Hazır kartlar ve kitap cümleleri (2.31.0).** `ai.prepareCards` önce yerel kartları ayırır. Mevcut kartı yenileme
+  ayrı kalır. `addjob` hazır kelimeleri ayrı işler. Anahtarsız karışık girişte hazır kartlar eklenir, diğerleri kutuda kalır.
+  Okuyucuda kelimeye basılı tutmak mevcut kartın `bookSentences` alanına benzersiz cümle ekler. Yeni kartın ilk
+  `sourceSentence` değeri de korunur. İkisi de örnekler arasında Hikâyeden işaretiyle görünür ve dışa aktarılır.
 - **Yazılı Quiz (2.30.2).** `checkTyped(given, card, state.cards)` önce geçerli yazımları kontrol eder (ör. schön / schoen).
   Bir harfi başka bir harfle değiştirmek yanlış sayılır (house / horse, schön / schon). En az beş karakterli kabul edilen
   yazımlarda tek eksik veya fazla karakter ancak cevap aynı dildeki başka bir kartın yazımıyla eşleşmezse doğru sayılır.
@@ -651,6 +659,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.31.0 | Yerel. Quiz’de Resimli Oyun, iki dilde hazır kartlar ve kitap cümleleri |
 | 2.30.2 | Yerel. Yazılı Quiz’de harf değişimi, başka bir kartla eşleşen cevap ve İngilizce zarf denetimi |
 | 2.30.1 | Yerel. Kelimeler, liste ve hikâye araması, dar ekranlarda filtreler ve yalnız ilgili kartları açan ekleme sonucu |
 | 2.30.0 | Süren işler kaybolmuyor (`tasks.js`): Hikâye oluştur, Bugünün hikâyesi, anlama soruları, "Eklemeden önce göster", liste ekleme; ekrana dönünce "Durdur", başka ekranda alttaki çubukta, başka yerdeyken biterse kimseyi taşımaz, "hazır" satırı. Ekle sonucu kısa (son 3 + "hepsini gör") ve yeniden açılışta gider; "Hepsini sil"; hikâye doğru dile kaydedilir |

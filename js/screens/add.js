@@ -11,6 +11,7 @@ import { parseWordInput, looksLikeSentence, MAX_ENTRIES } from '../input.js';
 import { cardPrompt } from '../prompts.js';
 import * as ai from '../ai.js';
 import { remainingWords, aiErrorToast, queueForTomorrow, waitingForQuota, cardFinder } from '../quickadd.js';
+import { deskItem } from '../desk.js';
 import { startJob, currentJob, jobActive } from '../addjob.js';
 import { jobPanel } from '../jobview.js';
 import { openKeyGuide } from './keyguide.js';
@@ -103,8 +104,9 @@ export function render(ctx) {
 
   // ----- connected: one button -----
   const progress = h('p.hint#add-progress', { 'aria-live': 'polite' }); // only for "Eklemeden önce göster"
+  const availableHere = () => freshWords.filter(w => deskItem(state.lang, w));
   const autoBtn = h('button.btn.primary.big.full#add-auto', { type: 'button', onclick: async () => {
-    if (!ai.hasKey()) { openKeyGuide({ back: 'ekle' }); return; }
+    if (!ai.hasKey() && !availableHere().length) { openKeyGuide({ back: 'ekle' }); return; }
     if (taskRunning(REVIEW)) { getTask(REVIEW).stop(); return; }
     // words that already have a card go into the chosen list at once (no AI needed)
     if (listId && knownCards.length) {
@@ -117,8 +119,8 @@ export function render(ctx) {
     if (!freshWords.length) { ta.focus(); return; }
     // 2.26: the cards are made by the word job, outside this screen (addjob.js): the words leave the box at once and the
     // box at the top shows the progress; leaving the screen (or the app) does not stop it
-    if (!ai.reviewFirst()) {
-      const words = [...freshWords];
+    if (!auto || !ai.reviewFirst()) {
+      const words = auto ? [...freshWords] : availableHere();
       await startJob(words.map(w => ({ w, l: listId || '' })));
       retryWords = []; dropFromBox(words); update(); drawWaiting();
       doneFlash(autoBtn, 'Alındı, hazırlanıyor', { ms: 1300 });
@@ -173,6 +175,11 @@ export function render(ctx) {
   ctx.onLeave(onTasks(paintTask));
   const drawAutoBtn = () => {
     if (taskRunning(REVIEW)) { autoBtn.replaceChildren('Durdur'); autoBtn.disabled = false; return; }
+    if (!auto && availableHere().length) {
+      autoBtn.replaceChildren(icon('plus'), availableHere().length + ' hazır kartı ekle');
+      autoBtn.disabled = false;
+      return;
+    }
     if (!auto) { autoBtn.replaceChildren(icon('spark'), 'Yapay zekâyı bağla (ücretsiz)'); autoBtn.disabled = false; return; }
     if (freshWords.length && freshWords.every(w => retryWords.includes(w))) {
       autoBtn.replaceChildren(icon('repeat'), `Kalan ${freshWords.length} kelimeyi yeniden dene`);
@@ -232,7 +239,7 @@ export function render(ctx) {
       auto ? h('label.field.add-list-row', h('span', 'Listeye de ekle'), listSel) : null,
       autoBtn, progress,
       h('p.hint.center#add-hint', auto ? `Anlamları, biçimleri, kalıpları, örnek cümleleri ve çevirileri ${prov.short} hazırlar. Uzun bir listeyi de yapıştırabilirsin.`
-        : 'Kartları yapay zekâ hazırlar. Bir kez bağlaman yeter: ücretsiz, 2 dakika. Yazdığın kelimeler burada bekler.')),
+        : 'Hazır kartlar bağlantısız eklenir. Diğer kelimeler için yapay zekâyı bir kez bağlaman yeter.')),
     recent);
 }
 

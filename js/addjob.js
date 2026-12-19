@@ -12,6 +12,7 @@ import { state, onChange, importCards, saveList, removePending, addPending, pend
 import { parseCardPack, displayWord } from './model.js';
 import * as ai from './ai.js';
 import { cardFinder, remainingWords, queueForTomorrow } from './quickadd.js';
+import { deskItem } from './desk.js';
 import { pkey } from './profiles.js';
 
 const key = lang => pkey('lk2.addJob.' + lang);
@@ -135,14 +136,16 @@ async function pump() {
   const J = currentJob();
   if (!J || runner || J.status !== 'running') return;
   if (!J.left.length) { finish(J); return; }
-  if (!ai.hasKey()) { fail(J, { code: 'nokey', message: 'Yapay zekâ bağlı değil. Profil › Yapay zekâ bağlantısı’ndan bağlayınca kelimeler hazırlanır.' }); return; }
   const R = runner = { lang: J.lang, ctrl: new AbortController(), why: '', working: new Set(), model: '', waitUntil: 0, startedAt: Date.now(), failure: null };
   emit();
   // the next batch: up to 5 words meant for the same list, none of them already at work
   const take = () => {
     const free = J.left.filter(x => !R.working.has(x.w));
     if (!free.length) return null;
-    const l = free[0].l || '', chunk = free.filter(x => (x.l || '') === l).slice(0, ai.CHUNK);
+    // Save ready cards separately so a connection failure cannot discard them.
+    const ready = free.filter(x => deskItem(J.lang, x.w));
+    const pool = ready.length ? ready : free;
+    const l = pool[0].l || '', chunk = pool.filter(x => (x.l || '') === l).slice(0, ai.CHUNK);
     chunk.forEach(x => R.working.add(x.w));
     return { words: chunk.map(x => x.w), listId: l && state.lists.some(z => z.id === l) ? l : null };
   };
@@ -173,6 +176,7 @@ async function batch(J, R, { words, listId }) {
     done(J, known.map(([w]) => w), listId);
   });
   if (!ask.length) return;
+  if (!ai.hasKey() && ask.some(w => !deskItem(J.lang, w))) throw Object.assign(new Error('Yapay zekâ bağlı değil. Profil’den bağlayınca kalan kelimeler hazırlanır.'), { code: 'nokey' });
   const text = await ai.prepareCards(J.lang, ask, { signal: R.ctrl.signal, context: pendingContext(ask), onProgress: (i, n, phase, x) => {
     if (phase === 'ask') R.model = x; else if (phase === 'wait') R.waitUntil = Date.now() + x * 1000;
     emit();

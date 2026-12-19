@@ -7,6 +7,7 @@ import { parseCardPack, displayWord, cardKey } from './model.js';
 import * as ai from './ai.js';
 import { CARD_RULES_VERSION } from './prompts.js';
 import { isBusy, IN_USE } from './updates.js';
+import { deskItem, labelOf } from './desk.js';
 import { pkey } from './profiles.js';
 
 export const QUOTA_QUEUED = 'Gemini’nin bugünkü ücretsiz sınırı doldu; kelime bekleme listesine alındı, yarın uygulamayı açınca kendiliğinden hazırlanır.';
@@ -22,8 +23,13 @@ export function remainingWords(words, items) {
  *  (2.20). Used by Kelime ekle and by a list's own add box (2.22.5). */
 export function cardFinder() {
   const byDisplay = new Map(state.cards.map(c => [displayWord(c).toLowerCase(), c]));
-  return w => state.byKey.get(cardKey({ word: w, lang: state.lang })) || byDisplay.get(w.toLowerCase())
-    || (state.lang === 'de' ? state.byKey.get(cardKey({ word: 'sich ' + w, lang: 'de' })) : null) || null;
+  return w => {
+    const exact = state.byKey.get(cardKey({ word: w, lang: state.lang })) || byDisplay.get(w.toLowerCase());
+    if (exact || state.lang !== 'de') return exact || null;
+    const item = deskItem('de', w);
+    return (item && byDisplay.get(labelOf(item, 'de').toLowerCase())) ||
+      state.byKey.get(cardKey({ word: 'sich ' + w, lang: 'de' })) || null;
+  };
 }
 
 /** Prepares and saves cards for `words`. Returns {saved, existing, invalid, missing}. Nothing is saved on error. */

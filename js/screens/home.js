@@ -88,8 +88,9 @@ export async function render(ctx) {
     screen.append(h('div.hero#home-hero',
       h('div', h('h2', `${L.name} koleksiyonun boş`), h('p', 'Duyduğun, okuduğun kelimeleri ekle. Her biri için anlam, kullanım sıklığı ve 5 örnek cümle hazırlanır.')),
       h('a.btn.light.big#home-add', { href: '#/ekle' }, icon('plus'), 'İlk kelimeni ekle')),
-    h('div.actions',
+    h('div.actions.two',
       ready ? action('#/oku/' + ready, 'book', 'Hikâye oku', 'Okumaya başla', 'home-story') : action('#/hikaye-yeni', 'spark', 'Hikâye oluştur', 'Yeni hikâye', 'home-story'),
+      action('#/quiz', 'quiz', 'Quiz', 'Resimli Oyun', 'home-demo'),
       action('#/hikayeler', 'list', 'Kitaplık', 'Hazır kitaplar', 'home-library'),
       h('button.action#home-help', { type: 'button', onclick: openGuide }, icon('star'), h('span', 'Nasıl çalışır?', h('small', 'Adım adım rehber')))));
     return screen;
@@ -190,6 +191,7 @@ export async function render(ctx) {
       step === 'review' ? h('a.hero-alt#home-swipe', { href: '#/calis?src=due' }, icon('swap'), 'Kartlarla hızlı tekrar') : null),
     weekCard(activity, today, { studyDays, goal, done, from }),
     ...(plan.small ? [] : [masteryCard()]));
+  if (c.total < 4) screen.append(h('a.btn.ghost.full#home-demo', { href: '#/quiz' }, icon('quiz'), 'Quiz · Resimli Oyun'));
   if (c.total >= 4) screen.append(h('div.actions.two',
     action('#/calis?src=all', 'book', 'Kart çalış', `Bütün kartlar (${c.total - c.learned})`, 'home-cards'),
     action('#/quiz', 'quiz', 'Quiz', 'Kendin seç', 'home-quiz')));

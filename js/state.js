@@ -52,9 +52,12 @@ export async function importCards(items, { listId = null, updateExisting = false
       const card = { ...it.card, id: it.card.id && !state.byId.has(it.card.id) ? it.card.id : uid('c-'), lang: state.lang, createdAt: now, updatedAt: now };
       ops.push({ store: 'cards', put: card }); saved.push(card);
     } else if (it.status === 'existing' && updateExisting) {
-      const old = it.existing;
+      const old = state.byId.get(it.existing.id) || it.existing;
       const seen = [...new Set([...(old.seen || []), ...(it.card.seen || [])])]; // forms met in books stay known (2.22)
       const card = { ...it.card, id: old.id, lang: state.lang, createdAt: old.createdAt, learned: old.learned, updatedAt: now, seen: seen.length ? seen : undefined };
+      card.sourceSentence ||= old.sourceSentence;
+      const sentences = [old.sourceSentence, ...(old.bookSentences || []), ...(card.bookSentences || [])];
+      card.bookSentences = [...new Set(sentences.filter(s => s && s !== card.sourceSentence))];
       ops.push({ store: 'cards', put: card }); saved.push(card);
     }
   }
@@ -88,6 +91,21 @@ export async function updateCard(card) {
   state.cards[state.cards.findIndex(c => c.id === old.id)] = next;
   index(); emit('cards');
   return next;
+}
+
+// Reader taps can arrive while a previous sentence is still being written.
+let readingWrites = Promise.resolve();
+export function rememberSentence(id, text) {
+  const sentence = text?.replace(/\s+/g, ' ').trim().slice(0, 650);
+  const lang = state.lang;
+  const task = readingWrites.then(async () => {
+    const card = state.byId.get(id);
+    if (!card || card.lang !== lang || !sentence) return;
+    if (card.sourceSentence === sentence || card.bookSentences?.includes(sentence)) return card;
+    return updateCard({ id, bookSentences: [...(card.bookSentences || []), sentence] });
+  });
+  readingWrites = task.catch(() => {});
+  return task;
 }
 
 export async function setLearned(id, learned) { const c = state.byId.get(id); if (c) await updateCard({ ...c, learned }); }

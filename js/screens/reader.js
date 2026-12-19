@@ -2,7 +2,8 @@
 // Pages are exact multiples of the viewport width, so text is never cut and the
 // book-wide page counter is simply scrollWidth / width. Position = chapter + paragraph.
 import { h, icon, sheet, toast, toastShowing, fill, doneFlash } from '../ui.js';
-import { state, addPending, findCardByWord, createList, saveList } from '../state.js';
+import { deskItem } from '../desk.js';
+import { rememberSentence, state, addPending, findCardByWord, createList, saveList } from '../state.js';
 import { backTo, back, go } from '../main.js';
 import { LANGS, displayWord } from '../model.js';
 import { speak, stop as stopSpeech, supported as ttsSupported } from '../speech.js';
@@ -470,19 +471,27 @@ export async function render(ctx) {
     const inPending = state.pending.some(p => p.word.toLocaleLowerCase() === word.toLocaleLowerCase() && p.sentence);
     const jobKey = word.toLocaleLowerCase();
     panel.dataset.word = jobKey; lastSpan = span;
-    const status = !card && aiConnected() ? h('p.rp-status#panel-status', { dataset: { word: jobKey } }) : null;
+    const ready = deskItem(L, word);
+    const canMake = ready || aiConnected();
+    const remembered = card && rememberSentence(card.id, sentence).catch(() => {
+      toast('Kitaptaki cümle kaydedilemedi.', 'error');
+    });
+    const status = !card && canMake ? h('p.rp-status#panel-status', { dataset: { word: jobKey } }) : null;
     const markBtn = h('button.btn.small.ghost#panel-mark', { type: 'button', onclick: () => toggleMark(sentence) }, marks.has(currentKey) ? '★ İşareti kaldır' : '☆ İşaretle');
     fill(panel,
       h('div.rp-head', h('h3#panel-word', surface),
         ttsSupported() ? h('button.icon-btn#panel-speak', { type: 'button', 'aria-label': 'Dinle', onclick: e => speak(surface, L, e.currentTarget) }, icon('speaker')) : null,
         h('button.icon-btn#panel-close', { type: 'button', 'aria-label': 'Kapat', onclick: () => closePanel() }, icon('close'))),
       hit && hit.lemma !== surface.toLocaleLowerCase() ? h('p.muted', 'temel biçim: ' + (hit.display || hit.lemma)) : null,
-      h('p.rp-meaning#panel-meaning', hit?.tr || card?.meanings.find(m => m.tr)?.tr || 'Bu kelimenin anlamı kitabın sözlüğünde ve kartlarında yok.'),
+      h('p.rp-meaning#panel-meaning', hit?.tr || card?.meanings.find(m => m.tr)?.tr || ready?.tr || 'Bu kelimenin anlamı kitabın sözlüğünde ve kartlarında yok.'),
       translateRow(sentence),
       hit?.type ? h('p.muted', hit.type) : null,
       h('div.row', markBtn,
-        card ? h('button.btn.small.primary#panel-card', { type: 'button', onclick: () => sheet(cardWithToggle(card), { title: displayWord(card), wide: true }) }, 'Kartı gör')
-          : aiConnected() ? h('button.btn.small.primary#panel-make', { type: 'button', onclick: () => makeCard(word, context) }, '+ Kartını yap')
+        card ? h('button.btn.small.primary#panel-card', { type: 'button', onclick: async () => {
+            await remembered;
+            if (panel.dataset.word === jobKey && panel.isConnected) sheet(cardWithToggle(state.byId.get(card.id) || card), { title: displayWord(card), wide: true });
+          } }, 'Kartı gör')
+          : canMake ? h('button.btn.small.primary#panel-make', { type: 'button', onclick: () => makeCard(word, context) }, '+ Kartını yap')
           : h('button.btn.small.primary#panel-prepare', { type: 'button', disabled: inPending, onclick: async e => {
             const btn = e.currentTarget; // currentTarget is null after an await
             btn.disabled = true;
@@ -537,7 +546,7 @@ export async function render(ctx) {
       h('div.segmented', SIZES.map(s => h('button', { type: 'button', class: s === size ? 'on' : '', onclick: async () => { size = s; flow.className = 'rd-flow size-' + s; await db.setMeta('readerSize', s); close2(); relayout(); } }, { s: 'Küçük', m: 'Orta', l: 'Büyük' }[s]))),
       h('h3', `İşaretlediğim kelimeler (${marks.size})`),
       marks.size ? h('div', h('ul.marked-list', [...marks].map(k => h('li', h('strong', lexicon.lex.get(k)?.display || k), ' — ', lexicon.lex.get(k)?.tr || '?'))),
-        h('button.btn.primary.full#reader-make-marked', { type: 'button', onclick: () => { close2(); makeMarked(); } }, aiConnected() ? `Kartlarını yap (${marks.size})` : `Hazırlama listesine ekle (${marks.size})`),
+        h('button.btn.primary.full#reader-make-marked', { type: 'button', onclick: () => { close2(); makeMarked(); } }, aiConnected() || [...marks].some(k => deskItem(L, lexicon.lex.get(k)?.display || k)) ? `Kartlarını yap (${marks.size})` : `Hazırlama listesine ekle (${marks.size})`),
         h('p.hint', `Kartlar “${book.title}” listesine de eklenir.`))
         : h('p.muted', 'Bir kelimeye basılı tutup “İşaretle” dersen burada görünür.'),
       h('button.btn.ghost.full#reader-restart', { type: 'button', onclick: () => { close2(); restart(); } }, 'Baştan başla'),
@@ -586,7 +595,10 @@ export async function render(ctx) {
     const context = Object.fromEntries(todo.map((k, i) => [words[i], markSentences.get(k)]).filter(([, s]) => s));
     if (!words.length) { toast(`İşaretlediğin kelimelerin hepsinin kartı var; “${list.name}” listesine eklendi.`, 'ok', 5000); return; }
     if (!aiConnected()) {
-      const n = await addPending(words, 'story', context, list.id);
+      const ready = words.filter(w => deskItem(L, w));
+      if (ready.length) await startJob(ready.map(w => ({ w, l: list.id })), { context, source: 'story' });
+      if (ready.length === words.length) return;
+      const n = await addPending(words.filter(w => !ready.includes(w)), 'story', context, list.id);
       toast(n ? `${n} kelime hazırlama listesine eklendi; yapay zekâyı bağlayınca kartları yapılır.` : 'Bu kelimeler zaten hazırlama listesinde.', 'info', 6000);
       return;
     }

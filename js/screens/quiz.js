@@ -9,6 +9,7 @@ import { speakButton } from '../cardview.js';
 import { speak, supported as speechSupported } from '../speech.js';
 import { logActivity } from './stats.js';
 import { TYPES, checkTyped, clozeOf, defaultCount, stepCount } from '../quizlogic.js';
+import { desk, deskImage, pictureFor } from '../desk.js';
 import { pkey } from '../profiles.js';
 
 const DIRS = { 'to-tr': 'Kelime → Türkçe', 'from-tr': 'Türkçe → Kelime', mix: 'Karışık' };
@@ -49,12 +50,20 @@ function saveQuiz(pool, s) {
   try { localStorage.setItem(qkey(), JSON.stringify(all)); } catch (_) {}
 }
 
+function gameLink(pool = 'all') {
+  const count = pool === 'all' ? desk.length : new Set(poolCards(pool).map(pictureFor).filter(Boolean)).size;
+  return h('a.desk-link#quiz-picture', { href: '#/resimli-oyun?pool=' + encodeURIComponent(pool) },
+    h('img', { src: deskImage, alt: '' }),
+    h('span', h('strong', 'Resimli Oyun'), h('small', count ? 'Çalışma masası · ' + count + ' kelime' : 'Bu grupta uygun kelime yok')),
+    icon('play'));
+}
+
 export function renderSetup(ctx) {
   const count = state.cards.length;
   if (count < 4) return h('section.screen.quiz-setup', header('Quiz', { backTo: '#/kartlar' }),
     h('div.practice-intro', icon('quiz'), h('h2', count ? `${count} kartın hazır` : 'İlk kelimeni ekle'),
       h('p.muted', count ? 'Dört kartın olduğunda test de çözebilirsin.' : 'Eklediğin kelimelerle burada test çözebilirsin.'),
-      h('a.btn.primary.big.full', { href: count ? '#/calis?src=all' : '#/ekle' }, count ? 'Kartları çalış' : 'Kelime ekle')));
+      h('a.btn.primary.big.full', { href: count ? '#/calis?src=all' : '#/ekle' }, count ? 'Kartları çalış' : 'Kelime ekle')), gameLink(ctx.query.pool));
   const pools = ['all', 'due', 'new', 'wrong', ...state.lists.map(l => 'list:' + l.id)];
   const pool = ctx.query.pool && (pools.includes(ctx.query.pool) || ctx.query.pool.startsWith('ids:')) ? ctx.query.pool : 'all';
   if (pool.startsWith('ids:') && !pools.includes(pool)) pools.unshift(pool);
@@ -104,7 +113,7 @@ export function renderSetup(ctx) {
   refresh();
   return h('section.screen.quiz-setup',
     header('Quiz', { backTo: '#/kartlar' }),
-    h('div.practice-intro', icon('quiz'), h('h2#quiz-title', poolLabel(pool)), summary, quickBtn),
+    h('div.practice-intro', icon('quiz'), h('h2#quiz-title', poolLabel(pool)), summary, quickBtn), gameLink(pool),
     h('details.quiz-custom', { open: !!ctx.query.ozel || !askable() }, h('summary', 'Testi özelleştir'), h('div.quiz-fields',
     h('label.field', h('span', 'Hangi kelimeler?'), poolSel),
     h('div.field.quiz-count-field', h('div.opt-row.count-row#quiz-count', h('span.opt-label', 'Soru sayısı'), h('span.stepper', minus, value, plus)), allBtn),

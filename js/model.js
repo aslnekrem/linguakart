@@ -123,6 +123,7 @@ export function fromExternal(raw, lang, { now = Date.now() } = {}) {
     createdAt: validTime(raw.createdAt) || now, updatedAt: validTime(raw.updatedAt) || now,
     gen: clampInt(raw.gen, 1, 99) || undefined, // version of the card rules it was prepared with (2.17)
     sourceSentence: str(raw.sourceSentence, 650) || undefined,
+    bookSentences: Array.isArray(raw.bookSentences) ? strList(raw.bookSentences, raw.bookSentences.length, 650) : undefined,
     edited: raw.edited === true || undefined,   // changed by hand: never renewed
   };
   return { card: errors.length ? null : card, draft: card, errors, warnings };
@@ -279,7 +280,7 @@ export function toExternal(card) {
     usage: card.usage || undefined, collocations: card.collocations?.length ? card.collocations : undefined,
     synonyms: card.synonyms?.length ? card.synonyms : undefined, antonyms: card.antonyms?.length ? card.antonyms : undefined,
     note: card.note || undefined, family: card.family?.length ? card.family : undefined, seen: card.seen?.length ? card.seen : undefined, learned: card.learned || undefined,
-    sourceSentence: card.sourceSentence || undefined, gen: card.gen || undefined, edited: card.edited || undefined };
+    sourceSentence: card.sourceSentence || undefined, bookSentences: card.bookSentences, gen: card.gen || undefined, edited: card.edited || undefined };
   return JSON.parse(JSON.stringify(out));
 }
 

@@ -12,6 +12,15 @@ Biçim:
 
 ---
 
+## 2026-12-19 · Codex · 2.31.0 (yerel, yayımlanmadı)
+- Kullanıcının onayladığı ilk Resimli Oyun, Quiz içinde çalışma masası ve 10 nesneyle başladı. Sürükleme, dokunma,
+  ses, yanlışları tekrar etme, seçili gruptan oynama ve tur sonunda kart ekleme var. Büyük arşiv ertelendi.
+- Almanca ve İngilizce toplam 20 hazır kart, her birinde 5 örnek ve görsel. Kitapta mevcut kelimeye basılı tutunca
+  yeni cümleleri kartta biriktirme eklendi (DEVIR_TESLIM §4 ve §7.6). ChatGPT aboneliği bağlanmadı.
+- Mantık 44/44 geçti. Python ve ilk korumalı tarayıcı başlatılamadı. Yerel Node sunucusu ve ayrı Chrome test profilinde
+  iPhone görünümü t27, t29, t30 (93/93) ve t37 (19/19), Android görünümü t37 (19/19) geçti. Tam tarayıcı seti
+  çalıştırılmadı. Gerçek telefonda sürükleme ve telaffuz denenmedi.
+
 ## 2026-12-19 · Codex · sürüm yok
 - Resimli Oyun için 10 kelimeyi sürükleyip bırakma tercihi, görsel sayısı sorusu ve kitap cümleleriyle zenginleşen
   hazır kart arşivi fikri DEVIR_TESLIM §4'e eklendi. Görsel üretilmedi, uygulama kodu değişmedi.

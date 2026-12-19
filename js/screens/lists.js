@@ -8,6 +8,7 @@ import { parseWordInput } from '../input.js';
 import * as ai from '../ai.js';
 import { beginTask, onScreen } from '../tasks.js';
 import { cardFinder, queueForTomorrow, aiErrorToast } from '../quickadd.js';
+import { deskItem } from '../desk.js';
 import { startJob } from '../addjob.js';
 import { previewCards } from './add.js';
 import { wordText, toneClass } from '../cardview.js';
@@ -118,7 +119,13 @@ async function addToThisList(id, raw) {
       return;
     }
   }
-  if (!ai.hasKey()) { putBack(id, fresh); waitingForKey = id; openKeyGuide({ back: 'liste/' + id }); return; }
+  if (!ai.hasKey()) {
+    const ready = fresh.filter(w => deskItem(state.lang, w));
+    if (ready.length) await startJob(ready.map(w => ({ w, l: id })));
+    const rest = fresh.filter(w => !ready.includes(w));
+    if (rest.length) { putBack(id, rest); waitingForKey = id; openKeyGuide({ back: 'liste/' + id }); }
+    return;
+  }
   // 2.26: the cards are made by the word job (addjob.js): it goes on when the person leaves the list, each card goes
   // into the list as soon as it is ready, and the bar above the tabs shows how far it is
   if (!ai.reviewFirst()) {

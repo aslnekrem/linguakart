@@ -14,6 +14,7 @@ import * as words from './screens/words.js';
 import * as add from './screens/add.js';
 import * as lists from './screens/lists.js';
 import * as study from './screens/study.js';
+import { renderDesk } from './screens/desk.js';
 import * as quiz from './screens/quiz.js';
 import * as stories from './screens/stories.js';
 import * as reader from './screens/reader.js';
@@ -32,7 +33,7 @@ import { platform, isStandalone } from './screens/install.js';
 import { mountJobBar, jobBarRoute } from './jobview.js';
 import { resumeJob } from './addjob.js';
 
-export const VERSION = '2.30.2';
+export const VERSION = '2.31.0';
 
 // path pattern -> {screen, tab, fullscreen}. tab:null = keep the tab the user came from.
 const ROUTES = [
@@ -45,6 +46,7 @@ const ROUTES = [
   ['liste/:id', lists.renderList, { tab: null, param: true }],
   ['calis', study.render, { tab: null, fullscreen: true }],
   ['quiz', quiz.renderSetup, { tab: null }],
+  ['resimli-oyun', renderDesk, { tab: null, fullscreen: true }],
   ['quiz-oyna', quiz.renderPlay, { tab: null, fullscreen: true }],
   ['hikayeler', stories.renderLibrary, { tab: 'hikayeler' }],
   ['hikaye-yeni', stories.renderCreate, { tab: 'hikayeler' }],

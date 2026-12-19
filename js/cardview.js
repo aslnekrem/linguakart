@@ -4,6 +4,7 @@
 //   Back (Turkish):           word, Bedeutung (Türkçe) with frequency dots, Çeviriler, Synonyme, Gegenteile, Hinweis
 // Every section can be switched off in Ayarlar › Kart görünümü; the text size too. Nothing is folded away.
 // "Çevir": only the back (default) or both sides one under the other (Ayarlar › “Çevir”e basınca).
+import { pictureFor, deskImage } from './desk.js';
 import { h, icon, dots } from './ui.js';
 import { speak, supported } from './speech.js';
 import { displayWord, toneOf } from './model.js';
@@ -64,10 +65,11 @@ const levelRank = e => { const i = LEVEL_ORDER.indexOf(e.level); return i < 0 ? 
 export function visibleExamples(card) {
   const want = settings().exLevels;
   if (!want.length) return [];
-  const src = String(card.sourceSentence || '').trim();
-  const list = card.examples.filter(e => e.t.trim() === src || !EX_LEVELS.includes(e.level) || want.includes(e.level))
-    .map(e => (src && e.t.trim() === src ? { ...e, story: true } : e));
-  if (src && !list.some(e => e.story)) list.push({ t: src, tr: '', level: '', story: true });
+  const sources = new Set([card.sourceSentence, ...(card.bookSentences || [])].map(s => s?.trim()).filter(Boolean));
+  const list = card.examples.filter(e => sources.has(e.t.trim()) || !EX_LEVELS.includes(e.level) || want.includes(e.level))
+    .map(e => (sources.has(e.t.trim()) ? { ...e, story: true } : e));
+  const included = new Set(list.map(e => e.t.trim()));
+  for (const src of sources) if (!included.has(src)) list.push({ t: src, tr: '', level: '', story: true });
   return list.map((e, i) => [e, i]).sort((a, b) => levelRank(a[0]) - levelRank(b[0]) || a[1] - b[1]).map(([e]) => e);
 }
 
@@ -79,8 +81,15 @@ export function stageMark(stage, { label = false } = {}) {
     h('i'), h('i'), h('i'), label ? h('span.stage-name', name) : null);
 }
 
-/** opts: {flipped, actions: Node|null (top right, e.g. the "Çevir" switch), both: both sides at once (import preview),
- *  stage: show how well the word sits (Kart çalış, word screen)} */
+function pictureDetail(item) {
+  const [x, y, size] = item.crop;
+  return h('div.desk-detail', { role: 'img', 'aria-label': item.tr, style: {
+    backgroundImage: 'url(' + deskImage + ')', backgroundSize: (10000 / size) + '%',
+    backgroundPosition: [x, y].map(n => (n - size / 2) * 100 / (100 - size) + '%').join(' '),
+  } });
+}
+
+/** Card preview shows both sides. Study and word detail can also show the learning stage. */
 export function cardView(card, { flipped = false, actions = null, both = false, stage = null } = {}) {
   const L = card.lang, S = settings(), T = LABELS[L] || LABELS.en;
   const line = (key, label, text) => text ? h('p.cv-line', { dataset: { sec: key } }, h('strong.cv-label', label + ': '), text) : null;
@@ -116,7 +125,9 @@ export function cardView(card, { flipped = false, actions = null, both = false, 
     S.note ? line('note', T.note, card.note) : null);
 
   const meanings = card.meanings.filter(m => m.tr || m.t);
+  const picture = pictureFor(card);
   const back = h('div.cv-side.cv-back',
+    picture ? pictureDetail(picture) : null,
     block('meanings', T.meanings, h('ol.cv-list.cv-meanings', meanings.map(m => h('li',
       h('span.tr.m-tr', m.tr || m.t), S.freq && m.frequency ? dots(m.frequency, 5, 'Bu anlamın sıklığı') : null)))),
     S.translations && !both && examples.some(e => e.tr) ? block('translations', T.translations,

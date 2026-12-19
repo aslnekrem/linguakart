@@ -5,6 +5,7 @@
 import { LANGS, extractJson, keepOwnVerb, tidyCard, applyTurkishFixes } from './model.js';
 import { cardPrompt, reviewPrompt, storyPrompt, scenePrompt, storyPlanPrompt, storyPartPrompt, storySize, CARD_RULES_VERSION } from './prompts.js';
 import { focus } from './profiles.js';
+import { readyCard } from './desk.js';
 import { busy } from './updates.js';
 
 export const PROVIDERS = {
@@ -297,6 +298,12 @@ export async function generateParsed(prompt, parse, { signal, onRetry, onWait, p
  *  the card. keepWords + bestOnly: renewal of existing cards (same word, best model only). */
 export const prepareCards = (lang, words, opts) => busy(() => prepareCardsNow(lang, words, opts));
 async function prepareCardsNow(lang, words, { onProgress, signal, context = null, keepWords = false, bestOnly = false, chunk = CHUNK } = {}) {
+  const local = new Map();
+  if (!keepWords) words = words.filter(w => {
+    const card = readyCard(lang, w, context?.[w]);
+    if (card && (!local.has(card.word) || card.sourceSentence)) local.set(card.word, card);
+    return !card;
+  });
   const chunks = [];
   for (let i = 0; i < words.length; i += chunk) chunks.push(words.slice(i, i + chunk));
   const perChunk = new Array(chunks.length);
@@ -332,7 +339,7 @@ async function prepareCardsNow(lang, words, { onProgress, signal, context = null
   const parallel = config()?.provider === 'gemini' ? 2 : 3;
   await Promise.all(Array.from({ length: Math.min(parallel, chunks.length) }, worker));
   if (failed) throw failed;
-  const cards = perChunk.flat();
+  const cards = [...local.values(), ...perChunk.flat()];
   onProgress?.(chunks.length, chunks.length);
   return JSON.stringify({ format: LANGS[lang].format, language: lang, cards });
 }

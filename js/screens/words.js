@@ -313,7 +313,7 @@ export function renderEdit(ctx) {
       meanings: rows(meanings).filter(m => m.t || m.tr).map(m => ({ [L]: m.t, tr: m.tr, frequency: m.frequency ? Number(m.frequency) : undefined })),
       examples: rows(examples).filter(e => e.t).map(e => ({ level: e.level, [L]: e.t, tr: e.tr })),
       usage: usage.value, collocations: colloc.value, synonyms: synonyms.value, antonyms: antonyms.value, note: note.value, family: family.value,
-      sourceSentence: card.sourceSentence, seen: card.seen }; // the sentence from a story stays (it was lost on edit before 2.19)
+      sourceSentence: card.sourceSentence, bookSentences: card.bookSentences, seen: card.seen }; // the sentence from a story stays (it was lost on edit before 2.19)
     const r = fromExternal(raw, L);
     if (!r.card) { toast(r.errors.join(' '), 'error'); return; }
     // 2.29: back only if the person is still here after the short check mark (they may have tapped ‹ meanwhile)
