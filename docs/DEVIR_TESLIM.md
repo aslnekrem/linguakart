@@ -90,10 +90,17 @@ Bu istek, daha önce ertelenen özellikleri onayladığı anlamına gelmiyor.
 
 **19.12.2026, 2.30.1 sonrası.** Kullanıcı önce bulunan hataların giderilmesini istedi. Önceki öneriler (“Seçtiklerimi çalış”,
 karıştırılan kelimeleri birlikte gösterme ve yazım farklarını renkle vurgulama) şimdilik istenmedi. Quiz puanlama düzeltmesi
-2.30.2'de yapıldı (§7.6). Kullanıcı bir resimdeki nesnelerin üzerine kelimeleri yerleştiren bir Quiz oyununun mümkün olup
-olmadığını sordu. Bu bir fikir, uygulama kararı yok. İlk örnek için hazır kitaptaki 5. bölümde kitap, saksı, çiçek ve çit var.
-Önceden kontrol edilmiş sahneler ve nesne konumları çevrimdışı çalışabilir. Rastgele internet görselleri veya üretilen
-sahneler için nesne konumları ayrıca doğrulanmalı.
+2.30.2'de yapıldı (§7.6).
+
+**19.12.2026, Resimli Oyun.** Kullanıcı kendi kartlarındaki kelimeleri resimdeki nesnelerle eşleştirme oyununu istiyor.
+Özellikle zorlandığı kelimelerden veya hikâyedeki gibi seçtiği listeden bir sahne oluşturulmasını önerdi.
+“Tamamlamak” gibi tek bir nesneyle gösterilemeyen anlamlar elenmeli. Ekranı yeni düğmelerle doldurmadan seçenekler
+bir arada sunulmalı. Ek ücret ve bilgisayara kurulum gerektirmeyen yollar tercih ediliyor. Kullanıcı görselleri önceden
+hazırlayıp uygulamada kalıcı tutmayı da önerdi.
+
+Henüz uygulanmadı. Menü yeri ve görsel yöntemi açık. Codex önerisi, mevcut Quiz ekranında liste seçimini koruyarak
+önceden hazırlanmış arka plan ve nesneleri cihazda birleştirmek. Yalnız anlamı ve konumu doğrulanmış nesneler sorulsun.
+Kişisel kartlar depoya girmez. Sabit sahne denemesi için hazır kitaptaki 5. bölümde kitap, saksı, çiçek ve çit var.
 
 **Bekliyor (kullanıcı isteyince):** rol yapma sohbeti, dinle ve tekrar et (önce iPhone'da ses tanıma denenmeli), FSRS.
 06.12.2026'da kullanıcıya açıklandı, karar bekliyor: günlük hatırlatma bildirimi (ücretsiz küçük sunucu, örn. Cloudflare Workers;
