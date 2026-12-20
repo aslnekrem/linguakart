@@ -29,10 +29,11 @@ gerekirse 100–200 MB arşiv de değerlendirilebilir. Kullanıcıdan dosya veya
 Arşiv için yeni menü yok. Kişinin kendi kartı öncelikli. Yeni kart gerektiğinde arşivde varsa oradan alınır.
 Kitaptan seçtiği cümle kişisel kartında kalır. Arşiv kelimeleri kendiliğinden listelere, tekrara veya Quiz’e girmez.
 
-**20.12.2026, Claude ile çalışma tercihi.** Kullanıcı LinguaKart için Claude Opus 5.5 Extra High önerdi.
-Yeni kartların hazırlanmasında ve çapraz kontrolde Claude Code çağrılarında `--model claude-opus-5-5 --effort xhigh`
-kullan. Bu seçenekler mevcut Pro oturumunda kısa bir denemede çalıştı. Önceki 500 kartlık grupta Claude tarafında
-Sonnet kullanıldı. Kart metinlerini iletmek için Claude’un proje dosyalarına yazma yetkisi gerekmez.
+**21.12.2026, model ve kullanım tercihi.** Kullanıcı Astra 6.3 Medium’a geçti. Kart üretimi ve kısa çapraz
+kontrol için Claude Code’da Pro oturumuyla `--model claude-opus-5-5 --effort high` kullan. Yalnız hatalı veya
+kuşkulu satırların ayrıntılarını iste. Tekrarları ve uzun araç çıktılarını azalt, test sonuçlarını özetle.
+Geliştirirken ilgili testleri, yayından önce tam seti çalıştır. Kalite ve 500 kartlık tek yayın hedefi korunuyor.
+Kart metinlerini iletmek için Claude’un proje dosyalarına yazma yetkisi gerekmez.
 Kullanıcı iş birliğini kolaylaştırmak istiyor. Ek erişim gerekirse ilgili dosya ve işle sınırlı tut.
 
 **Kaldığımız yer (2.36.0).** Almanca 01 ve 02 tamamlandı. 5.000 yeni kart hedefinin 1.000’i hazır.

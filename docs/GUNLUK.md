@@ -12,6 +12,13 @@ Biçim:
 
 ---
 
+## 2026-12-21 · Codex · Almanca 03 hazırlığı, sürüm yok
+- Model ve kısa inceleme tercihleri devir teslim belgesine işlendi. Claude Pro beş saatlik sınıra ulaştı.
+  Kullanıcı Berlin saatiyle 04.15’te bu bilgisayarda devam edilmesini istedi. Tek seferlik görev kuruldu.
+- Yerel geçici çalışma alanında 250 isim taslağı ve Claude için 250 başlık saklandı. 500 başlığın
+  benzersizliği ve arşivle çakışmadığı doğrulandı. Tam kartlar ve kısa çapraz kontrol henüz bitmedi.
+- Mantık 80/80 geçti. Yalnız belgeler değişti, tarayıcı ve telefon testleri çalıştırılmadı. Yayın yapılmadı.
+
 ## 2026-12-21 · Codex ve Claude · 2.36.0 yayını
 - Almanca 02 için Codex 200 isim ve 50 kalıp, Claude Opus 5.5 Extra High 150 fiil, 75 sıfat ve 25 zarf
   hazırladı. Karşılıklı dil kontrolünden sonra 500 kart ve 2.500 çevirili örnek eklendi. Resimlilerle 1.100 kart hazır.
