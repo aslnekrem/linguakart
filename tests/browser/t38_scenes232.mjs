@@ -2,15 +2,17 @@ import { start } from './harness.mjs';
 
 export default async function () {
   const t = await start('scenes232', {width:393, height:852});
-  const last = { kitchen:'apple', beach:'bucket', desk:'screen', florist:'window', room:'mirror', bakery:'oven', camp:'mountain' };
+  const last = { kitchen:'apple', beach:'bucket', desk:'screen', florist:'window', room:'mirror', bakery:'oven', camp:'mountain',
+    farm:'mill', school:'chair', shop:'hammer' };
   const names = Object.keys(last);
   const fit = () => t.eval(`(()=>{
     const art = document.querySelector('.desk-art').getBoundingClientRect();
     const tags = [...document.querySelectorAll('.scene-tag')].map(e=>e.getBoundingClientRect());
+    const tagsWithOverflow = [...document.querySelectorAll('.scene-tag')].map(e=>e.scrollWidth>e.clientWidth+1);
     const errors = [];
     if (art.bottom>innerHeight+1 || document.documentElement.scrollWidth>innerWidth) errors.push('height');
     for (const [i,r] of tags.entries()) {
-      if (r.x<art.x || r.right>art.right || tags.slice(i+1).some(b=>r.left<b.right && b.left<r.right && r.top<b.bottom && b.top<r.bottom)) errors.push([i,Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]);
+      if (r.x<art.x || r.right>art.right || tagsWithOverflow[i] || tags.slice(i+1).some(b=>r.left<b.right && b.left<r.right && r.top<b.bottom && b.top<r.bottom)) errors.push([i,Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]);
     }
     for (const chip of document.querySelectorAll('.desk-chip')) {
       if (chip.scrollWidth>chip.clientWidth+1 || chip.scrollHeight>chip.clientHeight+1) errors.push(chip.textContent);
@@ -30,6 +32,13 @@ export default async function () {
       if (scene!=='kitchen') await t.go('#/resimli-oyun?scene='+scene);
       t.check(scene+' görsel ve 10 kelime', await t.eval("document.querySelector('.desk-board img').src.endsWith('/"+scene+".jpg') && document.querySelectorAll('.desk-art .desk-chip').length===10 && !document.body.innerText.includes('Kelimeyi sürükle')")===true);
       t.check(scene+' çevrimdışı', await t.eval("caches.match('./games/"+scene+".jpg').then(r=>r?.ok)")===true);
+      if (['school','shop','farm'].includes(scene)) {
+        await size(320,568);
+        const initial = await fit();
+        t.check(scene+' küçük ekranda ilk 10 kelime sığıyor', Array.isArray(initial)&&!initial.length, JSON.stringify(initial));
+        await t.shot(scene+'-start-small');
+        await size(393,852);
+      }
       await t.shot(scene);
       await t.eval("[...document.querySelectorAll('.desk-chip')].filter(c=>c.dataset.word!=='"+last[scene]+"').forEach("+place+")");
       await t.sleep(440);
@@ -75,7 +84,8 @@ export default async function () {
     // Drop English words on known image coordinates, independent of the hit box definitions.
     await t.setLang('en');
     await size(320,568);
-    for (const [scene,word,x,y] of [['florist','vase',54,57],['room','guitar',51,79],['bakery','pin',21,62],['camp','canoe',82,36]]) {
+    for (const [scene,word,x,y] of [['florist','vase',54,57],['room','guitar',51,79],['bakery','pin',21,62],['camp','canoe',82,36],
+      ['farm','horse',35,28],['school','microscope',86,24],['shop','tape',43,86]]) {
       await t.go('#/resimli-oyun?scene='+scene);
       const [a,b] = await t.eval(`(()=>{
         const chip = document.querySelector('[data-word=${word}]').getBoundingClientRect();

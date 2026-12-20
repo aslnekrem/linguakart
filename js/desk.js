@@ -1,7 +1,7 @@
 // The same scene supplies the game and the detail on the card. Boxes are percentages of the artwork.
 import { EXAMPLE_LEVELS, isNoun } from './model.js';
 import { CARD_RULES_VERSION } from './prompts.js';
-import { kitchen, beach, florist, room, bakery, camp } from './scene-cards.js';
+import { kitchen, beach, florist, room, bakery, camp, farm, school, shop } from './scene-cards.js';
 function noun(name, plural, level, ipa, definition, usage, examples, other = []) {
   const [article, word] = name.includes(' ') ? name.split(' ') : [null, name];
   return { word, pos: article ? 'Nomen' : 'noun', grammar: { article, plural }, level, ipa, definition, usage, examples, other };
@@ -72,6 +72,9 @@ export const desk = [
 
 export const labelOf = (item, lang) => [item[lang].grammar.article, item[lang].word].filter(Boolean).join(' ');
 export const scenes = [
+  { id: 'farm', title: 'Çiftlik', items: farm },
+  { id: 'school', title: 'Sınıf', items: school },
+  { id: 'shop', title: 'Atölye', items: shop },
   { id: 'florist', title: 'Çiçekçi', items: florist },
   { id: 'camp', title: 'Kamp', items: camp },
   { id: 'bakery', title: 'Fırın', items: bakery },
@@ -101,6 +104,10 @@ export function deskItem(lang, word) {
 
 // Recognise common Turkish equivalents on the learner's own cards.
 const alternatives = {
+  barn: /ambar|samanlık|ahır/, horse: /(?:^|[^\p{L}])at(?!\p{L})/u,
+  board: /(?:yazı tahtası|kara ?tahta|^tahta$)/, globe: /(?:yer ?küre|dünya küresi)/,
+  case: /kalem kutusu|kalemlik/, saw: /testere/, wrench: /ingiliz anahtarı|ayarlı anahtar/,
+  toolbox: /alet (çanta|kutu)/, brush: /fırça/,
   camera: /fotoğraf makine|kamera/, starfish: /deniz ?yıldızı/, ball: /(?:^|\s)top(?:$|[\s(,;])/,
   mouse: /bilgisayar fare|fare .*bilgisayar/, notebook: /defter/, phone: /telefon/,
   binder: /klasör|telli dosya/, laptop: /dizüstü|laptop/,

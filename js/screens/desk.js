@@ -81,9 +81,9 @@ export function renderDesk(ctx) {
       spot.classList.add('placed');
       spot.setAttribute('aria-label', label(item));
       const [x, y, w, height] = item.box;
-      const [cx, cy] = item.tag || [Math.max(14, Math.min(86, x + w / 2)), y + height / 2];
+      const [cx, cy, maxWidth = 32] = item.tag || [Math.max(14, Math.min(86, x + w / 2)), y + height / 2];
       board.append(h('span.scene-tag', { 'aria-hidden': 'true',
-        style: { left: cx + '%', top: cy + '%' } }, label(item)));
+        style: { left: cx + '%', top: cy + '%', maxWidth: maxWidth + '%' } }, label(item)));
       count.textContent = placed.size + ' / ' + round.length;
       progress.firstChild.style.width = (100 * placed.size / round.length) + '%';
       feedback.textContent = label(item) + ' · ' + item.tr;

@@ -1135,8 +1135,8 @@ html.ios.standalone .action-bar { top: calc(var(--app-h, 100%) - var(--tabbar-h)
 .hit-extension { position:absolute; }
 .desk-spot:focus-visible { outline:3px solid white; outline-offset:-3px; }
 .scene-tag { pointer-events:none; position:absolute; transform:translate(-50%,-50%); z-index:1; color:white; background:#06603bef;
-  font-weight:650; font-size:clamp(10px,2.85vw,12px); line-height:1.15; border:1px solid #fff9; box-shadow:0 2px 6px #0003;
-  padding:4px 6px; width:max-content; max-width:32%; border-radius:10px; text-align:center; }
+  font-weight:650; overflow-wrap:anywhere; font-size:clamp(10px,2.85vw,12px); line-height:1.15; border:1px solid #fff9; box-shadow:0 2px 6px #0003;
+  padding:4px 6px; width:max-content; border-radius:10px; text-align:center; }
 .desk-hint { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .desk-tray { display:grid; position:relative; isolation:isolate; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 8px; padding:4px 12px 14px; }
 .desk-tray::before { content:''; position:absolute; inset:-1px -5px -5px; z-index:-1; transform:scaleY(-1); filter:blur(3px);
@@ -1146,6 +1146,7 @@ html.ios.standalone .action-bar { top: calc(var(--app-h, 100%) - var(--tabbar-h)
   box-shadow:0 2px 4px #46280526; font-size:clamp(12.5px,3.45vw,14px); font-weight:600; line-height:1.13;
   display:flex; justify-content:center; gap:3px; align-items:center; touch-action:none; cursor:grab;
 }
+.desk-chip { overflow-wrap:anywhere; }
 .desk-chip[aria-pressed=true], .desk-ghost { color:var(--on-grad); background:var(--grad); border-color:transparent; }
 .desk-chip:disabled { background:#e9fff0d9; color:#08532e; opacity:1; box-shadow:none; cursor:default; touch-action:pan-y; }
 .desk-chip .ico { flex:none; width:14px; height:14px; }
@@ -1157,7 +1158,7 @@ html.ios.standalone .action-bar { top: calc(var(--app-h, 100%) - var(--tabbar-h)
 .desk-answers button { border:0; background:var(--surface); cursor:pointer; display:flex; align-items:center; gap:8px; width:100%; padding:13px 10px; border-bottom:1px solid var(--line); text-align:left; font-size:15px; }
 .desk-answers button:active { background:var(--accent-2); }
 .desk-answers button:last-child { border-bottom:0; }
-.desk-answers button strong { flex:1; }
+.desk-answers button strong { flex:1; overflow-wrap:anywhere; }
 .desk-answers svg { color:var(--ok); flex:none; }
 .desk-answers span:not(.ico) { margin-left:auto; text-align:right; }
 .desk .miss, .desk .miss svg { color:var(--bad); }

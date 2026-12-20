@@ -12,6 +12,15 @@ Biçim:
 
 ---
 
+## 2026-12-20 · Codex · 2.34.0 yayını
+- Kullanıcının çeşitlilik isteğiyle çiftlik, sınıf ve atölye eklendi. Önceki yedi oyun korunuyor.
+  Her dilde 100 farklı resimli kart ve Türkçe çevirili 500 örnek cümle var.
+- İlk kontrollerde çekicin hedef alanı boya kutusuyla, uzun anahtar etiketi penseyle kesişti.
+  Dokunma alanlarını ayırdım ve uzun etiketlere daha fazla yer verdim. t38 yeni sahnelerde küçük
+  ekranı, İngilizce sürüklemeyi, çevrimdışı görselleri ve kartların kaydedilmesini de denetliyor.
+- Son testlerde mantık 74/74, iPhone görünümünde tam tarayıcı seti 993/993 (38 dosya),
+  Android görünümünde t37 ve t38 114/114 geçti. Gerçek telefonda denenmedi.
+
 ## 2026-12-20 · Codex · 2.33.0 yayını
 - Kullanıcı bundan sonra hazır sürümlerin bekletilmeden yayımlanmasını istedi. Karar devir belgesinde.
 - Uygulama kodu değişmedi. Mantık 65/65, tam tarayıcı seti 963/963, Android oyun testleri 84/84 geçti.
