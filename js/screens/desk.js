@@ -13,7 +13,7 @@ import { logActivity } from './stats.js';
 
 export function renderDesk(ctx) {
   const lang = state.lang, pool = ctx.query.pool || 'all';
-  const scene = scenes.find(s => s.id === ctx.query.scene) || scenes[0];
+  const scene = scenes.find(s => s.id === ctx.query.scene) || scenes.find(s => s.id === 'desk');
   const desk = scene.items;
   const label = item => labelOf(item, lang);
   const own = new Map();

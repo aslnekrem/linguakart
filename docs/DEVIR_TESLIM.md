@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (2.32.0 yayını, 20.12.2026)
+# LinguaKart — Devir teslim (yerel 2.33.0, yayında 2.32.0, 20.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.32.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.33.0** (yerel) — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -91,6 +91,9 @@ Bu istek, daha önce ertelenen özellikleri onayladığı anlamına gelmiyor.
 **19.12.2026, 2.30.1 sonrası.** Kullanıcı önce bulunan hataların giderilmesini istedi. Önceki öneriler (“Seçtiklerimi çalış”,
 karıştırılan kelimeleri birlikte gösterme ve yazım farklarını renkle vurgulama) şimdilik istenmedi. Quiz puanlama düzeltmesi
 2.30.2'de yapıldı (§7.6).
+
+**20.12.2026, yeni oyunlar.** Kullanıcı fotoğraf tarzındaki çiçekçi ve oturma odasını beğendi ve aynı tarzda
+yeni oyunlar istedi. Bu iki sahneye kamp ve fırın eklendi. Önceki üç sahne korunuyor.
 
 **20.12.2026, görsel tarzı.** Kullanıcı 2.32.0'ın doğrudan yayımlanmasını, çalışma masası, mutfak ve plajın
 korunmasını istedi. Yeni sahnelerde gerçekçi, fotoğraf gibi görseller tercih ediyor. Çiçekçi ve oturma odası
@@ -420,10 +423,10 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
 ---
 
 ### 7.6 Günlük hedef ve çalışma
-- **Resimli Oyun (2.31–2.32).** Bugün → Quiz → Resimli Oyun. Dörtten az kartla da ulaşılır. Liste → Quiz veya Quiz'in
+- **Resimli Oyun (2.31–2.33).** Bugün → Quiz → Resimli Oyun. Dörtten az kartla da ulaşılır. Liste → Quiz veya Quiz'in
   seçili grubu ile açıldığında yalnız adı, türü ve Türkçe anlamı sahneyle eşleşen kartlar ve ilgili sahneler görünür.
   “Tüm kelimelerim” grubunda her sahnede 10 hazır nesne vardır. Oyun bitince eksik kartlar istenirse eklenir.
-  `js/desk.js` sahne dizini ve çalışma masasını, `js/scene-cards.js` mutfak ve plajı tanımlar. Üç sahne ve her dilde 30
+  `js/desk.js` sahne dizini ve çalışma masasını, `js/scene-cards.js` diğer altı sahneyi tanımlar. Yedi sahne ve her dilde 70
   hazır kart çevrimdışı önbelleğe girer. Kart görseli kendi sahnesinden alınır. Hedef alanları ve etiket konumları yüzdeyle
   tanımlı. Sürükleme ve iki dokunuş korunur. Kelimeler resimle aynı çerçevede, doğru cevap resimde nesnenin üzerinde kalır.
   Eski `#/resimli-oyun` bağlantısı çalışma masasına gider. Yeni bağlantılarda `scene` ve `pool` birlikte taşınır.
@@ -670,6 +673,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.33.0 | Yerel. Çiçekçi, kamp, fırın ve oturma odasıyla her dilde 40 yeni hazır kart |
 | 2.32.0 | Mutfak ve plaj, resmin içinde kelimeler ve ayrı kelime testi ayarları |
 | 2.31.0 | Quiz’de Resimli Oyun, iki dilde hazır kartlar ve kitap cümleleri |
 | 2.30.2 | 2.31.0 ile birlikte. Yazılı Quiz’de harf değişimi, başka bir kartla eşleşen cevap ve İngilizce zarf denetimi |

@@ -1,7 +1,7 @@
 // The same scene supplies the game and the detail on the card. Boxes are percentages of the artwork.
 import { EXAMPLE_LEVELS, isNoun } from './model.js';
 import { CARD_RULES_VERSION } from './prompts.js';
-import { kitchen, beach } from './scene-cards.js';
+import { kitchen, beach, florist, room, bakery, camp } from './scene-cards.js';
 function noun(name, plural, level, ipa, definition, usage, examples, other = []) {
   const [article, word] = name.includes(' ') ? name.split(' ') : [null, name];
   return { word, pos: article ? 'Nomen' : 'noun', grammar: { article, plural }, level, ipa, definition, usage, examples, other };
@@ -72,6 +72,10 @@ export const desk = [
 
 export const labelOf = (item, lang) => [item[lang].grammar.article, item[lang].word].filter(Boolean).join(' ');
 export const scenes = [
+  { id: 'florist', title: 'Çiçekçi', items: florist },
+  { id: 'camp', title: 'Kamp', items: camp },
+  { id: 'bakery', title: 'Fırın', items: bakery },
+  { id: 'room', title: 'Oturma odası', items: room },
   { id: 'desk', title: 'Çalışma masası', items: desk },
   { id: 'kitchen', title: 'Mutfak', items: kitchen },
   { id: 'beach', title: 'Plaj', items: beach },
@@ -95,16 +99,24 @@ export function deskItem(lang, word) {
   return vocabulary[lang].get(word.trim().toLowerCase());
 }
 
+// Recognise common Turkish equivalents on the learner's own cards.
+const alternatives = {
+  camera: /fotoğraf makine|kamera/, starfish: /deniz ?yıldızı/, ball: /(?:^|\s)top(?:$|[\s(,;])/,
+  mouse: /bilgisayar fare|fare .*bilgisayar/, notebook: /defter/, phone: /telefon/,
+  binder: /klasör|telli dosya/, laptop: /dizüstü|laptop/,
+  bouquet: /buket/, twine: /sicim|kınnap/, painting: /tablo|yağlı boya resim/,
+  sofa: /kanepe|sofa/, cushion: /kırlent|minder|yastık/, armchair: /koltuk|berjer/,
+  table: /sehpa/, mixer: /mikser|mutfak robotu/, scale: /terazi|mutfak tartısı/,
+  flour: /(?:^|[^\p{L}])un(?!\p{L})/u, lake: /(?:^|[^\p{L}])göl(?!\p{L})/u,
+  tart: /tart\b/, boots: /yürüyüş (bot|ayakkabı)|dağ bot/,
+};
+
 // Never show a computer mouse for a card that only means the animal.
 export function pictureFor(card) {
   const item = deskItem(card.lang, card.word);
   if (!item || !isNoun(card) || (card.grammar?.article && item.de.grammar.article !== card.grammar.article)) return;
   const meanings = card.meanings.map(m => (m.tr || '').toLocaleLowerCase('tr').trim());
-  const matches = item.id === 'camera' ? /fotoğraf makine|kamera/ :
-    item.id === 'starfish' ? /deniz ?yıldızı/ : item.id === 'ball' ? /(?:^|\s)top(?:$|[\s(,;])/ :
-    item.id === 'mouse' ? /bilgisayar fare|fare .*bilgisayar/ :
-    item.id === 'notebook' ? /defter/ : item.id === 'phone' ? /telefon/ :
-    item.id === 'binder' ? /klasör|telli dosya/ : item.id === 'laptop' ? /dizüstü|laptop/ : null;
+  const matches = alternatives[item.id];
   if (meanings.some(tr => matches ? matches.test(tr) : tr.includes(item.tr))) return item;
 }
 

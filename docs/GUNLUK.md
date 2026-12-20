@@ -12,6 +12,15 @@ Biçim:
 
 ---
 
+## 2026-12-20 · Codex · 2.33.0 (yerel, yayımlanmadı)
+- Kullanıcının beğendiği çiçekçi ve oturma odasıyla aynı tarzda üretilen kamp ve fırın da oyuna eklendi.
+  Dört yeni sahne Quiz'de ilk sırada. Önceki üç sahne ve eski çalışma masası bağlantısı korunuyor.
+  Her dilde 40 yeni kart ve kart başına Türkçe çevirili beş örnek var. Görseller çevrimdışı çalışır.
+- İlk t38 denemesinde beş yerleşim kontrolü başarısız oldu. Fırın ve oturma odası etiketleri ayrıldı.
+  t38 artık yedi sahneyi, 70 kaydı ve yeni resimlerde gerçek sürükleme konumlarını sınıyor.
+- Son testlerde mantık 65/65, iPhone görünümünde tam tarayıcı seti 963/963 (38 dosya), Android görünümünde
+  t37 ve t38 84/84 geçti. Gerçek telefonda denenmedi. Yayında 2.32.0 var.
+
 ## 2026-12-20 · Codex · 2.32.0 yayını
 - Kullanıcı üç sahnenin korunmasını ve yayını istedi. Gerçekçi çiçekçi ve oturma odası görselleri bu sürüme dahil değil.
 - Mutfaktaki "kettle" artık çevrimdışı hazırlanıyor. Bu yüzden t09, t15 ve t21'in ağ gerektiren örneklerinde

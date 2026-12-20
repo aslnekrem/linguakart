@@ -65,6 +65,17 @@ test('A matching spelling alone cannot make a card a picture question', () => {
   assert.equal(pictureFor({...screen, pos:'verb'}), undefined);
 });
 
+test('New scenes match existing Turkish meanings and distinguish der See from die See', () => {
+  const match = (lang, word, tr) => pictureFor({...fromExternal(readyCard(lang, word), lang).card, meanings:[{tr}]});
+  assert.equal(match('en', 'armchair', 'koltuk')?.id, 'armchair');
+  assert.equal(match('de', 'Kissen', 'yastık')?.id, 'cushion');
+  assert.equal(match('en', 'flour', 'buğday unu, un')?.id, 'flour');
+  assert.equal(match('en', 'flour', 'hamur işi ürünü, fırın ürünü, somun'), undefined);
+  assert.equal(match('de', 'See', 'gölge'), undefined);
+  assert.equal(readyCard('de','die See'), undefined);
+  assert.equal(readyCard('de','der See').meanings[0].tr, 'göl');
+});
+
 test('Updates wait for active picture rounds, including a quiz from a list', async () => {
   const { IN_USE } = await import('../js/updates.js');
   assert.ok(IN_USE.test('#/resimli-oyun'));
