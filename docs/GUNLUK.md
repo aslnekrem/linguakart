@@ -12,6 +12,11 @@ Biçim:
 
 ---
 
+## 2026-12-20 · Codex · 2.33.0 yayını
+- Kullanıcı bundan sonra hazır sürümlerin bekletilmeden yayımlanmasını istedi. Karar devir belgesinde.
+- Uygulama kodu değişmedi. Mantık 65/65, tam tarayıcı seti 963/963, Android oyun testleri 84/84 geçti.
+  Gerçek telefonda denenmedi.
+
 ## 2026-12-20 · Codex · 2.33.0 (yerel, yayımlanmadı)
 - Kullanıcının beğendiği çiçekçi ve oturma odasıyla aynı tarzda üretilen kamp ve fırın da oyuna eklendi.
   Dört yeni sahne Quiz'de ilk sırada. Önceki üç sahne ve eski çalışma masası bağlantısı korunuyor.
