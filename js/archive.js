@@ -3,12 +3,17 @@
 // antonyms, family, five examples (A1–B2), optional note. Lists use ; and bilingual pairs use =.
 import { nouns } from './archive/de-codex-01.js';
 import { verbs, adjectives, adverbs } from './archive/de-claude-01.js';
+import { nouns as nouns02, phrases } from './archive/de-codex-02.js';
+import { verbs as verbs02, adjectives as adjectives02, adverbs as adverbs02 } from './archive/de-claude-02.js';
 import { deskItem, labelOf, readyCard } from './desk.js';
 import { EXAMPLE_LEVELS } from './model.js';
 import { CARD_RULES_VERSION } from './prompts.js';
 
 const index = new Map();
-for (const [pos, rows] of Object.entries({ Nomen: nouns, Verb: verbs, Adjektiv: adjectives, Adverb: adverbs })) {
+for (const [pos, rows] of Object.entries({
+  Nomen: [...nouns, ...nouns02], Verb: [...verbs, ...verbs02],
+  Adjektiv: [...adjectives, ...adjectives02], Adverb: [...adverbs, ...adverbs02], Ausdruck: phrases,
+})) {
   for (const row of rows) {
     const label = row[0], key = label.toLowerCase();
     const entry = { label, pos, row, tr: row[5].split(';')[0].split('=')[1] };
@@ -16,6 +21,11 @@ for (const [pos, rows] of Object.entries({ Nomen: nouns, Verb: verbs, Adjektiv: 
     index.set(key.replace(/^(der|die|das|sich) /, ''), entry);
   }
 }
+
+// Alternative spellings of the same expression should open one and the same card.
+for (const [alias, key] of [
+  ['zuhause', 'zu hause'], ['infrage kommen', 'in frage kommen'], ['gerne geschehen', 'gern geschehen'],
+]) index.set(alias, index.get(key));
 
 // Avoid a few unambiguous wrong readings in books. No guessing at stems or articles.
 function differentSense(lang, key, sentence) {
@@ -27,6 +37,10 @@ function differentSense(lang, key, sentence) {
   if (key === 'leben') return /\b(?:[Dd]as|[Ii]m|[Dd]em|[Mm]ein|[Ss]ein|[Ii]hr|[Uu]nser) Leben\b/.test(sentence);
   if (key === 'weiß') return /\b(?:ich|er|sie|es|man|wer) weiß(?!\p{L})|\bweiß (?:ich|er|sie|es|man)\b/iu.test(sentence);
   if (key === 'liebe') return /\b(?:[Ii]ch liebe|[Ll]iebe ich)\b/.test(sentence);
+  if (key === 'zuhause') return /\b(?:[Dd]as|[Ee]in|[Mm]ein|[Ss]ein|[Ii]hr|[Uu]nser|neues) Zuhause\b/.test(sentence);
+  if (key === 'sein') return /\b[Ss]ein (?!Sie\b)\p{Lu}/u.test(sentence);
+  if (key === 'wissen') return /\b(?:[Dd]as|[Dd]em|[Mm]ein|[Ss]ein|[Ii]hr|[Uu]nser) Wissen\b/.test(sentence);
+  if (key === 'bitte') return /\bbitte\b|^Bitte\b(?! (?:um|an)\b)/.test(sentence);
   if (key === 'meinen') return /\bmeinen (?!Sie\b)\p{Lu}/u.test(sentence);
   if (key === 'kosten') return /\b(?:[Dd]ie|[Dd]en|[Dd]er|[Aa]lle) Kosten\b/.test(sentence);
   return false;
@@ -53,7 +67,7 @@ export function archiveCard(lang, asked, sourceSentence) {
   const { row, pos, label } = entry;
   const [, forms, level, frequency, ipa, definitions, phrases, synonyms, antonyms, family] = row;
   const [usage, ...collocations] = list(phrases);
-  const word = label.replace(/^(der|die|das) /, '');
+  const word = pos === 'Nomen' ? label.slice(label.indexOf(' ') + 1) : label;
   const grammar = {};
   if (pos === 'Nomen') {
     grammar.article = label.split(' ')[0];

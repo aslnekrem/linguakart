@@ -16,7 +16,9 @@ export const QUOTA_QUEUED = 'Gemini’nin bugünkü ücretsiz sınırı doldu; k
 export function remainingWords(words, items) {
   const got = new Set(items.filter(i => i.card).flatMap(i => [i.asked, i.card.word, displayWord(i.card)])
     .filter(Boolean).map(w => w.toLowerCase()));
-  return words.filter(w => !got.has(w.toLowerCase()) && !state.byKey.has(cardKey({ word: w, lang: state.lang })));
+  // prepareCards can merge several spellings into one local card with a single "asked" value.
+  return words.filter(w => !got.has(w.toLowerCase()) && !got.has(archiveEntry(state.lang, w)?.label.toLowerCase())
+    && !state.byKey.has(cardKey({ word: w, lang: state.lang })));
 }
 
 /** The card of a typed word, if there is one: same key, same shown form ("der See"), or "sich …" for a German verb

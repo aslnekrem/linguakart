@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (2.35.0 yayını, 20.12.2026)
+# LinguaKart — Devir teslim (2.36.0 yayını, 21.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.35.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.36.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -35,12 +35,13 @@ kullan. Bu seçenekler mevcut Pro oturumunda kısa bir denemede çalıştı. Ön
 Sonnet kullanıldı. Kart metinlerini iletmek için Claude’un proje dosyalarına yazma yetkisi gerekmez.
 Kullanıcı iş birliğini kolaylaştırmak istiyor. Ek erişim gerekirse ilgili dosya ve işle sınırlı tut.
 
-**Kaldığımız yer (2.35.0).** Almanca 01 tamamlandı. 250 isim, 140 fiil, 70 sıfat ve 40 zarf var.
-Daha önceki 100 resimli Almanca kart bu 500’e dahil değil. Kullanıcı arşive devam etmek istediğinde sıradaki
-paket Almanca 02. Bu kez önce 600 mevcut kelimeyi ve artikel/dönüşlü biçimlerini dışarıda bırak. Yeni kelimeler
-için gündelik konuşmada eksik kalan sık fiilleri ve pratik kalıpları değerlendir. Yeni içerik arşiv dizinine ayrı
-dosyalarda eklenebilir. Eklenen her grup için birim testinde sayı, çakışma, içerik ve bağlantısız hazırlamayı denetle.
-İlk grupta Claude Code yalnız kelime ve hazırlanan metinleri işledi. Proje dosyalarını tek geliştirici düzenledi.
+**Kaldığımız yer (2.36.0).** Almanca 01 ve 02 tamamlandı. 5.000 yeni kart hedefinin 1.000’i hazır.
+Önceki 100 resimli kartla birlikte 1.100 Almanca kart aranabiliyor. Almanca 02 paketinde Codex 200 isim ve
+50 kalıp, Claude Opus 5.5 Extra High 150 fiil, 75 sıfat ve 25 zarf hazırladı. İki taraf birbirinin metinlerini
+kontrol etti. Claude Code yalnız kelime ve kart metinlerini işledi. Proje dosyalarını yalnız Codex düzenledi.
+Sıradaki paket Almanca 03. Önce mevcut kartları, artikelsiz ve “sich”siz biçimleri ve alternatif yazımları
+dışarıda bırak. Yeni dosyaları arşiv dizinine ekle. Birim testinde sayıyı, çakışmaları, içeriği ve bağlantısız
+hazırlamayı denetle. Her 500 kartlık paketi tek başına içe aktarma sınırında test et.
 Bu iş bölümü uygulamaya abonelikle giriş eklemez. Kişisel kartları, kullanıcı metinlerini veya yedekleri paylaşma.
 
 **19.12.2026 önceliği.** Kullanıcı önce hataların bulunup giderilmesini, ardından uygulamanın kolay anlaşılır, kolay
@@ -458,8 +459,10 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   `js/screens/desk.js` ilk denemeyi puanlar, yalnız biten ilk turdaki kişisel kartları tekrar takvimine yazar.
   Düzeltme turu tekrar kaydı oluşturmaz. İlk kez eklenen kartlar geriye dönük puanlanmaz. Oyun açıkken
   `updates.js` içindeki `IN_USE` sessiz sürüm geçişini erteler. Tur sırasında arka plana geçiş t19'da sınanır.
-- **Almanca arşiv (2.35.0).** `js/archive.js` resimli kartlarla iki Almanca dosyayı ortak bir dizinde arar.
-  `js/archive/de-codex-01.js` isimleri, `js/archive/de-claude-01.js` diğer türleri içerir. Satır sırası
+- **Almanca arşiv (2.36.0).** `js/archive.js` resimli kartlarla dört Almanca dosyayı ortak bir dizinde arar.
+  `js/archive/de-codex-01.js` ve `de-codex-02.js` isimleri, ikincisi ayrıca kalıpları (`Ausdruck`) içerir.
+  `de-claude-01.js` ve `de-claude-02.js` fiilleri, sıfatları ve zarfları içerir. “zu Hause” ile “zuhause” gibi
+  alternatif yazımlar tek karta yönlenir. Bir kalıp eklenirken boşluklar kelimeleri ayırmaz. Satır sırası
   etiket, çekimler, seviye, sıklık, IPA, anlamlar, kalıplar, eş ve zıt anlamlılar, aile, A1–B2 beş örnek, ipucu.
   İki dil eşittir işaretiyle, liste öğeleri noktalı virgülle ayrılır. İlk kalıp kullanım, diğerleri sözcük
   birliktelikleridir. `archiveEntry` eşleşmeyi bulur, `archiveCard` yalnız istenen kartı oluşturur.
@@ -709,6 +712,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.36.0 | 500 yeni Almanca kartın 50’si günlük konuşma kalıbı. Resimli kartlarla birlikte toplam 1.100 |
 | 2.35.0 | 500 yeni Almanca kart. Hazır kelimeler için bağlantısız liste seçimi ve kitap cümlelerinin saklanması |
 | 2.34.0 | Çiftlik, sınıf ve atölye. Her dilde 100 hazır kart ve 500 örnek cümle |
 | 2.33.0 | Çiçekçi, kamp, fırın ve oturma odasıyla her dilde 40 yeni hazır kart |

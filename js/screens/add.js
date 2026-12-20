@@ -85,7 +85,7 @@ export function render(ctx) {
     if (n > 3 && !await confirmBox(`Kutudaki ${n} kelime silinsin mi? Kartların etkilenmez, yalnız bu kutu boşalır.`, { ok: 'Kutuyu boşalt' })) return;
     ta.value = ''; retryWords = []; allChips = false; update(); ta.focus({ preventScroll: true });
   } }, icon('close'), 'Hepsini sil');
-  let freshWords = [], knownCards = [], retryWords = [];
+  let freshWords = [], knownCards = [], knownWords = [], retryWords = [];
   const dropFromBox = words => { const gone = new Set(words); ta.value = entriesOf().filter(w => !gone.has(w)).join('\n'); };
 
   // ----- "Listeye de ekle" -----
@@ -114,9 +114,9 @@ export function render(ctx) {
     if (taskRunning(REVIEW)) { getTask(REVIEW).stop(); return; }
     // words that already have a card go into the chosen list at once (no AI needed)
     if (listId && knownCards.length) {
-      const n = knownCards.length;
+      const n = knownCards.length, selected = knownWords;
       await addToList(listId, knownCards.map(c => c.id));
-      dropFromBox(entriesOf().filter(w => knownCards.some(c => sameWord(c, w))));
+      dropFromBox(selected);
       update();
       if (!freshWords.length || (!auto && !availableHere().length)) { toast(`${n} kelime “${listName()}” listesine eklendi.`); drawListSel(); doneFlash(autoBtn, 'Eklendi'); return; }
     }
@@ -201,8 +201,6 @@ export function render(ctx) {
         h('div.wr-main', h('span.wr-word', wordText(c)), h('span.wr-tr', c.meanings.find(m => m.tr)?.tr || '')), c.level ? h('span.chip', c.level) : null)))] : []));
   }
 
-  // "verspäten" when "sich verspäten" exists (2.20), German nouns with their article
-  const sameWord = (c, w) => { const x = w.toLowerCase(); return displayWord(c).toLowerCase() === x || c.word.toLowerCase() === x || c.word.toLowerCase() === 'sich ' + x; };
   let allChips = false;
   function update() {
     writeDraft(ta.value);
@@ -214,6 +212,7 @@ export function render(ctx) {
       h('button', { type: 'button', 'aria-label': w + ' kelimesini çıkar', onclick: () => { dropFromBox([w]); update(); } }, '×'))),
       entries.length > SHOW_CHIPS && !allChips ? h('button.wchip.more#add-chips-more', { type: 'button', onclick: () => { allChips = true; update(); } }, `+${entries.length - SHOW_CHIPS} kelime daha`) : null);
     freshWords = found.filter(([, c]) => !c).map(([w]) => w);
+    knownWords = found.filter(([, c]) => c).map(([w]) => w);
     knownCards = [...new Set(found.map(([, c]) => c).filter(Boolean))];
     const known = entries.length - freshWords.length;
     info.textContent = !entries.length ? `Her satıra bir kelime veya ifade. Virgülle de ayırabilirsin (en fazla ${MAX_ENTRIES}).`

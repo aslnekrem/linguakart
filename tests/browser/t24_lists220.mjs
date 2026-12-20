@@ -133,23 +133,23 @@ export default async function () {
   // typing: a change in the lists while the box is open keeps the focus and the text (the keyboard stays)
   await openNew();
   t.check('“Yeni kelime ekle”: kutu odakta kalır (pencerenin × düğmesine kaymaz; iPhone klavyesi açık kalır)', (await t.eval(`document.activeElement?.id`)) === 'list-add-input', await t.eval(`document.activeElement?.id || document.activeElement?.className`));
-  await t.type('#list-add-input', 'Bahnhofsuhr, Fahrplan');
+  await t.type('#list-add-input', 'Bahnhofsuhr, Fahrziel');
   await t.eval(`import('./js/state.js').then(s => s.saveList({ ...s.state.lists.find(l => l.id === '${list.id}') })).then(() => 1)`); await t.sleep(200);
-  t.check('liste değişince yazılan kutu yerinde (odak ve yazı)', (await t.eval(`document.activeElement?.id === 'list-add-input' && document.activeElement.value === 'Bahnhofsuhr, Fahrplan'`)) === true);
+  t.check('liste değişince yazılan kutu yerinde (odak ve yazı)', (await t.eval(`document.activeElement?.id === 'list-add-input' && document.activeElement.value === 'Bahnhofsuhr, Fahrziel'`)) === true);
   await t.eval(enter);
   const added = await t.waitFor(`/2 kart eklendi/.test(document.querySelector('#jobbar')?.textContent || '') ? 1 : null`, 8000);
   await t.waitFor(`document.querySelector('.sheet') ? null : 1`, 2000); // 2.29: the box closes after its short check mark
-  t.check('yeni kelimelerin kartı hazırlandı ve listeye girdi (“Ekle” ile, kutu kapandı; çubukta sonuç)', !!added && (await t.eval(listCards(reise))).join() === 'Hafen,Bahnhofsuhr,Fahrplan' && (await t.eval('window.__calls')) === calls + 1 && !(await t.exists('.sheet')), await t.text('#jobbar'));
+  t.check('yeni kelimelerin kartı hazırlandı ve listeye girdi (“Ekle” ile, kutu kapandı; çubukta sonuç)', !!added && (await t.eval(listCards(reise))).join() === 'Hafen,Bahnhofsuhr,Fahrziel' && (await t.eval('window.__calls')) === calls + 1 && !(await t.exists('.sheet')), await t.text('#jobbar'));
   await t.click('#jobbar-close');
   t.check('liste ekranı: 3 satır, “3 kart · 3 son eklenen”, Kart çalış / Quiz / Hikâye yaz', (await t.eval(`document.querySelectorAll('#list-words .word-row').length`)) === 3 && (await t.text('.screen-head .sub')) === '3 kart · 3 son eklenen'
     && await t.exists('#list-study') && await t.exists('#list-quiz') && await t.exists('#list-story') && !(await t.exists('#list-words .icon-btn')), await t.text('.screen-head .sub'));
   t.check('üç düğme tek satırda, iki satıra kaymıyor', await t.eval(`(() => { const r = ['#list-study', '#list-quiz', '#list-story'].map(s => document.querySelector(s).getBoundingClientRect()); return r.every(x => Math.abs(x.top - r[0].top) < 2 && x.height < 90); })()`));
-  // 2.22.6: the words of a list in alphabetical order (added: Hafen, Bahnhofsuhr, Fahrplan); a dot only on words of the last 3 days
+  // 2.22.6: the words of a list in alphabetical order (added: Hafen, Bahnhofsuhr, Fahrziel); a dot only on words of the last 3 days
   const rowWords = `[...document.querySelectorAll('#list-words .wr-word')].map(e => e.textContent)`;
-  t.check('listedeki kelimeler alfabetik', (await t.eval(rowWords)).join() === 'Bahnhofsuhr,Fahrplan,Hafen', JSON.stringify(await t.eval(rowWords)));
+  t.check('listedeki kelimeler alfabetik', (await t.eval(rowWords)).join() === 'Bahnhofsuhr,Fahrziel,Hafen', JSON.stringify(await t.eval(rowWords)));
   await t.eval(`import('./js/state.js').then(async s => { const c = s.state.cards.find(x => x.word === 'Hafen'); c.createdAt = Date.now() - 10 * 864e5; await s.saveList({ ...s.state.lists.find(l => l.id === '${reise}') }); return 1; })`); await t.sleep(200);
   const dots = await t.eval(`[...document.querySelectorAll('#list-words .wr-word')].map(e => e.textContent + ':' + !!e.querySelector('.new-dot'))`);
-  t.check('yalnız son 3 günde eklenenlerde küçük işaret', dots.join() === 'Bahnhofsuhr:true,Fahrplan:true,Hafen:false' && (await t.text('.screen-head .sub')) === '3 kart · 2 son eklenen', dots.join() + ' | ' + await t.text('.screen-head .sub'));
+  t.check('yalnız son 3 günde eklenenlerde küçük işaret', dots.join() === 'Bahnhofsuhr:true,Fahrziel:true,Hafen:false' && (await t.text('.screen-head .sub')) === '3 kart · 2 son eklenen', dots.join() + ' | ' + await t.text('.screen-head .sub'));
   await t.shot('liste_kelime_ekle');
   // a second word typed while the first is being prepared waits in line
   await t.eval('window.__slow = 1500; 1');

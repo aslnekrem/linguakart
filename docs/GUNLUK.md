@@ -12,6 +12,16 @@ Biçim:
 
 ---
 
+## 2026-12-21 · Codex ve Claude · 2.36.0 yayını
+- Almanca 02 için Codex 200 isim ve 50 kalıp, Claude Opus 5.5 Extra High 150 fiil, 75 sıfat ve 25 zarf
+  hazırladı. Karşılıklı dil kontrolünden sonra 500 kart ve 2.500 çevirili örnek eklendi. Resimlilerle 1.100 kart hazır.
+- Eşdeğer yazımların iki kart oluşturması, eksik sayılması ve listeye eklenince kutuda kalması önlendi.
+  Kitapta “sein Haus”, “das Wissen”, “mein Zuhause” ve “bitte” gibi kullanımlar için anlam kontrolü eklendi.
+  Bağlantı testinde artık yerel olan Fahrplan yerine Fahrziel kullanıldı.
+- Mantık 80/80, iPhone görünümünde tam tarayıcı seti 1.013/1.013 (39 dosya), Android görünümünde
+  bağlantısız arşiv testi 19/19 geçti. Gemini yanıtları taklit edildi. Gerçek telefonda denenmedi.
+- Sırada Almanca 03 var. Çekimli biçimler ve bağlama göre anlam ayrımı hâlâ sınırlı.
+
 ## 2026-12-20 · Codex · sürüm yok
 - Claude Code üzerinden Opus 5.5 ve Extra High seçimiyle tek kelimelik deneme geçti. Dosya araçları kapalıydı.
   Sonraki kart çalışmalarının model tercihi devir teslim belgesine yazıldı. İzinler ve uygulama değişmedi.

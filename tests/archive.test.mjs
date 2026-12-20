@@ -2,47 +2,108 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nouns } from '../js/archive/de-codex-01.js';
 import { verbs, adjectives, adverbs } from '../js/archive/de-claude-01.js';
+import { nouns as nouns02, phrases } from '../js/archive/de-codex-02.js';
+import { verbs as verbs02, adjectives as adjectives02, adverbs as adverbs02 } from '../js/archive/de-claude-02.js';
+import { parseWordInput } from '../js/input.js';
 import { archiveCard, archiveEntry } from '../js/archive.js';
 import { prepareCards } from '../js/ai.js';
 import { deskItem, pictureFor } from '../js/desk.js';
 import { displayWord, EXAMPLE_LEVELS, parseCardPack, mentionsWord } from '../js/model.js';
 import { CARD_RULES_VERSION } from '../js/prompts.js';
 
-const rows = [...nouns, ...verbs, ...adjectives, ...adverbs];
+const packs = [
+  { id: '01', groups: [nouns, verbs, adjectives, adverbs], counts: [250,140,70,40] },
+  { id: '02', groups: [nouns02, verbs02, adjectives02, adverbs02, phrases], counts: [200,150,75,25,50] },
+];
+const bareKey = label => label.toLowerCase().replace(/^(der|die|das|sich) /, '');
 
-test('German archive 01 has 500 unique new cards, no scene or lookup collisions', async t => {
+test('German archive lookup keys are unique across packs', () => {
+  const keys = new Set();
+  for (const {groups} of packs) for (const [label] of groups.flat()) {
+    const key = bareKey(label);
+    assert.ok(!keys.has(key), label);
+    keys.add(key);
+  }
+  assert.equal(keys.size, 1000);
+});
+
+for (const {id, groups, counts} of packs) test(`German archive ${id} adds 500 complete offline cards without scene collisions`, async t => {
   const request = t.mock.method(globalThis, 'fetch', () => { throw Error('unexpected network request'); });
-  assert.deepEqual([nouns.length, verbs.length, adjectives.length, adverbs.length], [250,140,70,40]);
+  assert.deepEqual(groups.map(group => group.length), counts);
+  const rows = groups.flat();
   const words = rows.map(([w]) => w);
+  assert.deepEqual(parseWordInput(words.join(', '), 'de'), {entries:words, overflow:0});
   const items = parseCardPack(await prepareCards('de', words), 'de').items;
   assert.equal(request.mock.callCount(), 0);
   assert.equal(items.length, 500);
   for (const [i, {status, card, errors, warnings}] of items.entries()) {
-    const w = words[i], bare = w.replace(/^(der|die|das|sich) /, '');
+    const w = words[i], bare = bareKey(w);
+    assert.equal(rows[i].length,16,w);
+    assert.ok(rows[i].slice(10,15).every(pair => /^[^=]+=[^=]+$/.test(pair)), w);
     assert.equal(status, 'new', w);
     assert.deepEqual([...errors,...warnings], [], w);
     assert.equal(displayWord(card), w);
-    assert.equal(archiveEntry('de', bare.toLowerCase()).label, w);
+    assert.equal(archiveEntry('de', bare).label, w);
     assert.equal(deskItem('de', bare), undefined, w);
     assert.equal(pictureFor(card), undefined, w);
     assert.equal(card.gen, CARD_RULES_VERSION);
     assert.ok(card.ipa && card.frequency && card.level, w);
+    assert.equal(card.meanings.length,rows[i][5].split(';').length,w);
+    assert.ok(card.usage && card.collocations?.length===2,w);
     assert.ok(card.meanings.every(m => m.t && m.tr && !m.tr.includes('=')), w);
     assert.equal(new Set([card.usage, ...card.collocations]).size, 3, w);
     assert.equal(new Set(card.examples.map(e=>e.t)).size, 5, w);
     assert.deepEqual(card.examples.map(e=>e.level), EXAMPLE_LEVELS, w);
     assert.equal(new Set(card.examples.map(e=>e.tr)).size, 5, w);
     const raw = archiveCard('de', w);
+    // Supplement the three printed forms with verified irregular forms in the examples.
+    raw.seen = {
+      wechseln:['wechsle'], üben:['übe'], vergessen:['vergiss'], anfangen:['fängst'], dunkel:['dunkle'],
+      sein:['bin','sind','wäre'], haben:['hast','hättest'], mögen:['möchte'], tun:['tust','tu'],
+      geben:['gib'], werfen:['wirf'], fangen:['fängst'], abgeben:['gib','gibst'], anhalten:['anhält'], sauer:['saure'], bügeln:['bügle'], ansehen:['sieh'],
+      widersprechen:['widersprich','widersprichst'],
+    }[w];
     for (const phrase of [card.usage, ...card.collocations, ...card.examples.map(e=>e.t)]) {
-      // Irregular forms that the general-purpose imported-card filter can't identify yet.
-      const exception = { wechseln:'wechsle', üben:'übe', vergessen:'Vergiss', anfangen:'fängst', dunkel:'dunkle' }[w];
-      assert.ok(mentionsWord(phrase, raw, 'de') || (exception && phrase.includes(exception)), w + ' / ' + phrase);
+      assert.ok(mentionsWord(phrase, raw, 'de'), w + ' / ' + phrase);
     }
     const g = card.grammar;
     if (card.pos === 'Nomen') assert.ok(g.article && g.plural, w);
     if (card.pos === 'Verb') assert.ok(g.praesens && g.praeteritum && g.perfekt, w);
-    if (card.pos === 'Adjektiv' && !['möglich','unmöglich'].includes(w)) assert.ok(g.comparative && g.superlative, w);
+    if (card.pos === 'Adjektiv' && rows[i][1] !== '—') assert.ok(g.comparative && g.superlative, w);
+    if (phrases.includes(rows[i])) {
+      assert.equal(card.pos,'Ausdruck',w);
+      assert.deepEqual(g,{},w);
+    }
   }
+});
+
+test('German 02 distinguishes common book readings and preserves complete phrases', async () => {
+  assert.equal(archiveEntry('de','sein','Er holt sein Fahrrad.'),undefined);
+  assert.equal(archiveEntry('de','sein','Er will pünktlich sein.').label,'sein');
+  assert.equal(archiveEntry('de','Wissen','Das Wissen ist wichtig.'),undefined);
+  assert.equal(archiveEntry('de','wissen','Wir wissen es nicht.').label,'wissen');
+  assert.equal(archiveEntry('de','bitte','Komm bitte mit.'),undefined);
+  assert.equal(archiveEntry('de','Bitte','Bitte geh nach Hause.'),undefined);
+  assert.equal(archiveEntry('de','Bitte','Ich habe eine Bitte.').label,'die Bitte');
+  assert.equal(archiveCard('de','mitkommen').grammar.separable,true);
+  assert.equal(archiveCard('de','ausruhen').grammar.reflexive,true);
+  assert.equal(archiveCard('de','ausruhen').grammar.separable,true);
+  assert.equal(archiveCard('de','sich gewöhnen').grammar.separable,false);
+  for (const [key,label] of [['zuhause','zu Hause'],['infrage kommen','in Frage kommen'],['gerne geschehen','Gern geschehen']]) {
+    assert.equal(archiveEntry('de',key).label,label);
+    assert.equal(archiveEntry('en',key),undefined);
+  }
+  const variants = ['zu Hause','zuhause','in Frage kommen','infrage kommen','Gern geschehen','gerne geschehen'];
+  const result = parseCardPack(await prepareCards('de',variants),'de');
+  assert.deepEqual(result.items.map(i=>i.card.word),['zu Hause','in Frage kommen','Gern geschehen']);
+  assert.equal(archiveEntry('de','Zuhause','Das ist mein Zuhause.'),undefined);
+  assert.equal(archiveCard('de','gut').grammar.comparative,'besser');
+  assert.equal(archiveCard('de','die U-Bahn').grammar.plural,'U-Bahnen');
+  const context = { 'sich Zeit nehmen':'Ich möchte mir Zeit nehmen.' };
+  const input = ['Zeit nehmen','sich Zeit nehmen','auf   jeden Fall','Auf jeden Fall'];
+  const { items } = parseCardPack(await prepareCards('de',input,{context}),'de');
+  assert.deepEqual(items.map(i=>i.card.word),['sich Zeit nehmen','auf jeden Fall']);
+  assert.equal(items[0].card.sourceSentence,context['sich Zeit nehmen']);
 });
 
 test('Book context, personal cards, reflexive forms and explicit articles', async () => {

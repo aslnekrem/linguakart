@@ -7,7 +7,9 @@ export default async function () {
     const id = await t.eval("import('./js/state.js').then(s=>s.createList('Yolculuk')).then(l=>l.id)");
     await t.go('#/ekle',600);
     t.check('boş koleksiyon kendiliğinden dolmaz', (await t.db('cards','de')).length===0);
-    t.check('iki arşiv dosyası çevrimdışı hazır', await t.eval("Promise.all(['codex','claude'].map(n=>caches.match('./js/archive/de-'+n+'-01.js').then(r=>r?.ok))).then(a=>a.every(Boolean))")===true);
+    t.check('iki paketin dört arşiv dosyası çevrimdışı hazır', await t.eval(`Promise.all(
+      ['codex-01','claude-01','codex-02','claude-02'].map(n=>caches.match('./js/archive/de-'+n+'.js').then(r=>r?.ok))
+    ).then(a=>a.every(Boolean))`)===true);
     await t.b.send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     // The local backup server's HEAD probe runs on every boot. Record just that failed
     // request so unrelated network errors and any attempt to fetch cards still fail this test.
@@ -55,6 +57,26 @@ export default async function () {
     t.check('mevcut kart için bağlantı istenmez', /listeye ekle/.test(await t.text('#add-auto')));
     await t.click('#add-auto');
     t.check('aynı kart ikinci listede', !!await t.waitFor(count+'===7)') && (await t.db('cards','de')).length===7);
+    await t.go('#/liste/'+id,600);
+    await t.click('#list-menu'); await t.menuItem('/Yeni kelime ekle/'); await t.sleep(250);
+    await t.type('#list-add-input','Fahrplan, mitkommen, gut, trotzdem, eine Entscheidung treffen, sich Zeit nehmen');
+    await t.click('#list-add-go');
+    t.check('ikinci paketten beş tür de çevrimdışı eklenir', !!await t.waitFor(count+'===13)'));
+    const cards = await t.db('cards','de');
+    t.check('kalıplar bölünmeden kaydedilir', cards.length===13 && ['eine Entscheidung treffen','sich Zeit nehmen'].every(w=>
+      cards.some(c=>c.word===w && c.pos==='Ausdruck' && c.examples.length===5)));
+    await t.go('#/ekle',600);
+    await t.type('#add-words','zu Hause, zuhause');
+    await t.click('#add-auto');
+    t.check('farklı yazımlar tek kart ekler', !!await t.waitFor(count+'===14)'));
+    t.check('iki yazım da karşılandı', await t.eval(`import('./js/quickadd.js').then(async q=>{
+      const c=(await import('./js/state.js')).state.cards.find(c=>c.word==='zu Hause');
+      return c && !q.remainingWords(['zu Hause','zuhause'],[{card:c,asked:'zu Hause'}]).length;
+    })`)===true);
+    await t.type('#add-words','zuhause');
+    await t.click('#add-auto');
+    t.check('var olan kalıbın diğer yazımı kutuda kalmaz', !!await t.waitFor("document.querySelector('#add-words').value === ''")
+      && (await t.db('cards','de')).length===14);
     t.check('yatay taşma yok', await t.eval('document.documentElement.scrollWidth<=innerWidth')===true);
   } catch(e) { t.check('test tamamlandı',false,String(e)); }
   await t.b.send('Network.emulateNetworkConditions', {offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
