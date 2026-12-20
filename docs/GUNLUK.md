@@ -12,6 +12,11 @@ Biçim:
 
 ---
 
+## 2026-12-20 · Codex · sürüm yok
+- Claude Code üzerinden Opus 5.5 ve Extra High seçimiyle tek kelimelik deneme geçti. Dosya araçları kapalıydı.
+  Sonraki kart çalışmalarının model tercihi devir teslim belgesine yazıldı. İzinler ve uygulama değişmedi.
+- Mantık testleri 77/77 geçti. Yalnız belgeler değiştiği için tarayıcı ve telefon testleri tekrar çalıştırılmadı.
+
 ## 2026-12-20 · Codex ve Claude · 2.35.0 yayını
 - Codex 250 isim, Claude 140 fiil, 70 sıfat ve 40 zarf hazırladı. Karşılıklı kontrol sonrasında
   500 kart eklendi. Önceki 100 resimli kartla birlikte 600 Almanca kelime hazır. Her kartta beş örnek var.

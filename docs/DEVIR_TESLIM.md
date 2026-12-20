@@ -29,6 +29,12 @@ gerekirse 100–200 MB arşiv de değerlendirilebilir. Kullanıcıdan dosya veya
 Arşiv için yeni menü yok. Kişinin kendi kartı öncelikli. Yeni kart gerektiğinde arşivde varsa oradan alınır.
 Kitaptan seçtiği cümle kişisel kartında kalır. Arşiv kelimeleri kendiliğinden listelere, tekrara veya Quiz’e girmez.
 
+**20.12.2026, Claude ile çalışma tercihi.** Kullanıcı LinguaKart için Claude Opus 5.5 Extra High önerdi.
+Yeni kartların hazırlanmasında ve çapraz kontrolde Claude Code çağrılarında `--model claude-opus-5-5 --effort xhigh`
+kullan. Bu seçenekler mevcut Pro oturumunda kısa bir denemede çalıştı. Önceki 500 kartlık grupta Claude tarafında
+Sonnet kullanıldı. Kart metinlerini iletmek için Claude’un proje dosyalarına yazma yetkisi gerekmez.
+Kullanıcı iş birliğini kolaylaştırmak istiyor. Ek erişim gerekirse ilgili dosya ve işle sınırlı tut.
+
 **Kaldığımız yer (2.35.0).** Almanca 01 tamamlandı. 250 isim, 140 fiil, 70 sıfat ve 40 zarf var.
 Daha önceki 100 resimli Almanca kart bu 500’e dahil değil. Kullanıcı arşive devam etmek istediğinde sıradaki
 paket Almanca 02. Bu kez önce 600 mevcut kelimeyi ve artikel/dönüşlü biçimlerini dışarıda bırak. Yeni kelimeler
