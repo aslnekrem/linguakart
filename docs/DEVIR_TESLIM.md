@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (2.34.0 yayını, 20.12.2026)
+# LinguaKart — Devir teslim (2.35.0 yayını, 20.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.34.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.35.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -21,6 +21,21 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 ---
 
 ## 2. Ürün ilkeleri (kullanıcının açıkça istedikleri)
+
+**20.12.2026, kelime arşivi.** Önce Almanca için 5.000 yeni kart hedefleniyor. İngilizceye bundan sonra geçilecek.
+Her güncellemede Codex ve Claude 250’şer kart hazırlayacak. Karşılıklı dil kontrolünden sonra 500 kart tek sürümde
+yayımlanacak. İlk grubun kalitesini değerlendirerek ilerle. Kullanıcı kaliteyi dosya boyutundan daha önemli buluyor,
+gerekirse 100–200 MB arşiv de değerlendirilebilir. Kullanıcıdan dosya veya kelime listesi taşımasını isteme.
+Arşiv için yeni menü yok. Kişinin kendi kartı öncelikli. Yeni kart gerektiğinde arşivde varsa oradan alınır.
+Kitaptan seçtiği cümle kişisel kartında kalır. Arşiv kelimeleri kendiliğinden listelere, tekrara veya Quiz’e girmez.
+
+**Kaldığımız yer (2.35.0).** Almanca 01 tamamlandı. 250 isim, 140 fiil, 70 sıfat ve 40 zarf var.
+Daha önceki 100 resimli Almanca kart bu 500’e dahil değil. Kullanıcı arşive devam etmek istediğinde sıradaki
+paket Almanca 02. Bu kez önce 600 mevcut kelimeyi ve artikel/dönüşlü biçimlerini dışarıda bırak. Yeni kelimeler
+için gündelik konuşmada eksik kalan sık fiilleri ve pratik kalıpları değerlendir. Yeni içerik arşiv dizinine ayrı
+dosyalarda eklenebilir. Eklenen her grup için birim testinde sayı, çakışma, içerik ve bağlantısız hazırlamayı denetle.
+İlk grupta Claude Code yalnız kelime ve hazırlanan metinleri işledi. Proje dosyalarını tek geliştirici düzenledi.
+Bu iş bölümü uygulamaya abonelikle giriş eklemez. Kişisel kartları, kullanıcı metinlerini veya yedekleri paylaşma.
 
 **19.12.2026 önceliği.** Kullanıcı önce hataların bulunup giderilmesini, ardından uygulamanın kolay anlaşılır, kolay
 kullanılır ve görsel olarak özenli olmasını istiyor. Benzer uygulamalardaki güncel gelişmeleri inceleyip somut öneriler sun.
@@ -116,8 +131,7 @@ hazırlayıp uygulamada kalıcı tutmayı da önerdi.
 Kullanıcı 1–5. maddelerle başlamayı onayladı. Bir sahnede 10 kelime, sürükleyip bırakma ve doğru eşleşmeyi gösterme,
 kalıcı hazır kart arşivi ve kitaplardan cümle biriktirme. Kullanıcı ilk örneği incelemek için 2.31.0'ın yayımlanmasını istedi (§7.6). Kullanıcı
 ilk aşamada 100 sahne olasılığını sordu. Örnekleri mutfak, araba, bilgisayar, salon, ofis, toplantı odası, masa üstü,
-sınıf ve kitaplık. Önce ilk sahnenin iPhone'da denenmesi önerildi. 6. maddedeki büyük arşiv (500 sahne ve binlerce kart)
-ileride yavaş yavaş düşünülecek. ChatGPT Plus ile doğrudan giriş konusu soruldu, bu sürümde bağlantı eklenmedi.
+sınıf ve kitaplık. Önce ilk sahnenin iPhone'da denenmesi önerildi. 500 sahne hedefi ileride değerlendirilecek. Kelime arşivine 2.35.0 ile başlandı. ChatGPT Plus ile doğrudan giriş konusu soruldu, bu sürümde bağlantı eklenmedi.
 Kişisel kartlar ve kitaplardan biriken kullanıcı cümleleri depoya girmez.
 
 **Bekliyor (kullanıcı isteyince):** rol yapma sohbeti, dinle ve tekrar et (önce iPhone'da ses tanıma denenmeli), FSRS.
@@ -438,6 +452,17 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   `js/screens/desk.js` ilk denemeyi puanlar, yalnız biten ilk turdaki kişisel kartları tekrar takvimine yazar.
   Düzeltme turu tekrar kaydı oluşturmaz. İlk kez eklenen kartlar geriye dönük puanlanmaz. Oyun açıkken
   `updates.js` içindeki `IN_USE` sessiz sürüm geçişini erteler. Tur sırasında arka plana geçiş t19'da sınanır.
+- **Almanca arşiv (2.35.0).** `js/archive.js` resimli kartlarla iki Almanca dosyayı ortak bir dizinde arar.
+  `js/archive/de-codex-01.js` isimleri, `js/archive/de-claude-01.js` diğer türleri içerir. Satır sırası
+  etiket, çekimler, seviye, sıklık, IPA, anlamlar, kalıplar, eş ve zıt anlamlılar, aile, A1–B2 beş örnek, ipucu.
+  İki dil eşittir işaretiyle, liste öğeleri noktalı virgülle ayrılır. İlk kalıp kullanım, diğerleri sözcük
+  birliktelikleridir. `archiveEntry` eşleşmeyi bulur, `archiveCard` yalnız istenen kartı oluşturur.
+  Artikel belirtilirse doğru olması gerekir. Artikelsiz isim ve “sich” yazılmamış dönüşlü fiil de bulunur.
+  Kitap bağlamında bazı belirgin yanlış eşleşmeler elenir (örn. “Ich weiß” renk değildir). Bu tam bir dilbilgisi
+  çözümleyicisi değildir. Çekimli biçimlerin tümü otomatik tanınmaz. Kişisel kartlar ve kitap sözlüğü korunur.
+  Okuyucu ile kart ekleme kuyruğu Almanca ve İngilizce kelime anahtarlarını cihaz dilinden bağımsız oluşturur.
+  Türkçe cihazda “Innenhof” sözcüğünün “innenhof” ile eşleşmesi t30’da sınanır. Liste adları Türkçe kalır.
+  `tests/archive.test.mjs` ve `tests/browser/t39_archive235.mjs` yeni arşivi, liste ve okuyucu akışını sınar.
 - **Hazır kartlar ve kitap cümleleri (2.31.0).** `ai.prepareCards` önce yerel kartları ayırır. Mevcut kartı yenileme
   ayrı kalır. `addjob` hazır kelimeleri ayrı işler. Anahtarsız karışık girişte hazır kartlar eklenir, diğerleri kutuda kalır.
   Okuyucuda kelimeye basılı tutmak mevcut kartın `bookSentences` alanına benzersiz cümle ekler. Yeni kartın ilk
@@ -678,6 +703,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.35.0 | 500 yeni Almanca kart. Hazır kelimeler için bağlantısız liste seçimi ve kitap cümlelerinin saklanması |
 | 2.34.0 | Çiftlik, sınıf ve atölye. Her dilde 100 hazır kart ve 500 örnek cümle |
 | 2.33.0 | Çiçekçi, kamp, fırın ve oturma odasıyla her dilde 40 yeni hazır kart |
 | 2.32.0 | Mutfak ve plaj, resmin içinde kelimeler ve ayrı kelime testi ayarları |

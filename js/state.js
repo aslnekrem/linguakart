@@ -69,8 +69,8 @@ export async function importCards(items, { listId = null, updateExisting = false
     if (list) { list = { ...list, cardIds: [...ids] }; ops.push({ store: 'lists', put: list }); }
   }
   // Words that now have a card leave the "to prepare" list.
-  const keys = new Set(saved.map(c => c.word.toLocaleLowerCase()));
-  const pending = state.pending.filter(p => !keys.has(String(p.word).toLocaleLowerCase()));
+  const keys = new Set(saved.map(c => c.word.toLowerCase()));
+  const pending = state.pending.filter(p => !keys.has(String(p.word).toLowerCase()));
   if (pending.length !== state.pending.length) ops.push({ store: 'meta', put: { key: 'pending:' + state.lang, value: pending } });
   await db.write(ops);
   for (const c of saved) { const i = state.cards.findIndex(x => x.id === c.id); if (i >= 0) state.cards[i] = c; else state.cards.push(c); }
@@ -216,9 +216,9 @@ export async function addPending(words, source = 'manual', context = {}, listId 
   return pending.size - before;
 }
 export async function removePending(words) {
-  const drop = new Set(words.map(w => w.toLocaleLowerCase()));
-  state.pending = state.pending.filter(p => !drop.has(p.word.toLocaleLowerCase()));
+  const drop = new Set(words.map(w => w.toLowerCase()));
+  state.pending = state.pending.filter(p => !drop.has(p.word.toLowerCase()));
   await db.setMeta('pending:' + state.lang, state.pending); emit('pending');
 }
 export const findCardByWord = word => state.byKey.get(cardKey({ word, lang: state.lang }))
-  || state.cards.find(c => c.word.toLocaleLowerCase() === String(word).toLocaleLowerCase());
+  || state.cards.find(c => c.word.toLowerCase() === String(word).toLowerCase());

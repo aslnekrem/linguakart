@@ -7,7 +7,7 @@ import { parseCardPack, displayWord, cardKey } from './model.js';
 import * as ai from './ai.js';
 import { CARD_RULES_VERSION } from './prompts.js';
 import { isBusy, IN_USE } from './updates.js';
-import { deskItem, labelOf } from './desk.js';
+import { archiveEntry } from './archive.js';
 import { pkey } from './profiles.js';
 
 export const QUOTA_QUEUED = 'Gemini’nin bugünkü ücretsiz sınırı doldu; kelime bekleme listesine alındı, yarın uygulamayı açınca kendiliğinden hazırlanır.';
@@ -26,8 +26,8 @@ export function cardFinder() {
   return w => {
     const exact = state.byKey.get(cardKey({ word: w, lang: state.lang })) || byDisplay.get(w.toLowerCase());
     if (exact || state.lang !== 'de') return exact || null;
-    const item = deskItem('de', w);
-    return (item && byDisplay.get(labelOf(item, 'de').toLowerCase())) ||
+    const item = archiveEntry('de', w);
+    return (item && byDisplay.get(item.label.toLowerCase())) ||
       state.byKey.get(cardKey({ word: 'sich ' + w, lang: 'de' })) || null;
   };
 }

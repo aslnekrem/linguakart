@@ -8,7 +8,7 @@ import { parseWordInput } from '../input.js';
 import * as ai from '../ai.js';
 import { beginTask, onScreen } from '../tasks.js';
 import { cardFinder, queueForTomorrow, aiErrorToast } from '../quickadd.js';
-import { deskItem } from '../desk.js';
+import { archiveEntry } from '../archive.js';
 import { startJob } from '../addjob.js';
 import { previewCards } from './add.js';
 import { wordText, toneClass } from '../cardview.js';
@@ -120,7 +120,8 @@ async function addToThisList(id, raw) {
     }
   }
   if (!ai.hasKey()) {
-    const ready = fresh.filter(w => deskItem(state.lang, w));
+    const context = pendingContext(fresh);
+    const ready = fresh.filter(w => archiveEntry(state.lang, w, context[w]));
     if (ready.length) await startJob(ready.map(w => ({ w, l: id })));
     const rest = fresh.filter(w => !ready.includes(w));
     if (rest.length) { putBack(id, rest); waitingForKey = id; openKeyGuide({ back: 'liste/' + id }); }

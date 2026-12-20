@@ -12,6 +12,17 @@ Biçim:
 
 ---
 
+## 2026-12-20 · Codex ve Claude · 2.35.0 yayını
+- Codex 250 isim, Claude 140 fiil, 70 sıfat ve 40 zarf hazırladı. Karşılıklı kontrol sonrasında
+  500 kart eklendi. Önceki 100 resimli kartla birlikte 600 Almanca kelime hazır. Her kartta beş örnek var.
+- Arşiv Kelime ekle, liste ve okuyucuda çalışır. Kişisel kart korunur. Hazır kartlar için Gemini çağrılmaz.
+  Bağlantısız liste seçimi ve Türkçe cihazda Almanca büyük I ile başlayan kelimelerin işaretlenmesi düzeltildi.
+- İlk taramada bağlantı testleri artık hazır olan kelimeleri kullanıyordu. Örnekleri değiştirdim. Kartın
+  çevrilmesini bekleyen kontrolü ve çevrimdışı açılıştaki yerel sunucu yoklamasının kontrolünü düzelttim.
+- Son testlerde mantık 77/77, iPhone görünümünde tam tarayıcı seti 1.008/1.008 (39 dosya),
+  Android görünümünde t30 ve t39 45/45 geçti. Gemini bağlantısı testlerde taklit edildi.
+- Sonraki grup Almanca 02. Gerçek telefonda denenmedi.
+
 ## 2026-12-20 · Codex · 2.34.0 yayını
 - Kullanıcının çeşitlilik isteğiyle çiftlik, sınıf ve atölye eklendi. Önceki yedi oyun korunuyor.
   Her dilde 100 farklı resimli kart ve Türkçe çevirili 500 örnek cümle var.

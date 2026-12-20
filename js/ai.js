@@ -5,7 +5,7 @@
 import { LANGS, extractJson, keepOwnVerb, tidyCard, applyTurkishFixes } from './model.js';
 import { cardPrompt, reviewPrompt, storyPrompt, scenePrompt, storyPlanPrompt, storyPartPrompt, storySize, CARD_RULES_VERSION } from './prompts.js';
 import { focus } from './profiles.js';
-import { readyCard } from './desk.js';
+import { archiveCard } from './archive.js';
 import { busy } from './updates.js';
 
 export const PROVIDERS = {
@@ -300,7 +300,7 @@ export const prepareCards = (lang, words, opts) => busy(() => prepareCardsNow(la
 async function prepareCardsNow(lang, words, { onProgress, signal, context = null, keepWords = false, bestOnly = false, chunk = CHUNK } = {}) {
   const local = new Map();
   if (!keepWords) words = words.filter(w => {
-    const card = readyCard(lang, w, context?.[w]);
+    const card = archiveCard(lang, w, context?.[w]);
     if (card && (!local.has(card.word) || card.sourceSentence)) local.set(card.word, card);
     return !card;
   });

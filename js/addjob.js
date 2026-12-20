@@ -12,7 +12,7 @@ import { state, onChange, importCards, saveList, removePending, addPending, pend
 import { parseCardPack, displayWord } from './model.js';
 import * as ai from './ai.js';
 import { cardFinder, remainingWords, queueForTomorrow } from './quickadd.js';
-import { deskItem } from './desk.js';
+import { archiveEntry } from './archive.js';
 import { pkey } from './profiles.js';
 
 const key = lang => pkey('lk2.addJob.' + lang);
@@ -63,10 +63,10 @@ export async function startJob(entries, { context = {}, source = 'add' } = {}) {
     J = { v: 1, lang, status: 'running', startedAt: Date.now(), total: 0, left: [], saved: [], existing: [], invalid: [], missing: [], quota: [], lists: [], retries: 0, error: null };
     cache.set(lang, J);
   }
-  const have = new Set(J.left.map(x => x.w.toLocaleLowerCase()));
+  const have = new Set(J.left.map(x => x.w.toLowerCase()));
   const fresh = [];
   for (const { w, l = '' } of entries) {
-    const word = String(w || '').trim(), k = word.toLocaleLowerCase();
+    const word = String(w || '').trim(), k = word.toLowerCase();
     if (!word || have.has(k)) continue;
     have.add(k); fresh.push({ w: word, l: l || '' });
   }
@@ -143,7 +143,8 @@ async function pump() {
     const free = J.left.filter(x => !R.working.has(x.w));
     if (!free.length) return null;
     // Save ready cards separately so a connection failure cannot discard them.
-    const ready = free.filter(x => deskItem(J.lang, x.w));
+    const context = pendingContext(free.map(x => x.w));
+    const ready = free.filter(x => archiveEntry(J.lang, x.w, context[x.w]));
     const pool = ready.length ? ready : free;
     const l = pool[0].l || '', chunk = pool.filter(x => (x.l || '') === l).slice(0, ai.CHUNK);
     chunk.forEach(x => R.working.add(x.w));
@@ -176,8 +177,9 @@ async function batch(J, R, { words, listId }) {
     done(J, known.map(([w]) => w), listId);
   });
   if (!ask.length) return;
-  if (!ai.hasKey() && ask.some(w => !deskItem(J.lang, w))) throw Object.assign(new Error('Yapay zekâ bağlı değil. Profil’den bağlayınca kalan kelimeler hazırlanır.'), { code: 'nokey' });
-  const text = await ai.prepareCards(J.lang, ask, { signal: R.ctrl.signal, context: pendingContext(ask), onProgress: (i, n, phase, x) => {
+  const context = pendingContext(ask);
+  if (!ai.hasKey() && ask.some(w => !archiveEntry(J.lang, w, context[w]))) throw Object.assign(new Error('Yapay zekâ bağlı değil. Profil’den bağlayınca kalan kelimeler hazırlanır.'), { code: 'nokey' });
+  const text = await ai.prepareCards(J.lang, ask, { signal: R.ctrl.signal, context, onProgress: (i, n, phase, x) => {
     if (phase === 'ask') R.model = x; else if (phase === 'wait') R.waitUntil = Date.now() + x * 1000;
     emit();
   } });
@@ -195,7 +197,7 @@ async function batch(J, R, { words, listId }) {
     J.missing.push(...missing.map(w => ({ w, l: listId || '' })));
     done(J, ask, listId);
     // the reader marks the word as "mine" in the text and an open word panel shows "Kartı gör"
-    if (typeof document !== 'undefined') for (const card of saved) document.dispatchEvent(new CustomEvent('lk-card-made', { detail: { key: card.word.toLocaleLowerCase(), card } }));
+    if (typeof document !== 'undefined') for (const card of saved) document.dispatchEvent(new CustomEvent('lk-card-made', { detail: { key: card.word.toLowerCase(), card } }));
   });
 }
 function done(J, words, listId) {

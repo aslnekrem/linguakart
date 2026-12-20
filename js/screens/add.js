@@ -11,7 +11,7 @@ import { parseWordInput, looksLikeSentence, MAX_ENTRIES } from '../input.js';
 import { cardPrompt } from '../prompts.js';
 import * as ai from '../ai.js';
 import { remainingWords, aiErrorToast, queueForTomorrow, waitingForQuota, cardFinder } from '../quickadd.js';
-import { deskItem } from '../desk.js';
+import { archiveEntry } from '../archive.js';
 import { startJob, currentJob, jobActive } from '../addjob.js';
 import { jobPanel } from '../jobview.js';
 import { openKeyGuide } from './keyguide.js';
@@ -71,8 +71,8 @@ export function render(ctx) {
   ta.value = readDraft();
   const entriesOf = () => parseWordInput(ta.value, state.lang).entries;
   const addLines = words => {
-    const have = new Set(entriesOf().map(w => w.toLocaleLowerCase()));
-    const extra = words.filter(w => w && !have.has(w.toLocaleLowerCase()));
+    const have = new Set(entriesOf().map(w => w.toLowerCase()));
+    const extra = words.filter(w => w && !have.has(w.toLowerCase()));
     if (extra.length) ta.value = [ta.value.trim(), ...extra].filter(Boolean).join('\n');
   };
   if (ctx.query.kelime) addLines([ctx.query.kelime.trim()]);
@@ -91,6 +91,7 @@ export function render(ctx) {
   // ----- "Listeye de ekle" -----
   let listId = readList();
   const listSel = h('select.input#add-list', { 'aria-label': 'Listeye de ekle' });
+  const listRow = h('label.field.add-list-row', h('span', 'Listeye de ekle'), listSel);
   const drawListSel = () => listSel.replaceChildren(h('option', { value: '' }, 'Listeye ekleme'),
     ...state.lists.map(l => h('option', { value: l.id, selected: l.id === listId }, `${l.name} (${l.cardIds.length})`)),
     h('option', { value: '__new' }, '+ Yeni liste…'));
@@ -104,9 +105,12 @@ export function render(ctx) {
 
   // ----- connected: one button -----
   const progress = h('p.hint#add-progress', { 'aria-live': 'polite' }); // only for "Eklemeden önce göster"
-  const availableHere = () => freshWords.filter(w => deskItem(state.lang, w));
+  const availableHere = () => {
+    const context = pendingContext(freshWords);
+    return freshWords.filter(w => archiveEntry(state.lang, w, context[w]));
+  };
   const autoBtn = h('button.btn.primary.big.full#add-auto', { type: 'button', onclick: async () => {
-    if (!ai.hasKey() && !availableHere().length) { openKeyGuide({ back: 'ekle' }); return; }
+    if (!ai.hasKey() && !availableHere().length && !(listId && knownCards.length)) { openKeyGuide({ back: 'ekle' }); return; }
     if (taskRunning(REVIEW)) { getTask(REVIEW).stop(); return; }
     // words that already have a card go into the chosen list at once (no AI needed)
     if (listId && knownCards.length) {
@@ -114,7 +118,7 @@ export function render(ctx) {
       await addToList(listId, knownCards.map(c => c.id));
       dropFromBox(entriesOf().filter(w => knownCards.some(c => sameWord(c, w))));
       update();
-      if (!freshWords.length) { toast(`${n} kelime “${listName()}” listesine eklendi.`); drawListSel(); doneFlash(autoBtn, 'Eklendi'); return; }
+      if (!freshWords.length || (!auto && !availableHere().length)) { toast(`${n} kelime “${listName()}” listesine eklendi.`); drawListSel(); doneFlash(autoBtn, 'Eklendi'); return; }
     }
     if (!freshWords.length) { ta.focus(); return; }
     // 2.26: the cards are made by the word job, outside this screen (addjob.js): the words leave the box at once and the
@@ -180,13 +184,13 @@ export function render(ctx) {
       autoBtn.disabled = false;
       return;
     }
+    if ((!freshWords.length || !auto) && listId && knownCards.length) { autoBtn.replaceChildren(icon('list'), `${knownCards.length} kelimeyi listeye ekle`); autoBtn.disabled = false; return; }
     if (!auto) { autoBtn.replaceChildren(icon('spark'), 'Yapay zekâyı bağla (ücretsiz)'); autoBtn.disabled = false; return; }
     if (freshWords.length && freshWords.every(w => retryWords.includes(w))) {
       autoBtn.replaceChildren(icon('repeat'), `Kalan ${freshWords.length} kelimeyi yeniden dene`);
       autoBtn.disabled = false;
       return;
     }
-    if (!freshWords.length && listId && knownCards.length) { autoBtn.replaceChildren(icon('list'), `${knownCards.length} kelimeyi listeye ekle`); autoBtn.disabled = false; return; }
     autoBtn.replaceChildren(icon('plus'), freshWords.length > 1 ? `${freshWords.length} kelimeyi ekle` : 'Ekle'); autoBtn.disabled = !freshWords.length;
   };
   const recent = h('div#add-recent');
@@ -215,6 +219,7 @@ export function render(ctx) {
     info.textContent = !entries.length ? `Her satıra bir kelime veya ifade. Virgülle de ayırabilirsin (en fazla ${MAX_ENTRIES}).`
       : [`${entries.length} kelime`, known ? `${known} tanesi zaten var${listId ? ', listeye eklenir' : ''}` : '', overflow ? `${overflow} tanesi sınırı aştı` : '', entries.some(looksLikeSentence) ? 'sarı olanlar cümle gibi' : ''].filter(Boolean).join(' · ');
     lastPrompt = freshWords.length ? cardPrompt(state.lang, freshWords.slice(0, ai.CHUNK), { focus: focus() }) : ''; boxWords = entries; boxList = listId;
+    listRow.hidden = !auto && !listId && !known && !availableHere().length;
     clearAll.hidden = entries.length < 2;
     drawAutoBtn();
   }
@@ -236,9 +241,9 @@ export function render(ctx) {
   return h(auto ? 'section.screen.add.add-auto' : 'section.screen.add',
     head, job,
     h('div.step.add-box#add-step1', ta, chips, h('div.add-info-row', info, clearAll), waitBox,
-      auto ? h('label.field.add-list-row', h('span', 'Listeye de ekle'), listSel) : null,
+      listRow,
       autoBtn, progress,
-      h('p.hint.center#add-hint', auto ? `Anlamları, biçimleri, kalıpları, örnek cümleleri ve çevirileri ${prov.short} hazırlar. Uzun bir listeyi de yapıştırabilirsin.`
+      h('p.hint.center#add-hint', auto ? `Arşivde bulunmayan kelimeleri ${prov.short} hazırlar. Uzun bir listeyi de yapıştırabilirsin.`
         : 'Hazır kartlar bağlantısız eklenir. Diğer kelimeler için yapay zekâyı bir kez bağlaman yeter.')),
     recent);
 }

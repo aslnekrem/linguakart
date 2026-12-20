@@ -1,6 +1,8 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.35.0', title: '500 yeni Almanca kart', items: [
+    'Kelime eklerken, listende veya kitap okurken hazır kartları internetsiz de kullanabilirsin. Yalnızca seçtiklerin koleksiyonuna eklenir.'] },
   { version: '2.34.0', title: 'Resimli Oyun’da 100 kelime', items: [
     'Çiftlikte hayvanları, sınıfta okul eşyalarını, atölyede aletleri bul. Her dilde 10 sahne ve 100 hazır kart var.'] },
   { version: '2.33.0', title: 'Dört yeni resimli oyun', items: [

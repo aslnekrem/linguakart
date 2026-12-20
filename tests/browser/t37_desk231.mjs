@@ -46,7 +46,8 @@ export default async function () {
     const id = cards.find(c=>c.word==='Tasse')?.id;
     await t.go('#/kelime/'+id);
     await t.click('#cv-toggle');
-    t.check('kartta görsel', await t.exists('.desk-detail'));
+    // The reverse side is mounted at the midpoint of the flip animation.
+    t.check('kartta görsel', !!await t.waitFor("document.querySelector('.desk-detail[aria-label=fincan]')", 2500));
     await t.shot('card');
     const list = await t.eval("import('./js/state.js').then(async m=>{const l=await m.createList('Masa'); await m.saveList({...l,cardIds:m.state.cards.slice(0,3).map(c=>c.id)});return l.id})");
     await t.go('#/liste/' + list);

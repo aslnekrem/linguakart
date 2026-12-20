@@ -2,7 +2,7 @@
 // Pages are exact multiples of the viewport width, so text is never cut and the
 // book-wide page counter is simply scrollWidth / width. Position = chapter + paragraph.
 import { h, icon, sheet, toast, toastShowing, fill, doneFlash } from '../ui.js';
-import { deskItem } from '../desk.js';
+import { archiveEntry } from '../archive.js';
 import { rememberSentence, state, addPending, findCardByWord, createList, saveList } from '../state.js';
 import { backTo, back, go } from '../main.js';
 import { LANGS, displayWord } from '../model.js';
@@ -56,22 +56,23 @@ const NOT_FORMS = /^(hat|ist|sich|haben|sein|die|der|das|am|the|has|have|had|bee
 // separable verb (the second word starts the card's word: aufgeben) is kept as "gab … auf": the particle closes the
 // clause ("Elif gab nicht auf."), see buildLexicon.
 export function cardForms(c) {
-  const g = c.grammar || {}, out = new Set(c.seen || []), word = c.word.toLocaleLowerCase();
+  const g = c.grammar || {}, out = new Set(c.seen || []), word = c.word.toLowerCase();
   for (const k of ['praesens', 'praeteritum', 'perfekt', 'past', 'pastParticiple', 'thirdPerson', 'gerund', 'plural', 'comparative', 'superlative'])
     for (const alt of String(typeof g[k] === 'string' ? g[k] : '').replace(/\([^)]*\)/g, ' ').split(/[,/;]+/)) {
       const words = alt.trim().split(/\s+/).filter(w => w.length > 1 && !NOT_FORMS.test(w));
       if (words.length === 1) { if (words[0].length > 2) out.add(words[0]); }
-      else if (words.length === 2 && c.lang === 'de' && word.startsWith(words[1].toLocaleLowerCase())) out.add(`${words[0]} … ${words[1]}`);
+      else if (words.length === 2 && c.lang === 'de' && word.startsWith(words[1].toLowerCase())) out.add(`${words[0]} … ${words[1]}`);
       else if (words.length > 1) out.add(words.join(' '));
     }
-  return [...out].map(f => f.toLocaleLowerCase()).filter(f => f && f !== word);
+  return [...out].map(f => f.toLowerCase()).filter(f => f && f !== word);
 }
 
 /** lemma -> {display, tr, type, card} from the book glossary and my cards. */
 function buildLexicon(book) {
+  // Match candidates in the book's language even on Turkish devices (Innenhof → innenhof).
   const lex = new Map(), phrases = [];
   const add = (lemma, entry) => {
-    lemma = lemma.trim().toLocaleLowerCase(); if (!lemma) return;
+    lemma = lemma.trim().toLowerCase(); if (!lemma) return;
     const prev = lex.get(lemma);
     lex.set(lemma, { ...prev, ...entry, tr: prev?.tr || entry.tr, card: entry.card || prev?.card, display: prev?.display || entry.display });
     if (lemma.includes(' ')) phrases.push(lemma);
@@ -80,12 +81,12 @@ function buildLexicon(book) {
     const lemma = book.lang === 'de' ? key.replace(/^(der|die|das)\s+/i, '') : key.replace(/^to\s+/i, '');
     add(lemma, { display: key, tr: g.tr, type: g.type });
     // reflexive verbs: "sich freuen" is also found from "freut" (word order varies)
-    if (book.lang === 'de' && /^sich\s+\S+$/i.test(lemma)) add(lemma.replace(/^sich\s+/i, ''), { display: key, tr: g.tr, type: g.type, alias: lemma.toLocaleLowerCase() });
+    if (book.lang === 'de' && /^sich\s+\S+$/i.test(lemma)) add(lemma.replace(/^sich\s+/i, ''), { display: key, tr: g.tr, type: g.type, alias: lemma.toLowerCase() });
   }
   for (const c of state.cards) {
     add(c.word, { display: displayWord(c), tr: c.meanings.find(m => m.tr)?.tr || '', card: c });
-    for (const f of cardForms(c)) add(f, { display: displayWord(c), tr: c.meanings.find(m => m.tr)?.tr || '', card: c, alias: c.word.toLocaleLowerCase() });
-    if (c.lang === 'de' && /^sich\s+\S+$/i.test(c.word)) add(c.word.replace(/^sich\s+/i, ''), { display: c.word, tr: c.meanings.find(m => m.tr)?.tr || '', card: c, alias: c.word.toLocaleLowerCase() });
+    for (const f of cardForms(c)) add(f, { display: displayWord(c), tr: c.meanings.find(m => m.tr)?.tr || '', card: c, alias: c.word.toLowerCase() });
+    if (c.lang === 'de' && /^sich\s+\S+$/i.test(c.word)) add(c.word.replace(/^sich\s+/i, ''), { display: c.word, tr: c.meanings.find(m => m.tr)?.tr || '', card: c, alias: c.word.toLowerCase() });
   }
   // word -> phrases containing it, each with a ready regex (first word may be inflected:
   // "looking forward to"). \p{L} keeps umlauts and ß inside words.
@@ -110,7 +111,7 @@ function buildLexicon(book) {
 function lookup(lexicon, token, paragraph, lang, offset = -1) {
   const cands = candidates(token, lang);
   let text = lexicon.lowerCache.get(paragraph);
-  if (text === undefined) { text = paragraph.toLocaleLowerCase(); if (lexicon.lowerCache.size > 2000) lexicon.lowerCache.clear(); lexicon.lowerCache.set(paragraph, text); }
+  if (text === undefined) { text = paragraph.toLowerCase(); if (lexicon.lowerCache.size > 2000) lexicon.lowerCache.clear(); lexicon.lowerCache.set(paragraph, text); }
   for (const c of cands) for (const { ph, re } of lexicon.byWord.get(c) || []) {
     re.lastIndex = 0;
     for (const m of text.matchAll(re)) if (offset < 0 || (offset >= m.index && offset < m.index + m[0].length)) return { lemma: ph, ...lexicon.lex.get(ph) };
@@ -143,7 +144,7 @@ const secs = ms => `${Math.max(0, Math.round(ms / 1000))} sn`;
 function wordJob(key) {
   const J = currentJob();
   if (!J || !key) return null;
-  const same = x => x.w.toLocaleLowerCase() === key;
+  const same = x => x.w.toLowerCase() === key;
   if (J.missing.some(same)) return { busy: false, text: 'Kart hazırlanamadı. Yeniden deneyebilirsin.', again: 'Yeniden dene' };
   if (!J.left.some(same)) return null;
   if (J.status === 'running') {
@@ -205,7 +206,7 @@ export async function render(ctx) {
       for (const m of text.matchAll(WORD_RE[L])) {
         if (m.index > last) para.append(text.slice(last, m.index));
         const hit = lookup(lexicon, m[0], text, L, m.index);
-        const key = hit?.lemma || m[0].toLocaleLowerCase();
+        const key = hit?.lemma || m[0].toLowerCase();
         para.append(h('span.w', { class: [hit ? (hit.card ? 'mine' : 'gl') : '', marks.has(key) ? 'marked' : ''].filter(Boolean).join(' ') || null }, m[0]));
         last = m.index + m[0].length;
       }
@@ -382,7 +383,7 @@ export async function render(ctx) {
     const { key, card } = e.detail || {};
     if (card) {
       lexicon = buildLexicon(book);
-      const forms = new Set([card.word.toLocaleLowerCase(), ...cardForms(card).flatMap(f => [f, ...f.split(/\s+/)])]); // the words of "gab … auf" too
+      const forms = new Set([card.word.toLowerCase(), ...cardForms(card).flatMap(f => [f, ...f.split(/\s+/)])]); // the words of "gab … auf" too
       for (const s of flow.querySelectorAll('.w:not(.mine)')) {
         if (!candidates(s.textContent, L).some(x => forms.has(x))) continue;
         if (lookup(lexicon, s.textContent, s.closest('.rd-p').textContent, L, spanOffset(s))?.card) { s.classList.add('mine'); s.classList.remove('gl'); }
@@ -464,14 +465,14 @@ export async function render(ctx) {
     const surface = span.textContent, paragraph = span.closest('.rd-p')?.textContent || '';
     const hit = lookup(lexicon, surface, paragraph, L, spanOffset(span));
     const card = hit?.card || findCardByWord(hit?.lemma || surface);
-    currentKey = hit?.lemma || surface.toLocaleLowerCase();
+    currentKey = hit?.lemma || surface.toLowerCase();
     const word = hit?.lemma?.includes(' ') ? hit.lemma : (hit?.display || surface);
     const sentence = sentenceAt(paragraph, spanOffset(span));
     const context = { [word]: sentence };
-    const inPending = state.pending.some(p => p.word.toLocaleLowerCase() === word.toLocaleLowerCase() && p.sentence);
-    const jobKey = word.toLocaleLowerCase();
+    const inPending = state.pending.some(p => p.word.toLowerCase() === word.toLowerCase() && p.sentence);
+    const jobKey = word.toLowerCase();
     panel.dataset.word = jobKey; lastSpan = span;
-    const ready = deskItem(L, word);
+    const ready = archiveEntry(L, word, sentence);
     const canMake = ready || aiConnected();
     const remembered = card && rememberSentence(card.id, sentence).catch(() => {
       toast('Kitaptaki cümle kaydedilemedi.', 'error');
@@ -482,7 +483,7 @@ export async function render(ctx) {
       h('div.rp-head', h('h3#panel-word', surface),
         ttsSupported() ? h('button.icon-btn#panel-speak', { type: 'button', 'aria-label': 'Dinle', onclick: e => speak(surface, L, e.currentTarget) }, icon('speaker')) : null,
         h('button.icon-btn#panel-close', { type: 'button', 'aria-label': 'Kapat', onclick: () => closePanel() }, icon('close'))),
-      hit && hit.lemma !== surface.toLocaleLowerCase() ? h('p.muted', 'temel biçim: ' + (hit.display || hit.lemma)) : null,
+      hit && hit.lemma !== surface.toLowerCase() ? h('p.muted', 'temel biçim: ' + (hit.display || hit.lemma)) : null,
       h('p.rp-meaning#panel-meaning', hit?.tr || card?.meanings.find(m => m.tr)?.tr || ready?.tr || 'Bu kelimenin anlamı kitabın sözlüğünde ve kartlarında yok.'),
       translateRow(sentence),
       hit?.type ? h('p.muted', hit.type) : null,
@@ -528,7 +529,7 @@ export async function render(ctx) {
     if (on) markSentences.set(currentKey, sentence); else markSentences.delete(currentKey);
     for (const s of flow.querySelectorAll('.w')) {
       const hit = lookup(lexicon, s.textContent, s.closest('.rd-p').textContent, L, spanOffset(s));
-      if ((hit?.lemma || s.textContent.toLocaleLowerCase()) === currentKey) s.classList.toggle('marked', on);
+      if ((hit?.lemma || s.textContent.toLowerCase()) === currentKey) s.classList.toggle('marked', on);
     }
     panel.querySelector('#panel-mark').textContent = on ? '★ İşareti kaldır' : '☆ İşaretle';
     savePosition();
@@ -546,7 +547,7 @@ export async function render(ctx) {
       h('div.segmented', SIZES.map(s => h('button', { type: 'button', class: s === size ? 'on' : '', onclick: async () => { size = s; flow.className = 'rd-flow size-' + s; await db.setMeta('readerSize', s); close2(); relayout(); } }, { s: 'Küçük', m: 'Orta', l: 'Büyük' }[s]))),
       h('h3', `İşaretlediğim kelimeler (${marks.size})`),
       marks.size ? h('div', h('ul.marked-list', [...marks].map(k => h('li', h('strong', lexicon.lex.get(k)?.display || k), ' — ', lexicon.lex.get(k)?.tr || '?'))),
-        h('button.btn.primary.full#reader-make-marked', { type: 'button', onclick: () => { close2(); makeMarked(); } }, aiConnected() || [...marks].some(k => deskItem(L, lexicon.lex.get(k)?.display || k)) ? `Kartlarını yap (${marks.size})` : `Hazırlama listesine ekle (${marks.size})`),
+        h('button.btn.primary.full#reader-make-marked', { type: 'button', onclick: () => { close2(); makeMarked(); } }, aiConnected() || [...marks].some(k => archiveEntry(L, lexicon.lex.get(k)?.display || k, markSentences.get(k))) ? `Kartlarını yap (${marks.size})` : `Hazırlama listesine ekle (${marks.size})`),
         h('p.hint', `Kartlar “${book.title}” listesine de eklenir.`))
         : h('p.muted', 'Bir kelimeye basılı tutup “İşaretle” dersen burada görünür.'),
       h('button.btn.ghost.full#reader-restart', { type: 'button', onclick: () => { close2(); restart(); } }, 'Baştan başla'),
@@ -595,7 +596,7 @@ export async function render(ctx) {
     const context = Object.fromEntries(todo.map((k, i) => [words[i], markSentences.get(k)]).filter(([, s]) => s));
     if (!words.length) { toast(`İşaretlediğin kelimelerin hepsinin kartı var; “${list.name}” listesine eklendi.`, 'ok', 5000); return; }
     if (!aiConnected()) {
-      const ready = words.filter(w => deskItem(L, w));
+      const ready = words.filter(w => archiveEntry(L, w, context[w]));
       if (ready.length) await startJob(ready.map(w => ({ w, l: list.id })), { context, source: 'story' });
       if (ready.length === words.length) return;
       const n = await addPending(words.filter(w => !ready.includes(w)), 'story', context, list.id);

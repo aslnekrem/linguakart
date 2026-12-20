@@ -1,0 +1,62 @@
+import { start } from './harness.mjs';
+
+export default async function () {
+  const t = await start('archive235', { width:393, height:852 });
+  try {
+    await t.open('#/kartlar', {lang:'de'});
+    const id = await t.eval("import('./js/state.js').then(s=>s.createList('Yolculuk')).then(l=>l.id)");
+    await t.go('#/ekle',600);
+    t.check('boş koleksiyon kendiliğinden dolmaz', (await t.db('cards','de')).length===0);
+    t.check('iki arşiv dosyası çevrimdışı hazır', await t.eval("Promise.all(['codex','claude'].map(n=>caches.match('./js/archive/de-'+n+'-01.js').then(r=>r?.ok))).then(a=>a.every(Boolean))")===true);
+    await t.b.send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    // The local backup server's HEAD probe runs on every boot. Record just that failed
+    // request so unrelated network errors and any attempt to fetch cards still fail this test.
+    await t.b.send('Page.addScriptToEvaluateOnNewDocument', {source:`{
+      const realFetch = window.fetch;
+      window.fetch = async (url, opts) => {
+        if (url !== './version.json' || opts?.method !== 'HEAD') return realFetch(url,opts);
+        try { return await realFetch(url,opts); }
+        catch (error) { window.__offlineProbeFailed = !navigator.onLine; throw error; }
+      };
+    }`});
+    await t.b.send('Page.reload');
+    await t.sleep(1000);
+    t.check('ağ kapalıyken uygulama açılır', !!await t.waitFor("!navigator.onLine && document.querySelector('#add-words')"));
+    if (await t.eval('window.__offlineProbeFailed === true')) {
+      const probe = t.b.log.findIndex(l=>l.kind==='NETFAIL' && l.text==='net::ERR_INTERNET_DISCONNECTED Fetch');
+      if (probe >= 0) t.b.log.splice(probe,1);
+    }
+    await t.type('#add-words','Bahnhof, anrufen, schön, gern, Sonderfahrt');
+    t.check('bağlantı olmadan hazır kartların sayısı', /4 hazır/.test(await t.text('#add-auto')));
+    await t.eval(`(()=>{const s=document.querySelector('#add-list');s.value='${id}';s.dispatchEvent(new Event('change'));return 1})()`);
+    await t.click('#add-auto');
+    const count = `import('./js/state.js').then(s=>s.state.lists.find(l=>l.id==='${id}').cardIds.length`;
+    t.check('dört farklı türden kart seçili listeye gider', !!await t.waitFor(count+'===4)'));
+    t.check('diğer kelime kaybolmadı', await t.eval("document.querySelector('#add-words').value.trim()")==='Sonderfahrt');
+    const mine = await t.eval("import('./js/state.js').then(async s=>{const c=s.state.cards.find(x=>x.word==='Bahnhof');await s.updateCard({...c,note:'Kendi notum',edited:true,learned:true});return c.id})");
+    await t.go('#/liste/'+id,600);
+    await t.click('#list-menu'); await t.menuItem('/Yeni kelime ekle/'); await t.sleep(250);
+    await t.type('#list-add-input','der Bahnhof, beeilen, die Fahrkarte');
+    await t.click('#list-add-go');
+    t.check('liste içinden eklemede mevcut kart çoğaltılmaz', !!await t.waitFor(count+'===6)') && (await t.db('cards','de')).length===6);
+    const own = (await t.db('cards','de')).find(c=>c.id===mine);
+    t.check('kişisel not, kimlik ve öğrenme durumu korunur', own?.note==='Kendi notum' && own?.learned);
+    await t.eval("import('./js/db.js').then(db=>db.put('books',{id:'de-arch',lang:'de',title:'Unterwegs',chapters:[{title:'Unterwegs',blocks:['Hier ist der Zug. Der Zug ist neu.']}],glossary:{},createdAt:Date.now()}))");
+    await t.go('#/oku/de-arch',1000);
+    await t.eval("[...document.querySelectorAll('.rd-p .w')].filter(e=>e.textContent==='Zug').forEach((el,i)=>el.classList.add('zug'+i))");
+    await t.holdEl('.zug0');
+    t.check('kitapta anlamı gösterir', /tren/i.test(await t.text('#panel-meaning')));
+    await t.click('#panel-make'); await t.waitFor("document.querySelector('#panel-card')");
+    await t.click('#panel-close'); await t.holdEl('.zug1'); await t.click('#panel-close');
+    const train=(await t.db('cards','de')).find(c=>c.word==='Zug');
+    t.check('kitap cümleleri kişisel karta eklenir', train?.sourceSentence==='Hier ist der Zug.' && train?.bookSentences?.includes('Der Zug ist neu.'));
+    await t.go('#/ekle',600);
+    await t.type('#add-words','Zug');
+    t.check('mevcut kart için bağlantı istenmez', /listeye ekle/.test(await t.text('#add-auto')));
+    await t.click('#add-auto');
+    t.check('aynı kart ikinci listede', !!await t.waitFor(count+'===7)') && (await t.db('cards','de')).length===7);
+    t.check('yatay taşma yok', await t.eval('document.documentElement.scrollWidth<=innerWidth')===true);
+  } catch(e) { t.check('test tamamlandı',false,String(e)); }
+  await t.b.send('Network.emulateNetworkConditions', {offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+  return t.done();
+}

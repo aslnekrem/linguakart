@@ -32,10 +32,19 @@ const openBook = async (t, id) => { await t.go('#/oku/' + id, 1500); await t.wai
 
 export default async function () {
   const t = await start('reader227');
+  // German words starting with I must also match on a Turkish phone.
+  await t.b.send('Emulation.setLocaleOverride', {locale:'tr_TR'});
   await t.b.send('Page.addScriptToEvaluateOnNewDocument', { source: MOCK });
   await t.open('#/kartlar', { lang: 'de' });
   await t.eval(`localStorage.setItem('lk2.ai', JSON.stringify({ provider: 'gemini', key: 'AIzaTESTKEY12345678901234', models: ['gemini-3.8-flash', 'gemini-3.5-flash-lite'] })); localStorage.setItem('t30.mode', 'ok'); localStorage.setItem('t30.delay', '4000')`);
-  const bookId = await t.eval(`import('./js/migrate.js').then(m => m.sampleBook('de').id)`);
+  // Use words outside the offline archive to exercise remote errors and interrupted requests.
+  const bookId = await t.eval(`import('./js/db.js').then(async db=>{
+    const id = 'reader-retry';
+    await db.put('books',{id,lang:'de',title:'Im Innenhof',createdAt:Date.now(),
+      glossary:{'die Bank':{tr:'bank'},'der Innenhof':{tr:'iç avlu'},'der Schlüsselbund':{tr:'anahtar demeti'}},
+      chapters:[{title:'Der Fund',blocks:['Sie sitzt auf einer Bank im Innenhof. Neben ihr liegt ein Schlüsselbund. Wem gehört er?']}]});
+    return id;
+  })`);
   const bookList = () => t.eval(`import('./js/state.js').then(s => { const l = s.state.lists.find(l => l.bookId === ${JSON.stringify(bookId)}); return l ? { id: l.id, n: l.cardIds.length, ids: l.cardIds } : null; })`);
 
   // ---------- A: "Kartını yap", then leave the book at once: the card still comes ----------
@@ -64,27 +73,28 @@ export default async function () {
 
   // ---------- B: the app is reloaded while the card is made: it goes on, with the sentence ----------
   await t.eval(`localStorage.setItem('t30.delay', '3000')`);
-  await tag(t, 'Park', 't-park');
-  await t.holdEl('.t-park'); await t.click('#panel-make'); await t.sleep(500);
-  const parkSentence = await t.eval(`import('./js/state.js').then(s => s.state.pending.find(p => /Park$/.test(p.word))?.sentence || '')`);
+  t.check('Türkçe cihazda büyük I ile başlayan kelime sözlükte bulunur', await t.eval("[...document.querySelectorAll('.rd-p .gl')].some(s=>s.textContent==='Innenhof')"));
+  await tag(t, 'Innenhof', 't-courtyard');
+  await t.holdEl('.t-courtyard'); await t.click('#panel-make'); await t.sleep(500);
+  const courtyardSentence = await t.eval(`import('./js/state.js').then(s => s.state.pending.find(p => /Innenhof$/.test(p.word))?.sentence || '')`);
   await t.eval(`localStorage.setItem('t30.delay', '400'); location.reload()`); await t.sleep(2500);
   await t.waitFor("document.querySelector('.rd-p .w')", 6000);
   t.check('yeniden açılınca kitap ve iş düğmesi yerinde', (await t.eval('location.hash')).startsWith('#/oku/') && !(await hidden(t, '#job-pill')), await text(t, '#job-pill'));
   const doneB = await t.waitFor(`/1 kart eklendi/.test(document.querySelector('#job-pill')?.textContent || '') ? 1 : null`, 15000);
-  t.check('yeniden açılınca kart kendiliğinden yapıldı', !!doneB && await hasCard(t, 'Park') && (await bookList()).n === 2);
-  t.check('yeniden açıldıktan sonra da cümle gönderildi', !!parkSentence && await t.eval(`(window.__prompts || []).some(p => p.includes(${JSON.stringify(parkSentence.slice(0, 40))}))`), parkSentence);
-  t.check('kelime metinde işaretlendi', await mine(t, 'Park'));
+  t.check('yeniden açılınca kart kendiliğinden yapıldı', !!doneB && await hasCard(t, 'Innenhof') && (await bookList()).n === 2);
+  t.check('yeniden açıldıktan sonra da cümle gönderildi', !!courtyardSentence && await t.eval(`(window.__prompts || []).some(p => p.includes(${JSON.stringify(courtyardSentence.slice(0, 40))}))`), courtyardSentence);
+  t.check('kelime metinde işaretlendi', await mine(t, 'Innenhof'));
 
   // ---------- C: the result in a window; "Tamam" closes it ----------
   await t.click('#job-pill-open'); await t.sleep(400);
-  t.check('düğmeye dokununca pencere: sonuç, kart bağlantısı ve “Tamam” (tek ×)', await t.exists('.sheet #add-result') && /Park/.test(await text(t, '.sheet #add-job-cards, .sheet .result-cards')) && await t.exists('.sheet #job-ok') && !(await t.exists('.sheet #add-result-close')));
+  t.check('düğmeye dokununca pencere: sonuç, kart bağlantısı ve “Tamam” (tek ×)', await t.exists('.sheet #add-result') && /Innenhof/.test(await text(t, '.sheet #add-job-cards, .sheet .result-cards')) && await t.exists('.sheet #job-ok') && !(await t.exists('.sheet #add-result-close')));
   await t.shot('okuyucu_sonuc_pencere');
   await t.click('#job-ok'); await t.sleep(300);
   t.check('“Tamam”: pencere kapanır, düğme gider', !(await t.exists('.sheet')) && await hidden(t, '#job-pill'));
 
   // ---------- D: a stop (invalid key) is told in the panel; "Devam et" goes on ----------
   await t.eval(`localStorage.setItem('t30.mode', 'key'); localStorage.setItem('t30.delay', '200')`);
-  await tag(t, 'Schlüssel', 't-key');
+  await tag(t, 'Schlüsselbund', 't-key');
   await t.holdEl('.t-key'); await t.click('#panel-make');
   const stopped = await t.waitFor(`/Durdu:/.test(document.querySelector('#panel-status')?.textContent || '') ? 1 : null`, 8000);
   t.check('hata panelde yazar, düğme “Devam et”', !!stopped && (await text(t, '#panel-make')) === 'Devam et' && (await t.eval(`document.querySelector('#panel-make').disabled`)) === false, await text(t, '#panel-status'));
@@ -93,7 +103,7 @@ export default async function () {
   await t.eval(`localStorage.setItem('t30.mode', 'ok')`);
   await t.click('#panel-make');
   const goneOn = await t.waitFor(`document.querySelector('#panel-card') ? 1 : null`, 10000);
-  t.check('“Devam et”: kart yapıldı, panel “Kartı gör” der', !!goneOn && await hasCard(t, 'Schlüssel'));
+  t.check('“Devam et”: kart yapıldı, panel “Kartı gör” der', !!goneOn && await hasCard(t, 'Schlüsselbund'));
   await t.click('#panel-close'); await t.click('#job-pill-close'); await t.sleep(200);
 
   // ---------- E: marked words: one button, the window shows the job, closing it does not stop it ----------
