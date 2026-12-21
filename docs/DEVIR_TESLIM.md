@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (2.37.0 yayını, 21.12.2026)
+# LinguaKart — Devir teslim (2.38.0 yayını, 21.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.37.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.38.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -23,8 +23,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 ## 2. Ürün ilkeleri (kullanıcının açıkça istedikleri)
 
 **20.12.2026, kelime arşivi.** Önce Almanca için 5.000 yeni kart hedefleniyor. İngilizceye bundan sonra geçilecek.
-Her güncellemede Codex ve Claude 250’şer kart hazırlayacak. Karşılıklı dil kontrolünden sonra 500 kart tek sürümde
-yayımlanacak. İlk grubun kalitesini değerlendirerek ilerle. Kullanıcı kaliteyi dosya boyutundan daha önemli buluyor,
+İlk üç pakette 500’er kart eklendi. Kullanıcı artık 1.000 kartı bir arada yayımlamak istiyor. Kullanıcı kaliteyi dosya boyutundan daha önemli buluyor,
 gerekirse 100–200 MB arşiv de değerlendirilebilir. Kullanıcıdan dosya veya kelime listesi taşımasını isteme.
 Arşiv için yeni menü yok. Kişinin kendi kartı öncelikli. Yeni kart gerektiğinde arşivde varsa oradan alınır.
 Kitaptan seçtiği cümle kişisel kartında kalır. Arşiv kelimeleri kendiliğinden listelere, tekrara veya Quiz’e girmez.
@@ -36,20 +35,19 @@ Geliştirirken ilgili testleri, yayından önce tam seti çalıştır. 500 kart 
 Kart metinlerini iletmek için Claude’un proje dosyalarına yazma yetkisi gerekmez.
 Kullanıcı iş birliğini kolaylaştırmak istiyor. Ek erişim gerekirse ilgili dosya ve işle sınırlı tut.
 
-**Kaldığımız yer (2.37.0).** Almanca 01–03 tamamlandı. 5.000 yeni kart hedefinin 1.500’ü hazır.
-Önceki 100 resimli kartla birlikte 1.600 Almanca kart aranabiliyor. Almanca 03 paketinde Codex 250 isim,
-Claude Opus 5.5 High 150 fiil, 75 sıfat ve 25 zarf hazırladı. Kısa karşılıklı kontrol yapıldı. Claude Code yalnız kelime ve kart metinlerini işledi. Proje dosyalarını yalnız Codex düzenledi.
-**Almanca 04 yerelde başladı (21.12.2026).** Kullanıcı az token ile kaliteli içerik, özellikle A1, A2,
-A2+, B1 ve B2 örneklerini korumak istiyor. Konuşulan hedef tek yayında 1.000 yeni kart. İlk 120 isim
-`de-codex-04.js` ve `de-claude-04.js` içinde, arşive ve çevrimdışı önbelleğe bağlı. Yerel toplam 1.720.
-İlk 20 karta 100 isim daha eklendi. İki dosyada 60’ar isim var. 04 hedefi için 880 kart kaldı.
-Yayında hâlâ 1.600 var. Sonraki eklemeleri 500'lük içe aktarma sınırını aşmadan ayrı gruplarla test et.
-Yayımdan önce sürümü, yenilikleri, dosya sayılarını ve tam testleri güncelle.
+**Kaldığımız yer (2.38.0).** Almanca 01–04 tamamlandı. 5.000 yeni kartın 2.500’ü hazır.
+Önceki 100 resimli kartla birlikte 2.600 Almanca kart aranabiliyor. Sıradaki paket Almanca 05.
+Kullanıcı 1.000 kartlık yayınlar, az token ve A1, A2, A2+, B1, B2 seviyelerinde doğal örnekler istiyor.
+04 paketinin 120 yerel kartına 880 yeni isim eklendi. Claude Pro Opus 5.5 High yalnız metin taslakları
+hazırladı. Codex sözcükleri seçti, sözlük biçimlerini işledi, örnekleri düzenledi ve projeye ekledi.
+İki dosyada da ortak çalışma var. 500’lük içe aktarma sınırını koru. Yeni paketi iki grupta test et.
+İnceleme metninin kısalması üretim maliyetini ölçmez. 40 grupta 880 taslak için Claude oturumlarının
+bildirdiği toplam çıktı 862.925 token. Gelecek partilerde üretim tüketimini ayrıca izle.
 `node tools/de-review.mjs` yeni isimlerde benzer kalıpları, basit seviyede ağır ifadeleri ve üst seviyede
 zayıf ilerlemeyi işaretler. Her onuncu kartı da örnekler. Bu yalnız kısa ikinci incelemedir, seviye tespiti
 veya çeviri doğrulaması yapmaz. Anlamı, doğal çeviriyi ve zorluk artışını yazarken ayrıca denetle.
 Yalnız sözcük sıklığından seviye çıkarma. Almanca cümleleri ve Türkçe çevirileri özgün yaz.
- Kullanıcı süreyi ve token tüketimini düşürmek istiyor. Önce mevcut kartları, artikelsiz ve “sich”siz biçimleri ve alternatif yazımları
+Kullanıcı süreyi ve token tüketimini düşürmek istiyor. Önce mevcut kartları, artikelsiz ve “sich”siz biçimleri ve alternatif yazımları
 dışarıda bırak. Yeni dosyaları arşiv dizinine ekle. Birim testinde sayıyı, çakışmaları, içeriği ve bağlantısız
 hazırlamayı denetle. Her 500 kartlık paketi tek başına içe aktarma sınırında test et.
 Bu iş bölümü uygulamaya abonelikle giriş eklemez. Kişisel kartları, kullanıcı metinlerini veya yedekleri paylaşma.
@@ -481,7 +479,8 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   dilde anlam, çekim, çeviri, seviye ve kaynak lisansı ile atıfları doğrula. Adayları otomatik yayımlama.
   20 isimden 18'inde tek artikel ve çoğul çifti çıktı. Diamant ve Burg seçim gerektirdi. Kontroldeki 10
   kartın doğru artikel ve çoğulu seçeneklerdeydi. Bu adayların işlenen 20 başlığı yerel 04 paketine girdi.
-- **Almanca arşiv (2.37.0).** `js/archive.js` resimli kartlarla altı Almanca dosyayı ortak bir dizinde arar.
+- **Almanca arşiv (2.38.0).** `js/archive.js` resimli kartlarla sekiz Almanca dosyayı ortak bir dizinde arar.
+  `de-codex-04.js` ve `de-claude-04.js` 500’er isim içerir.
   `js/archive/de-codex-01.js`, `de-codex-02.js` ve `de-codex-03.js` isimleri, ikincisi ayrıca kalıpları (`Ausdruck`) içerir.
   `de-claude-01.js`, `de-claude-02.js` ve `de-claude-03.js` fiilleri, sıfatları ve zarfları içerir. “zu Hause” ile “zuhause” gibi
   alternatif yazımlar tek karta yönlenir. Bir kalıp eklenirken boşluklar kelimeleri ayırmaz. Satır sırası
@@ -734,6 +733,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.38.0 | 1.000 yeni Almanca isim ve beş seviyede 5.000 çevirili örnek. Resimlilerle 2.600 kart |
 | 2.37.0 | 500 yeni Almanca kart ve 2.500 çevirili örnek. Resimli kartlarla birlikte toplam 1.600 |
 | 2.36.0 | 500 yeni Almanca kartın 50’si günlük konuşma kalıbı. Resimli kartlarla birlikte toplam 1.100 |
 | 2.35.0 | 500 yeni Almanca kart. Hazır kelimeler için bağlantısız liste seçimi ve kitap cümlelerinin saklanması |

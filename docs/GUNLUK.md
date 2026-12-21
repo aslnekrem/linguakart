@@ -12,6 +12,15 @@ Biçim:
 
 ---
 
+## 2026-12-21 · Codex ve Claude · 2.38.0 yayını
+- Yereldeki 120 isme 880 isim eklendi. Almanca 04 tek yayında 1.000 kart, beş seviyede 5.000 çevirili
+  örnek getiriyor. Toplam 2.600. Claude Opus 5.5 High metin taslaklarını üretti. Codex sözcükleri seçti,
+  biçimleri, anlamları ve örnekleri düzenledi. Otomatik denetim ve seçici dil kontrolü yapıldı.
+- Mantık 87/87 geçti. Tam tarayıcı koşusunda 1.014 geçti, t24’teki bir kontrol başarısız oldu.
+  Bahnsteig arşive girdiğinden bağlantı gerekmiyordu. İlk alternatif test listesinde vardı, üç kontrol
+  başarısız oldu. Arşivde ve koleksiyonda olmayan kelime seçilince t24 yeniden 59/59 geçti.
+  Diğer 38 dosya ilk koşuda geçti. Gerçek telefonda denenmedi. Sırada Almanca 05.
+
 ## 2026-12-21 · Codex ve Claude · Almanca 04 ikinci grup, yerel
 - Codex 50, Claude Opus 5.5 High 50 isim ekledi. Resmî işlemler, iş, alışveriş, sağlık, ulaşım ve ev işleri
   için beş seviyede 500 özgün çevirili örnek yazıldı. Kısa çapraz inceleme yapıldı. Çok anlamlı tanımlar

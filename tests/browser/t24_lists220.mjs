@@ -188,11 +188,16 @@ export default async function () {
   // without a connection: the key guide opens; back with the AI connected, the word goes in by itself (2.23: no second tap)
   const aiCfg = await t.eval(`localStorage.getItem('lk2.ai')`);
   await t.eval(`localStorage.removeItem('lk2.ai'); 1`);
-  await typeNew('Bahnsteig'); await t.sleep(600);
+  // Use a word outside the offline archive so this still exercises the missing-key flow.
+  const pendingWord = await t.eval(`Promise.all([import('./js/archive.js'), import('./js/state.js')]).then(([a, s]) =>
+    ['Gleiswechsel', 'Fahrplanauskunft', 'Fahrkartenkontrolle'].find(w =>
+      !a.archiveEntry('de', w) && !s.state.cards.some(c => c.word === w)))`);
+  if (!pendingWord) throw new Error('No unarchived word for the missing-key test');
+  await typeNew(pendingWord); await t.sleep(600);
   t.check('bağlantı yokken anahtar rehberi açılır', /^#\/anahtar/.test(await t.eval('location.hash')), await t.eval('location.hash'));
   await t.eval(`localStorage.setItem('lk2.ai', ${JSON.stringify(aiCfg)}); 1`);
   await t.go('#/liste/' + reise, 700);
-  const auto = await t.waitFor(`import('./js/state.js').then(s => s.state.lists.find(l => l.id === '${reise}').cardIds.some(id => s.state.byId.get(id)?.word === 'Bahnsteig') ? 1 : null)`, 8000);
+  const auto = await t.waitFor(`import('./js/state.js').then(s => s.state.lists.find(l => l.id === '${reise}').cardIds.some(id => s.state.byId.get(id)?.word === ${JSON.stringify(pendingWord)}) ? 1 : null)`, 8000);
   t.check('bağlanıp dönünce bekleyen kelime kendiliğinden eklenir', !!auto);
 
   // ---------- 2.23: choose words (⋯ › "Kelimeleri çıkar veya sil" or a long press): remove, move, delete ----------
@@ -215,10 +220,10 @@ export default async function () {
   t.check('“Taşı”: kelime öbür listeye taşındı', moved.join() === 'false,true', moved.join());
   // "Sil": the card itself, after asking
   await t.click('#list-menu'); await t.menuItem('/Kelimeleri seç/'); await t.sleep(300);
-  await t.eval(`${rowOf('Bahnsteig')}.click(); 1`); await t.click('#list-sel-delete'); await t.sleep(300);
+  await t.eval(`${rowOf(pendingWord)}.click(); 1`); await t.click('#list-sel-delete'); await t.sleep(300);
   t.check('“Sil” önce sorar (kalıcı)', /kalıcı olarak silinsin/.test(await t.text('.sheet') || ''));
   await t.click('.sheet .btn.danger'); await t.sleep(600);
-  t.check('kart silindi', !(await t.eval(`import('./js/state.js').then(s => s.state.cards.some(c => c.word === 'Bahnsteig'))`)));
+  t.check('kart silindi', !(await t.eval(`import('./js/state.js').then(s => s.state.cards.some(c => c.word === ${JSON.stringify(pendingWord)}))`)));
   // "Hikâye yaz": the story form with this list chosen; ‹ goes back to the list
   await t.click('#list-story'); await t.sleep(1000);
   t.check('“Hikâye yaz”: hikâye formu bu listeyle açılır', (await t.eval('location.hash')).startsWith('#/hikaye-yeni?liste=') && /Liste: Reise/.test(await t.text('#story-source') || '') && (await t.eval(chipWords)).length > 0, await t.text('#story-source'));
