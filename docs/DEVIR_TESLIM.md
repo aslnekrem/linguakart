@@ -40,8 +40,9 @@ Kullanıcı iş birliğini kolaylaştırmak istiyor. Ek erişim gerekirse ilgili
 Önceki 100 resimli kartla birlikte 1.600 Almanca kart aranabiliyor. Almanca 03 paketinde Codex 250 isim,
 Claude Opus 5.5 High 150 fiil, 75 sıfat ve 25 zarf hazırladı. Kısa karşılıklı kontrol yapıldı. Claude Code yalnız kelime ve kart metinlerini işledi. Proje dosyalarını yalnız Codex düzenledi.
 **Almanca 04 yerelde başladı (21.12.2026).** Kullanıcı az token ile kaliteli içerik, özellikle A1, A2,
-A2+, B1 ve B2 örneklerini korumak istiyor. Konuşulan hedef tek yayında 1.000 yeni kart. İlk 20 isim
-`de-codex-04.js` ve `de-claude-04.js` içinde, arşive ve çevrimdışı önbelleğe bağlı. Yerel toplam 1.620.
+A2+, B1 ve B2 örneklerini korumak istiyor. Konuşulan hedef tek yayında 1.000 yeni kart. İlk 120 isim
+`de-codex-04.js` ve `de-claude-04.js` içinde, arşive ve çevrimdışı önbelleğe bağlı. Yerel toplam 1.720.
+İlk 20 karta 100 isim daha eklendi. İki dosyada 60’ar isim var. 04 hedefi için 880 kart kaldı.
 Yayında hâlâ 1.600 var. Sonraki eklemeleri 500'lük içe aktarma sınırını aşmadan ayrı gruplarla test et.
 Yayımdan önce sürümü, yenilikleri, dosya sayılarını ve tam testleri güncelle.
 `node tools/de-review.mjs` yeni isimlerde benzer kalıpları, basit seviyede ağır ifadeleri ve üst seviyede

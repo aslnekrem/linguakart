@@ -29,7 +29,7 @@ export default async function () {
       if (probe >= 0) t.b.log.splice(probe,1);
     }
     t.check('Almanca 04 çevrimdışı iki kaynaktan beşer seviyeli örnek açar', await t.eval(`import('./js/archive.js').then(({archiveCard}) =>
-      ['Traum','Schloss'].every(w => archiveCard('de',w).examples.map(e=>e.level).join('/')==='A1/A2/A2+/B1/B2'))`));
+      ['Traum','Schloss','Wasserhahn','Krankenversicherung'].every(w => archiveCard('de',w).examples.map(e=>e.level).join('/')==='A1/A2/A2+/B1/B2'))`));
     await t.type('#add-words','Bahnhof, anrufen, schön, gern, Sonderfahrt');
     t.check('bağlantı olmadan hazır kartların sayısı', /4 hazır/.test(await t.text('#add-auto')));
     await t.eval(`(()=>{const s=document.querySelector('#add-list');s.value='${id}';s.dispatchEvent(new Event('change'));return 1})()`);

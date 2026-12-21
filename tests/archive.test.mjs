@@ -17,7 +17,7 @@ import { nouns as codex04 } from '../js/archive/de-codex-04.js';
 import { nouns as claude04 } from '../js/archive/de-claude-04.js';
 
 const packs = [
-  { id: '04', groups: [codex04, claude04], counts: [10,10] },
+  { id: '04', groups: [codex04, claude04], counts: [60,60] },
   { id: '01', groups: [nouns, verbs, adjectives, adverbs], counts: [250,140,70,40] },
   { id: '03', groups: [nouns03, verbs03, adjectives03, adverbs03], counts: [250,150,75,25] },
   { id: '02', groups: [nouns02, verbs02, adjectives02, adverbs02, phrases], counts: [200,150,75,25,50] },
@@ -31,7 +31,7 @@ test('German archive lookup keys are unique across packs', () => {
     assert.ok(!keys.has(key), label);
     keys.add(key);
   }
-  assert.equal(keys.size, 1520);
+  assert.equal(keys.size, 1620);
 });
 
 for (const {id, groups, counts} of packs) test(`German archive ${id} adds ${counts.reduce((a,b)=>a+b)} complete offline cards without scene collisions`, async t => {

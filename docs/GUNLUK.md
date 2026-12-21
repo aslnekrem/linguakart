@@ -12,6 +12,13 @@ Biçim:
 
 ---
 
+## 2026-12-21 · Codex ve Claude · Almanca 04 ikinci grup, yerel
+- Codex 50, Claude Opus 5.5 High 50 isim ekledi. Resmî işlemler, iş, alışveriş, sağlık, ulaşım ve ev işleri
+  için beş seviyede 500 özgün çevirili örnek yazıldı. Kısa çapraz inceleme yapıldı. Çok anlamlı tanımlar
+  eşleştirildi, benzer kalıplar çeşitlendirildi ve genel hukuk ifadeleri somut durumlarla değiştirildi.
+- Yeni grupta iki dilde de 500 farklı cümle var. Mantık 86/86 ve seçili t39 çevrimdışı tarayıcı 21/21 geçti.
+  Tam tarayıcı seti ve gerçek telefon denenmedi. 04 paketi 120/1.000, yerelde toplam 1.720. Yayın yok.
+
 ## 2026-12-21 · Codex ve Claude · Almanca 04 başlangıcı, yerel
 - Codex ve Claude Opus 5.5 High onar isim için 100 özgün çevirili örnek hazırladı. Kaikki taslaklarındaki
   çekimler ve telaffuzlar kontrol edildi. Hazır cümleler aktarılmadı. Karşılıklı inceleme ve düzeltme yapıldı.
