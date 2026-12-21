@@ -13,7 +13,11 @@ import { deskItem, pictureFor } from '../js/desk.js';
 import { displayWord, EXAMPLE_LEVELS, parseCardPack, mentionsWord } from '../js/model.js';
 import { CARD_RULES_VERSION } from '../js/prompts.js';
 
+import { nouns as codex04 } from '../js/archive/de-codex-04.js';
+import { nouns as claude04 } from '../js/archive/de-claude-04.js';
+
 const packs = [
+  { id: '04', groups: [codex04, claude04], counts: [10,10] },
   { id: '01', groups: [nouns, verbs, adjectives, adverbs], counts: [250,140,70,40] },
   { id: '03', groups: [nouns03, verbs03, adjectives03, adverbs03], counts: [250,150,75,25] },
   { id: '02', groups: [nouns02, verbs02, adjectives02, adverbs02, phrases], counts: [200,150,75,25,50] },
@@ -27,10 +31,10 @@ test('German archive lookup keys are unique across packs', () => {
     assert.ok(!keys.has(key), label);
     keys.add(key);
   }
-  assert.equal(keys.size, 1500);
+  assert.equal(keys.size, 1520);
 });
 
-for (const {id, groups, counts} of packs) test(`German archive ${id} adds 500 complete offline cards without scene collisions`, async t => {
+for (const {id, groups, counts} of packs) test(`German archive ${id} adds ${counts.reduce((a,b)=>a+b)} complete offline cards without scene collisions`, async t => {
   const request = t.mock.method(globalThis, 'fetch', () => { throw Error('unexpected network request'); });
   assert.deepEqual(groups.map(group => group.length), counts);
   const rows = groups.flat();
@@ -38,7 +42,7 @@ for (const {id, groups, counts} of packs) test(`German archive ${id} adds 500 co
   assert.deepEqual(parseWordInput(words.join(', '), 'de'), {entries:words, overflow:0});
   const items = parseCardPack(await prepareCards('de', words), 'de').items;
   assert.equal(request.mock.callCount(), 0);
-  assert.equal(items.length, 500);
+  assert.equal(items.length, words.length);
   for (const [i, {status, card, errors, warnings}] of items.entries()) {
     const w = words[i], bare = bareKey(w);
     assert.equal(rows[i].length,16,w);

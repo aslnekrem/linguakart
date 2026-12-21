@@ -7,8 +7,8 @@ export default async function () {
     const id = await t.eval("import('./js/state.js').then(s=>s.createList('Yolculuk')).then(l=>l.id)");
     await t.go('#/ekle',600);
     t.check('boş koleksiyon kendiliğinden dolmaz', (await t.db('cards','de')).length===0);
-    t.check('üç paketin altı arşiv dosyası çevrimdışı hazır', await t.eval(`Promise.all(
-      ['codex-01','claude-01','codex-02','claude-02','codex-03','claude-03'].map(n=>caches.match('./js/archive/de-'+n+'.js').then(r=>r?.ok))
+    t.check('dört paketin sekiz arşiv dosyası çevrimdışı hazır', await t.eval(`Promise.all(
+      ['codex-01','claude-01','codex-02','claude-02','codex-03','claude-03','codex-04','claude-04'].map(n=>caches.match('./js/archive/de-'+n+'.js').then(r=>r?.ok))
     ).then(a=>a.every(Boolean))`)===true);
     await t.b.send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     // The local backup server's HEAD probe runs on every boot. Record just that failed
@@ -28,6 +28,8 @@ export default async function () {
       const probe = t.b.log.findIndex(l=>l.kind==='NETFAIL' && l.text==='net::ERR_INTERNET_DISCONNECTED Fetch');
       if (probe >= 0) t.b.log.splice(probe,1);
     }
+    t.check('Almanca 04 çevrimdışı iki kaynaktan beşer seviyeli örnek açar', await t.eval(`import('./js/archive.js').then(({archiveCard}) =>
+      ['Traum','Schloss'].every(w => archiveCard('de',w).examples.map(e=>e.level).join('/')==='A1/A2/A2+/B1/B2'))`));
     await t.type('#add-words','Bahnhof, anrufen, schön, gern, Sonderfahrt');
     t.check('bağlantı olmadan hazır kartların sayısı', /4 hazır/.test(await t.text('#add-auto')));
     await t.eval(`(()=>{const s=document.querySelector('#add-list');s.value='${id}';s.dispatchEvent(new Event('change'));return 1})()`);

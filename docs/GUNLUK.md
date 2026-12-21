@@ -12,6 +12,14 @@ Biçim:
 
 ---
 
+## 2026-12-21 · Codex ve Claude · Almanca 04 başlangıcı, yerel
+- Codex ve Claude Opus 5.5 High onar isim için 100 özgün çevirili örnek hazırladı. Kaikki taslaklarındaki
+  çekimler ve telaffuzlar kontrol edildi. Hazır cümleler aktarılmadı. Karşılıklı inceleme ve düzeltme yapıldı.
+- tools/de-review.mjs tekrarları ve seviye şüphelerini ayırıyor. İki benzer A1 örneği çeşitlendirildi.
+  Son durumda tam örnek metni yaklaşık 3.352, kısa kontrol 437 token (o200k_base). Yalnız inceleme girdisi.
+- Mantık 86/86, seçili t39 çevrimdışı arşiv 21/21 geçti. Son dil düzeltmelerinden sonra mantık tekrar geçti.
+  Tam tarayıcı seti ve gerçek telefon denenmedi. 20 kart yerelde eklendi. Henüz sürüm veya yayın yok.
+
 ## 2026-12-21 · Codex · Almanca isim taslağı denemesi, sürüm yok
 - tools/de-draft.mjs yerel Kaikki ve Tatoeba verilerinden inceleme dosyası hazırlıyor. 20 yeni isim ve
   10 kontrol için son koşu 10,85 sn sürdü (indirme, açma ve inceleme hariç). 88 örnek adayı bulundu.

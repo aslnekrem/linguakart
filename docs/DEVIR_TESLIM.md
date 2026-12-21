@@ -32,14 +32,23 @@ Kitaptan seçtiği cümle kişisel kartında kalır. Arşiv kelimeleri kendiliğ
 **21.12.2026, model ve kullanım tercihi.** Kullanıcı Astra 6.3 Medium’a geçti. Kart üretimi ve kısa çapraz
 kontrol için Claude Code’da Pro oturumuyla `--model claude-opus-5-5 --effort high` kullan. Yalnız hatalı veya
 kuşkulu satırların ayrıntılarını iste. Tekrarları ve uzun araç çıktılarını azalt, test sonuçlarını özetle.
-Geliştirirken ilgili testleri, yayından önce tam seti çalıştır. Kalite ve 500 kartlık tek yayın hedefi korunuyor.
+Geliştirirken ilgili testleri, yayından önce tam seti çalıştır. 500 kart ilk üç paketin boyutuydu. Yeni hedef aşağıda.
 Kart metinlerini iletmek için Claude’un proje dosyalarına yazma yetkisi gerekmez.
 Kullanıcı iş birliğini kolaylaştırmak istiyor. Ek erişim gerekirse ilgili dosya ve işle sınırlı tut.
 
 **Kaldığımız yer (2.37.0).** Almanca 01–03 tamamlandı. 5.000 yeni kart hedefinin 1.500’ü hazır.
 Önceki 100 resimli kartla birlikte 1.600 Almanca kart aranabiliyor. Almanca 03 paketinde Codex 250 isim,
 Claude Opus 5.5 High 150 fiil, 75 sıfat ve 25 zarf hazırladı. Kısa karşılıklı kontrol yapıldı. Claude Code yalnız kelime ve kart metinlerini işledi. Proje dosyalarını yalnız Codex düzenledi.
-Sıradaki paket Almanca 04. Kullanıcı süreyi ve token tüketimini düşürmek istiyor. Önce mevcut kartları, artikelsiz ve “sich”siz biçimleri ve alternatif yazımları
+**Almanca 04 yerelde başladı (21.12.2026).** Kullanıcı az token ile kaliteli içerik, özellikle A1, A2,
+A2+, B1 ve B2 örneklerini korumak istiyor. Konuşulan hedef tek yayında 1.000 yeni kart. İlk 20 isim
+`de-codex-04.js` ve `de-claude-04.js` içinde, arşive ve çevrimdışı önbelleğe bağlı. Yerel toplam 1.620.
+Yayında hâlâ 1.600 var. Sonraki eklemeleri 500'lük içe aktarma sınırını aşmadan ayrı gruplarla test et.
+Yayımdan önce sürümü, yenilikleri, dosya sayılarını ve tam testleri güncelle.
+`node tools/de-review.mjs` yeni isimlerde benzer kalıpları, basit seviyede ağır ifadeleri ve üst seviyede
+zayıf ilerlemeyi işaretler. Her onuncu kartı da örnekler. Bu yalnız kısa ikinci incelemedir, seviye tespiti
+veya çeviri doğrulaması yapmaz. Anlamı, doğal çeviriyi ve zorluk artışını yazarken ayrıca denetle.
+Yalnız sözcük sıklığından seviye çıkarma. Almanca cümleleri ve Türkçe çevirileri özgün yaz.
+ Kullanıcı süreyi ve token tüketimini düşürmek istiyor. Önce mevcut kartları, artikelsiz ve “sich”siz biçimleri ve alternatif yazımları
 dışarıda bırak. Yeni dosyaları arşiv dizinine ekle. Birim testinde sayıyı, çakışmaları, içeriği ve bağlantısız
 hazırlamayı denetle. Her 500 kartlık paketi tek başına içe aktarma sınırında test et.
 Bu iş bölümü uygulamaya abonelikle giriş eklemez. Kişisel kartları, kullanıcı metinlerini veya yedekleri paylaşma.
@@ -470,7 +479,7 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   Kaynaklar, cümle kimlikleri ve yazarlar ayrıntılı JSON'da kalır. Dış verileri yayımlamadan önce her iki
   dilde anlam, çekim, çeviri, seviye ve kaynak lisansı ile atıfları doğrula. Adayları otomatik yayımlama.
   20 isimden 18'inde tek artikel ve çoğul çifti çıktı. Diamant ve Burg seçim gerektirdi. Kontroldeki 10
-  kartın doğru artikel ve çoğulu seçeneklerdeydi. Paket sayısına henüz dahil edilmedi.
+  kartın doğru artikel ve çoğulu seçeneklerdeydi. Bu adayların işlenen 20 başlığı yerel 04 paketine girdi.
 - **Almanca arşiv (2.37.0).** `js/archive.js` resimli kartlarla altı Almanca dosyayı ortak bir dizinde arar.
   `js/archive/de-codex-01.js`, `de-codex-02.js` ve `de-codex-03.js` isimleri, ikincisi ayrıca kalıpları (`Ausdruck`) içerir.
   `de-claude-01.js`, `de-claude-02.js` ve `de-claude-03.js` fiilleri, sıfatları ve zarfları içerir. “zu Hause” ile “zuhause” gibi
