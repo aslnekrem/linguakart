@@ -12,6 +12,11 @@ Biçim:
 
 ---
 
+## 2026-12-21 · Codex ve Claude · Almanca 05 ilk yarı, yerel
+- 500 isim ve 2.500 çevirili örnek arşive bağlandı. Seçici dil incelemesi yapıldı. Claude Pro kotası
+  nedeniyle son 25 ismi Codex hazırladı. İki dilde tekrar denetimi eklendi.
+- 89/89 birim testi geçti. Tarayıcı ve telefon denenmedi. 1.000 kartlık paket tamamlanmadı, yayın yok.
+
 ## 2026-12-21 · Codex ve Claude · 2.38.0 yayını
 - Yereldeki 120 isme 880 isim eklendi. Almanca 04 tek yayında 1.000 kart, beş seviyede 5.000 çevirili
   örnek getiriyor. Toplam 2.600. Claude Opus 5.5 High metin taslaklarını üretti. Codex sözcükleri seçti,

@@ -35,6 +35,12 @@ Geliştirirken ilgili testleri, yayından önce tam seti çalıştır. 500 kart 
 Kart metinlerini iletmek için Claude’un proje dosyalarına yazma yetkisi gerekmez.
 Kullanıcı iş birliğini kolaylaştırmak istiyor. Ek erişim gerekirse ilgili dosya ve işle sınırlı tut.
 
+**Almanca 05, ilk yarı yerelde (21.12.2026).** Kullanıcı 1.000 kartlık sonraki pakete geçilmesini istedi.
+`js/archive/de-05a.js` içinde 500 yeni isim, yerelde toplam 3.100 kart var. 2.38.0 yayında 2.600 kart içeriyor.
+İkinci 500 isim hazır olunca aynı yayına al, arşiv ve çevrimdışı testlerine ikinci dosyayı bağla.
+Geçici dizin `%TEMP%/linguakart2-tests/de-pilot-04` içinde w05.json son 500 başlığı içerir (500–999).
+İlk yarı 475 Claude taslağı ve Codex’in yazdığı 25 karttan oluştu. Pro sınırına gelindi.
+
 **Kaldığımız yer (2.38.0).** Almanca 01–04 tamamlandı. 5.000 yeni kartın 2.500’ü hazır.
 Önceki 100 resimli kartla birlikte 2.600 Almanca kart aranabiliyor. Sıradaki paket Almanca 05.
 Kullanıcı 1.000 kartlık yayınlar, az token ve A1, A2, A2+, B1, B2 seviyelerinde doğal örnekler istiyor.

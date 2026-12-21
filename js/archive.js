@@ -1,6 +1,7 @@
 // The archive is a dictionary, never a learner's collection. Expand only requested rows.
 // Columns: label, forms, level, frequency, IPA, meanings, usage + collocations, synonyms,
 // antonyms, family, five examples (A1–B2), optional note. Lists use ; and bilingual pairs use =.
+import { nouns as nouns05a } from './archive/de-05a.js';
 import { nouns as codex04 } from './archive/de-codex-04.js';
 import { nouns as claude04 } from './archive/de-claude-04.js';
 import { nouns } from './archive/de-codex-01.js';
@@ -15,7 +16,7 @@ import { CARD_RULES_VERSION } from './prompts.js';
 
 const index = new Map();
 for (const [pos, rows] of Object.entries({
-  Nomen: [...nouns, ...nouns02, ...nouns03, ...codex04, ...claude04], Verb: [...verbs, ...verbs02, ...verbs03],
+  Nomen: [...nouns, ...nouns02, ...nouns03, ...codex04, ...claude04, ...nouns05a], Verb: [...verbs, ...verbs02, ...verbs03],
   Adjektiv: [...adjectives, ...adjectives02, ...adjectives03], Adverb: [...adverbs, ...adverbs02, ...adverbs03], Ausdruck: phrases,
 })) {
   for (const row of rows) {

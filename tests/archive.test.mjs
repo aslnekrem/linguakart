@@ -16,7 +16,10 @@ import { CARD_RULES_VERSION } from '../js/prompts.js';
 import { nouns as codex04 } from '../js/archive/de-codex-04.js';
 import { nouns as claude04 } from '../js/archive/de-claude-04.js';
 
+import { nouns as nouns05a } from '../js/archive/de-05a.js';
+
 const packs = [
+  { id: '05a', groups: [nouns05a], counts: [500] },
   // One release, two separate imports at the 500-card input limit.
   { id: '04a', groups: [codex04], counts: [500] },
   { id: '04b', groups: [claude04], counts: [500] },
@@ -33,7 +36,20 @@ test('German archive lookup keys are unique across packs', () => {
     assert.ok(!keys.has(key), label);
     keys.add(key);
   }
-  assert.equal(keys.size, 2500);
+  assert.equal(keys.size, 3000);
+});
+
+test('German 05 has distinct German examples and Turkish translations throughout the release', () => {
+  const examples = [...nouns05a].flatMap(row => row.slice(10,15));
+  for (const [i,locale] of ['de','tr'].entries()) {
+    const seen = new Set();
+    for (const pair of examples) {
+      const key = pair.split('=')[i].normalize('NFC').toLocaleLowerCase(locale).replace(/\p{P}/gu,'').trim();
+      assert.ok(key && !seen.has(key), pair);
+      seen.add(key);
+    }
+    assert.equal(seen.size,2500);
+  }
 });
 
 for (const {id, groups, counts} of packs) test(`German archive ${id} adds ${counts.reduce((a,b)=>a+b)} complete offline cards without scene collisions`, async t => {
