@@ -54,15 +54,19 @@ export default async function () {
   await t.click('#set-size button:nth-child(2)'); await t.sleep(150);
   await t.click('#set-front button[data-k="colloc"]'); await t.sleep(150);
   await t.click('#set-front button[data-k="note"]'); await t.sleep(150);
-  await t.click('#set-preview #cv-toggle'); await t.sleep(200);
+  const flipPreview = async () => {
+    await t.click('#set-preview #cv-toggle');
+    await t.waitFor("document.querySelector('#set-preview .card-view:is(.show-tr,.flipped)') ? 1 : null", 2000);
+  };
+  await flipPreview();
   t.check('“Çevir”: yalnız Türkçe görünür', (await t.eval(visible('#set-preview .t'))) === 0 && (await t.eval(visible('#set-preview .tr'))) > 0);
   t.check('arka yüz: anlamlar, çeviriler, eş anlamlılar, not (örnek kartta zıt anlamlı yok)', /meanings,translations,synonyms,note/.test(await secs()), await secs());
   await t.click('#set-back button[data-k="translations"]'); await t.sleep(150);
-  await t.click('#set-preview #cv-toggle'); await t.sleep(150);
+  await flipPreview();
   t.check('çeviriler kapatılınca arka yüzde gizlenir', /meanings/.test(await secs()) && !/translations/.test(await secs()), await secs());
   await t.click('#set-back button[data-k="translations"]'); await t.sleep(150);
   await t.click('#set-tr button:nth-child(2)'); await t.sleep(200);
-  await t.click('#set-preview #cv-toggle'); await t.sleep(200);
+  await flipPreview();
   t.check('“İkisi alt alta” seçilince orijinal + Türkçe', (await t.eval(visible('#set-preview .t'))) > 0 && (await t.eval(visible('#set-preview .tr'))) > 0);
   await t.click('#set-tr button:nth-child(1)'); await t.sleep(200);
   t.check('ayarlar bu kişiye kaydedildi', await t.eval(`(()=>{ const s = JSON.parse(localStorage.getItem('lk2.settings') || '{}'); return s.ipa === false && s.freq === false && !s.exLevels.includes('A1') && !('trMode' in s); })()`));

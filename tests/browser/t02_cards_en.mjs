@@ -86,7 +86,8 @@ export default async function () {
   t.check('ön yüzde Türkçe gizli, örnekler açık', !(await t.eval(`[...document.querySelectorAll('.card-view .m-tr, .card-view .cv-back')].some(e=>e.offsetParent)`)) && await t.eval(`[...document.querySelectorAll('.card-view .cv-front .ex .t')].some(e=>e.offsetParent)`));
   t.check('kartta katlanmış bölüm yok (2.19: “Diğer anlamlar” düğmesi kalktı)', !(await t.exists('.card-view details')));
   await t.click('#study-flip');
-  t.check('çevirince Türkçe anlamlar görünür', await t.eval(`[...document.querySelectorAll('.card-view .m-tr')].some(e=>e.offsetParent)`));
+  // flipCard swaps the faces in an animation callback. Wait for the visible result.
+  t.check('çevirince Türkçe anlamlar görünür', !!await t.waitFor(`[...document.querySelectorAll('.card-view .m-tr')].some(e=>e.offsetParent) ? 1 : null`, 2000));
   t.check('çevirince yalnız Türkçe yüz (ön yüz gizli)', await t.eval(`![...document.querySelectorAll('.card-view .cv-front .t')].some(e=>e.offsetParent)`));
   await t.shot('03_calis');
   await t.click('#study-yes'); await t.sleep(300); // 2.25: "Biliyorum"

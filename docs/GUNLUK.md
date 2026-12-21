@@ -12,6 +12,13 @@ Biçim:
 
 ---
 
+## 2026-12-21 · Codex ve Claude · 2.39.0 yayını
+- Kullanıcının kararıyla Almanca 05’in hazır 500 ismi ve 2.500 çevirili örneği ayrı yayımlandı. Resimli
+  kartlarla toplam 3.100. Diğer 500 kelime sonraya kaldı. Otomatik devam planlanmadı.
+- Mantık 89/89 geçti. Tam tarayıcı koşusunda 1.012 kontrol geçti, t02 ve t12’de kartın arka yüzüyle
+  ilgili 4 kontrol başarısız oldu. Testlerde sabit süre yerine çevirme sonucunu bekleyince iki dosyada
+  80/80 geçti. Diğer 37 dosya ilk koşuda geçti. Gerçek telefonda denenmedi.
+
 ## 2026-12-21 · Codex ve Claude · Almanca 05 ilk yarı, yerel
 - 500 isim ve 2.500 çevirili örnek arşive bağlandı. Seçici dil incelemesi yapıldı. Claude Pro kotası
   nedeniyle son 25 ismi Codex hazırladı. İki dilde tekrar denetimi eklendi.
