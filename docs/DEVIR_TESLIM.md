@@ -459,6 +459,18 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   `js/screens/desk.js` ilk denemeyi puanlar, yalnız biten ilk turdaki kişisel kartları tekrar takvimine yazar.
   Düzeltme turu tekrar kaydı oluşturmaz. İlk kez eklenen kartlar geriye dönük puanlanmaz. Oyun açıkken
   `updates.js` içindeki `IN_USE` sessiz sürüm geçişini erteler. Tur sırasında arka plana geçiş t19'da sınanır.
+- **Almanca 04 hazırlık denemesi (yerel).** Kullanıcı açık verilerden daha hızlı kart hazırlamayı denemek istedi.
+  `node tools/de-draft.mjs VERİ_KLASÖRÜ Wüste König Birne` tek sözcüklü isimlerle çalışır. Klasörü depo dışında tut.
+  Bu bilgisayardaki geçici dizin `%TEMP%/linguakart2-tests/de-pilot-04`. İlk 20 seçim `pilot04-choices.json` içinde.
+  Tekrar indirmek gerekirse https://kaikki.org/dictionary/downloads/de/de-extract.jsonl.gz dosyasını
+  `de.jsonl.gz` olarak sakla. https://downloads.tatoeba.org/exports/per_language/ altında deu dizininden
+  deu-tur_links.tsv.bz2 ve deu_sentences_detailed.tsv.bz2, tur dizininden tur_sentences_detailed.tsv.bz2
+  indir. Üç bz2 dosyasını aynı klasörde TSV olarak aç. Tüm veriler yerelde kalır.
+  Çıktıda drafts yeni adayları, controls mevcut kartları ayırır. Kısa review.txt yalnız inceleme içindir.
+  Kaynaklar, cümle kimlikleri ve yazarlar ayrıntılı JSON'da kalır. Dış verileri yayımlamadan önce her iki
+  dilde anlam, çekim, çeviri, seviye ve kaynak lisansı ile atıfları doğrula. Adayları otomatik yayımlama.
+  20 isimden 18'inde tek artikel ve çoğul çifti çıktı. Diamant ve Burg seçim gerektirdi. Kontroldeki 10
+  kartın doğru artikel ve çoğulu seçeneklerdeydi. Paket sayısına henüz dahil edilmedi.
 - **Almanca arşiv (2.37.0).** `js/archive.js` resimli kartlarla altı Almanca dosyayı ortak bir dizinde arar.
   `js/archive/de-codex-01.js`, `de-codex-02.js` ve `de-codex-03.js` isimleri, ikincisi ayrıca kalıpları (`Ausdruck`) içerir.
   `de-claude-01.js`, `de-claude-02.js` ve `de-claude-03.js` fiilleri, sıfatları ve zarfları içerir. “zu Hause” ile “zuhause” gibi

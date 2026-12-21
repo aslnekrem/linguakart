@@ -12,6 +12,14 @@ Biçim:
 
 ---
 
+## 2026-12-21 · Codex · Almanca isim taslağı denemesi, sürüm yok
+- tools/de-draft.mjs yerel Kaikki ve Tatoeba verilerinden inceleme dosyası hazırlıyor. 20 yeni isim ve
+  10 kontrol için son koşu 10,85 sn sürdü (indirme, açma ve inceleme hariç). 88 örnek adayı bulundu.
+  Her yeni isim için bir anlam ve bir örnek yerel olarak seçildi. Hatalı çeviriler var, otomatik yayın yok.
+- 20 taslağın sıkıştırılmış JSON metni yaklaşık 7.609, kısa inceleme metni 2.620 token (o200k_base).
+  Bu yalnız giriş metni karşılaştırmasıdır. Toplam model maliyeti veya eski yöntemle fark ölçülmedi.
+- 83/83 birim testi geçti. sw.js değişmedi. Uygulama değişmediği için tarayıcı ve telefon denenmedi.
+
 ## 2026-12-21 · Codex ve Claude · 2.37.0 yayını
 - 04.15 görevinde yerel çalışma alanına erişilemedi. Almanca 03 bu oturumda tamamlandı. Codex 250 isim,
   Claude Opus 5.5 High 150 fiil, 75 sıfat ve 25 zarf hazırladı. Kısa çapraz incelemeden sonra 500 kart
