@@ -1,6 +1,8 @@
 // "Yenilikler": the highlights shown once after an update (newest first). Plain, short Turkish; only what users notice.
 // For a new release: add an entry here, raise VERSION in js/main.js and version.json, run node tools/build-sw.mjs.
 export const NOTES = [
+  { version: '2.37.0', title: 'Almancada 1.600 hazır kart', items: [
+    'Alışveriş, yolculuk, meslekler ve doğa gibi konularda 500 yeni kartı internetsiz ekleyebilirsin.'] },
   { version: '2.36.0', title: '500 yeni Almanca kart', items: [
     'Artık “Bescheid sagen” ve “sich Zeit nehmen” gibi 50 günlük konuşma kalıbını da internetsiz ekleyebilirsin.'] },
   { version: '2.35.0', title: '500 yeni Almanca kart', items: [

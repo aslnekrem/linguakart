@@ -12,6 +12,13 @@ Biçim:
 
 ---
 
+## 2026-12-21 · Codex ve Claude · 2.37.0 yayını
+- 04.15 görevinde yerel çalışma alanına erişilemedi. Almanca 03 bu oturumda tamamlandı. Codex 250 isim,
+  Claude Opus 5.5 High 150 fiil, 75 sıfat ve 25 zarf hazırladı. Kısa çapraz incelemeden sonra 500 kart
+  ve 2.500 çevirili örnek eklendi. Resimlilerle 1.600 kart var. Bazı örnekler ortak cümle kalıpları kullanıyor.
+- Testin tanımadığı geçerli çekimler denetlenip teste eklendi. Mantık 81/81, tarayıcı 1.014/1.014 geçti.
+  Altı dosyanın önbelleği ve bağlantısız kart ekleme sınandı. Gerçek telefonda denenmedi. Sırada Almanca 04.
+
 ## 2026-12-21 · Codex · Almanca 03 hazırlığı, sürüm yok
 - Model ve kısa inceleme tercihleri devir teslim belgesine işlendi. Claude Pro beş saatlik sınıra ulaştı.
   Kullanıcı Berlin saatiyle 04.15’te bu bilgisayarda devam edilmesini istedi. Tek seferlik görev kuruldu.

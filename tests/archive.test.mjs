@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nouns } from '../js/archive/de-codex-01.js';
 import { verbs, adjectives, adverbs } from '../js/archive/de-claude-01.js';
+import { nouns as nouns03 } from '../js/archive/de-codex-03.js';
+import { verbs as verbs03, adjectives as adjectives03, adverbs as adverbs03 } from '../js/archive/de-claude-03.js';
 import { nouns as nouns02, phrases } from '../js/archive/de-codex-02.js';
 import { verbs as verbs02, adjectives as adjectives02, adverbs as adverbs02 } from '../js/archive/de-claude-02.js';
 import { parseWordInput } from '../js/input.js';
@@ -13,6 +15,7 @@ import { CARD_RULES_VERSION } from '../js/prompts.js';
 
 const packs = [
   { id: '01', groups: [nouns, verbs, adjectives, adverbs], counts: [250,140,70,40] },
+  { id: '03', groups: [nouns03, verbs03, adjectives03, adverbs03], counts: [250,150,75,25] },
   { id: '02', groups: [nouns02, verbs02, adjectives02, adverbs02, phrases], counts: [200,150,75,25,50] },
 ];
 const bareKey = label => label.toLowerCase().replace(/^(der|die|das|sich) /, '');
@@ -24,7 +27,7 @@ test('German archive lookup keys are unique across packs', () => {
     assert.ok(!keys.has(key), label);
     keys.add(key);
   }
-  assert.equal(keys.size, 1000);
+  assert.equal(keys.size, 1500);
 });
 
 for (const {id, groups, counts} of packs) test(`German archive ${id} adds 500 complete offline cards without scene collisions`, async t => {
@@ -62,6 +65,8 @@ for (const {id, groups, counts} of packs) test(`German archive ${id} adds 500 co
       sein:['bin','sind','wäre'], haben:['hast','hättest'], mögen:['möchte'], tun:['tust','tu'],
       geben:['gib'], werfen:['wirf'], fangen:['fängst'], abgeben:['gib','gibst'], anhalten:['anhält'], sauer:['saure'], bügeln:['bügle'], ansehen:['sieh'],
       widersprechen:['widersprich','widersprichst'],
+      aufschließen:['aufschloss'], sammeln:['sammle'], herunterladen:['herunterlädst','herunterlädt'],
+      hochladen:['hochlädt'], behandeln:['behandle'],
     }[w];
     for (const phrase of [card.usage, ...card.collocations, ...card.examples.map(e=>e.t)]) {
       assert.ok(mentionsWord(phrase, raw, 'de'), w + ' / ' + phrase);

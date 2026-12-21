@@ -7,8 +7,8 @@ export default async function () {
     const id = await t.eval("import('./js/state.js').then(s=>s.createList('Yolculuk')).then(l=>l.id)");
     await t.go('#/ekle',600);
     t.check('boş koleksiyon kendiliğinden dolmaz', (await t.db('cards','de')).length===0);
-    t.check('iki paketin dört arşiv dosyası çevrimdışı hazır', await t.eval(`Promise.all(
-      ['codex-01','claude-01','codex-02','claude-02'].map(n=>caches.match('./js/archive/de-'+n+'.js').then(r=>r?.ok))
+    t.check('üç paketin altı arşiv dosyası çevrimdışı hazır', await t.eval(`Promise.all(
+      ['codex-01','claude-01','codex-02','claude-02','codex-03','claude-03'].map(n=>caches.match('./js/archive/de-'+n+'.js').then(r=>r?.ok))
     ).then(a=>a.every(Boolean))`)===true);
     await t.b.send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     // The local backup server's HEAD probe runs on every boot. Record just that failed
@@ -77,6 +77,10 @@ export default async function () {
     await t.click('#add-auto');
     t.check('var olan kalıbın diğer yazımı kutuda kalmaz', !!await t.waitFor("document.querySelector('#add-words').value === ''")
       && (await t.db('cards','de')).length===14);
+    await t.type('#add-words','Birne, sich bedanken, zuverlässig, vorgestern');
+    await t.click('#add-auto');
+    t.check('üçüncü paketin dört türü çevrimdışı listede', !!await t.waitFor(count+'===18)') &&
+      (await t.db('cards','de')).filter(c=>['Birne','sich bedanken','zuverlässig','vorgestern'].includes(c.word) && c.examples.length===5).length===4);
     t.check('yatay taşma yok', await t.eval('document.documentElement.scrollWidth<=innerWidth')===true);
   } catch(e) { t.check('test tamamlandı',false,String(e)); }
   await t.b.send('Network.emulateNetworkConditions', {offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});

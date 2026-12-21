@@ -3,6 +3,8 @@
 // antonyms, family, five examples (A1–B2), optional note. Lists use ; and bilingual pairs use =.
 import { nouns } from './archive/de-codex-01.js';
 import { verbs, adjectives, adverbs } from './archive/de-claude-01.js';
+import { nouns as nouns03 } from './archive/de-codex-03.js';
+import { verbs as verbs03, adjectives as adjectives03, adverbs as adverbs03 } from './archive/de-claude-03.js';
 import { nouns as nouns02, phrases } from './archive/de-codex-02.js';
 import { verbs as verbs02, adjectives as adjectives02, adverbs as adverbs02 } from './archive/de-claude-02.js';
 import { deskItem, labelOf, readyCard } from './desk.js';
@@ -11,8 +13,8 @@ import { CARD_RULES_VERSION } from './prompts.js';
 
 const index = new Map();
 for (const [pos, rows] of Object.entries({
-  Nomen: [...nouns, ...nouns02], Verb: [...verbs, ...verbs02],
-  Adjektiv: [...adjectives, ...adjectives02], Adverb: [...adverbs, ...adverbs02], Ausdruck: phrases,
+  Nomen: [...nouns, ...nouns02, ...nouns03], Verb: [...verbs, ...verbs02, ...verbs03],
+  Adjektiv: [...adjectives, ...adjectives02, ...adjectives03], Adverb: [...adverbs, ...adverbs02, ...adverbs03], Ausdruck: phrases,
 })) {
   for (const row of rows) {
     const label = row[0], key = label.toLowerCase();
