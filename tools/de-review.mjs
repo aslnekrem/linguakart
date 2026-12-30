@@ -1,8 +1,8 @@
 ﻿// Editorial triage only. A flag is not an automatic CEFR classification.
 import { pathToFileURL } from 'node:url';
 import { EXAMPLE_LEVELS } from '../js/model.js';
-import { nouns as firstHalf } from '../js/archive/de-05a.js';
-import { nouns as secondHalf } from '../js/archive/de-05b.js';
+import { nouns as firstHalf } from '../js/archive/de-06a.js';
+import { nouns as secondHalf } from '../js/archive/de-06b.js';
 
 const tokens = s => s.match(/\p{L}+/gu) || [];
 const clause = /\b(?:obwohl|falls|sobald|weil|damit|dass|indem|nachdem|während|sofern|wenn|bevor|ob|bis)\b/iu;

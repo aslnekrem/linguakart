@@ -12,6 +12,12 @@ Biçim:
 
 ---
 
+## 2026-12-31 · Codex ve Claude · 2.41.0 yayını
+- Almanca 06 tamamlandı. 1.000 isim ve A1–B2 seviyelerinde 5.000 Türkçe çevirili örnek eklendi.
+  İki 500’lük dosyada tutuluyor. Toplam 4.600 Almanca ve 100 İngilizce hazır kart var.
+- Birim testleri 92/92, tarayıcı 1.017/1.017 geçti. İki yeni dosyanın çevrimdışı kullanımı doğrulandı.
+  Gerçek iPhone’da denenmedi. 5.000 yeni Almanca kart hedefine 500 kaldı.
+
 ## 2026-12-30 · Codex ve Claude · Almanca 06 hazırlığı
 - Kullanıcının istediği büyük yayın için 1.000 yeni başlık seçildi. Claude Pro kotası dolmadan 250,
   Codex ile 25 kart hazırlandı. 275 kart tekrar ve içe aktarma denetiminden geçti. Taslaklar geçici
