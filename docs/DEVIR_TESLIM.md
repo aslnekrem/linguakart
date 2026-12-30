@@ -36,13 +36,21 @@ Kart metinlerini iletmek için Claude’un proje dosyalarına yazma yetkisi gere
 Kullanıcı iş birliğini kolaylaştırmak istiyor. Ek erişim gerekirse ilgili dosya ve işle sınırlı tut.
 
 **Kaldığımız yer (2.40.0).** Almanca 01–05 tamamlandı. 5.000 yeni kartın 3.500’ü hazır.
-Önceki 100 resimli kartla birlikte 3.600 Almanca kart aranabiliyor. Sıradaki paket Almanca 06.
+Önceki 100 resimli kartla birlikte 2.40.0 sürümünde 3.600 Almanca kart var. Sıradaki paket Almanca 06.
 21.12.2026’da Claude Pro kotası dolunca kullanıcının isteğiyle ilk 500 kart 2.39.0’da yayımlandı.
-30.12.2026’da kullanıcı devam edilmesini istedi. Almanca 05’in kalan 500 ismi 2.40.0’da yayımlandı.
+30.12.2026’da kullanıcı devam edilmesini istedi. Almanca 05’in kalan 500 ismi 2.40.0 ile yayına gönderildi.
+Son canlı kontrolde 2.39.0 görünüyordu ve 2.40.0 için GitHub Pages derlemesi (52817036204) sıradaydı.
 `de-05a.js` ve `de-05b.js` 500’er kart içerir. Örnek tekrarı iki dosya birlikte denetlenir.
 05b için Claude Pro Opus 5.5 High 20 grupta 811.257 çıktı tokenı bildirdi. Codex başlıkları kontrol etti,
 sözlük çekimlerini arşive aktardı, dil incelemesi ve düzeltme yaptı. Üretimde token tasarrufu görülmedi.
-Kullanıcı 1.000 kartlık yayınlar, az token ve A1, A2, A2+, B1, B2 seviyelerinde doğal örnekler istiyor.
+Kullanıcı 1.000 veya 2.000 kartlık yayınlar ve hazır sürümün bekletilmeden gönderilmesini istedi.
+Almanca 06 için 1.000 başlık seçildi. Claude Pro sınırına gelmeden 250 kart geldi. Codex 25 kart yazdı.
+275 kart içe aktarma ve tekrar denetiminden geçti. Kalan 725 kart hazırlanacak.
+Geçici dizin `%TEMP%/linguakart2-tests/de-pilot-04` içinde `approved06-partial.json` doğrulanan
+kartları ve eksik başlıkları içerir. `w06.json` seçili 1.000 başlıktır. Ham yanıtlar `new06-*.json`,
+Codex’in grubu `codex06-10.json`, dil düzeltmeleri `fix06.json` içindedir. 10. grup hazır.
+Pro oturumu 30.12.2026 23.40 (Berlin) yenilemesini bildirdi. Başarılı yanıtları tekrar isteme.
+Kullanıcı az token ve A1, A2, A2+, B1, B2 seviyelerinde doğal örnekler istiyor.
 04 paketinin 120 yerel kartına 880 yeni isim eklendi. Claude Pro Opus 5.5 High yalnız metin taslakları
 hazırladı. Codex sözcükleri seçti, sözlük biçimlerini işledi, örnekleri düzenledi ve projeye ekledi.
 İki dosyada da ortak çalışma var. 500’lük içe aktarma sınırını koru. Yeni paketi iki grupta test et.

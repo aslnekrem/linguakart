@@ -12,6 +12,12 @@ Biçim:
 
 ---
 
+## 2026-12-30 · Codex ve Claude · Almanca 06 hazırlığı
+- Kullanıcının istediği büyük yayın için 1.000 yeni başlık seçildi. Claude Pro kotası dolmadan 250,
+  Codex ile 25 kart hazırlandı. 275 kart tekrar ve içe aktarma denetiminden geçti. Taslaklar geçici
+  dizinde, kalan 725 kart hazırlanacak. Uygulama dosyası değişmedi.
+- 2.40.0 GitHub Pages yayın sırasında. Son kontrolde canlı 2.39.0. Almanca 06 için yayın yapılmadı.
+
 ## 2026-12-30 · Codex ve Claude · 2.40.0 yayını
 - Almanca 05’in son 500 kelimesi ve 2.500 çevirili örneği eklendi. Toplam 3.600 çevrimdışı kart var.
   Claude Pro Opus 5.5 High taslakları hazırladı. Codex biçimleri, çevirileri ve seviyeleri seçerek denetledi.
