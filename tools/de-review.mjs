@@ -1,7 +1,8 @@
 ﻿// Editorial triage only. A flag is not an automatic CEFR classification.
 import { pathToFileURL } from 'node:url';
 import { EXAMPLE_LEVELS } from '../js/model.js';
-import { nouns } from '../js/archive/de-05a.js';
+import { nouns as firstHalf } from '../js/archive/de-05a.js';
+import { nouns as secondHalf } from '../js/archive/de-05b.js';
 
 const tokens = s => s.match(/\p{L}+/gu) || [];
 const clause = /\b(?:obwohl|falls|sobald|weil|damit|dass|indem|nachdem|während|sofern|wenn|bevor|ob|bis)\b/iu;
@@ -41,7 +42,7 @@ export function review(rows, sampleEvery = 10) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const rows = nouns;
+  const rows = [...firstHalf, ...secondHalf];
   const queue = review(rows);
   console.error(rows.length+' kart, '+queue.length+' inceleme satırı');
   for (const item of queue) console.log(item.join('|'));

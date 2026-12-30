@@ -17,9 +17,11 @@ import { nouns as codex04 } from '../js/archive/de-codex-04.js';
 import { nouns as claude04 } from '../js/archive/de-claude-04.js';
 
 import { nouns as nouns05a } from '../js/archive/de-05a.js';
+import { nouns as nouns05b } from '../js/archive/de-05b.js';
 
 const packs = [
   { id: '05a', groups: [nouns05a], counts: [500] },
+  { id: '05b', groups: [nouns05b], counts: [500] },
   // One release, two separate imports at the 500-card input limit.
   { id: '04a', groups: [codex04], counts: [500] },
   { id: '04b', groups: [claude04], counts: [500] },
@@ -36,11 +38,11 @@ test('German archive lookup keys are unique across packs', () => {
     assert.ok(!keys.has(key), label);
     keys.add(key);
   }
-  assert.equal(keys.size, 3000);
+  assert.equal(keys.size, 3500);
 });
 
 test('German 05 has distinct German examples and Turkish translations throughout the release', () => {
-  const examples = [...nouns05a].flatMap(row => row.slice(10,15));
+  const examples = [...nouns05a, ...nouns05b].flatMap(row => row.slice(10,15));
   for (const [i,locale] of ['de','tr'].entries()) {
     const seen = new Set();
     for (const pair of examples) {
@@ -48,7 +50,7 @@ test('German 05 has distinct German examples and Turkish translations throughout
       assert.ok(key && !seen.has(key), pair);
       seen.add(key);
     }
-    assert.equal(seen.size,2500);
+    assert.equal(seen.size,5000);
   }
 });
 

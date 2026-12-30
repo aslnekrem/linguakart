@@ -12,6 +12,12 @@ Biçim:
 
 ---
 
+## 2026-12-30 · Codex ve Claude · 2.40.0 yayını
+- Almanca 05’in son 500 kelimesi ve 2.500 çevirili örneği eklendi. Toplam 3.600 çevrimdışı kart var.
+  Claude Pro Opus 5.5 High taslakları hazırladı. Codex biçimleri, çevirileri ve seviyeleri seçerek denetledi.
+- 90/90 birim testi ve 1.016/1.016 tarayıcı kontrolü geçti. Gerçek iPhone’da denenmedi.
+  Sıradaki paket Almanca 06.
+
 ## 2026-12-21 · Codex ve Claude · 2.39.0 yayını
 - Kullanıcının kararıyla Almanca 05’in hazır 500 ismi ve 2.500 çevirili örneği ayrı yayımlandı. Resimli
   kartlarla toplam 3.100. Diğer 500 kelime sonraya kaldı. Otomatik devam planlanmadı.
