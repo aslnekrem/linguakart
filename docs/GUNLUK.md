@@ -12,6 +12,14 @@ Biçim:
 
 ---
 
+## 2026-12-31 · Codex ve Claude · 2.42.0 yayını
+- Almanca 07 ve İngilizce 01 ile 500’er kart ve toplam 5.000 Türkçe çevirili örnek eklendi.
+  5.000 yeni Almanca kart hedefi tamamlandı. Resimli kartlarla birlikte toplam 5.100 Almanca ve 600 İngilizce hazır kart var.
+- Claude Pro Opus 5.5 High ve Codex taslakları gözden geçirildi. İngilizce paketteki 1.375 Tatoeba örneğinin kaynakları
+  ve CMU telaffuz lisansı [İngilizce kaynaklar](INGILIZCE_KAYNAKLARI.md) belgesinde kayıtlı.
+- Birim testleri 94/94, tarayıcı kontrolleri 1.020/1.020 geçti. İki dilde çevrimdışı kart ekleme doğrulandı.
+  Anahtar ve kişisel bilgi taramaları temiz. Gerçek iPhone’da denenmedi.
+
 ## 2026-12-31 · Codex ve Claude · 2.41.0 yayını
 - Almanca 06 tamamlandı. 1.000 isim ve A1–B2 seviyelerinde 5.000 Türkçe çevirili örnek eklendi.
   İki 500’lük dosyada tutuluyor. Toplam 4.600 Almanca ve 100 İngilizce hazır kart var.

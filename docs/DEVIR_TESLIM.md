@@ -1,4 +1,4 @@
-# LinguaKart — Devir teslim (2.41.0 yayını, 31.12.2026)
+# LinguaKart — Devir teslim (2.42.0 yayını, 31.12.2026)
 
 Bu belge, işi devralan yapay zekânın (Claude veya Codex) ya da bir geliştiricinin hiçbir şey sormadan kaldığı yerden devam
 edebilmesi içindir. Önce `../AGENTS.md` (ortak kurallar), sonra bu belge, sonra `GUNLUK.md` (son değişiklikler).
@@ -10,7 +10,7 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 | | |
 |---|---|
-| Uygulama | **LinguaKart 2.41.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
+| Uygulama | **LinguaKart 2.42.0** — İngilizce ve Almanca kelime öğrenme PWA'sı, arayüz Türkçe |
 | Adres (canlı) | **https://aslnekrem.github.io/linguakart/** (GitHub Pages, `main` dalının kökü) |
 | Kod | **https://github.com/aslnekrem/linguakart** (herkese açık). Yerelde `Desktop/LinguaKart/LinguaKart2/` = git deposu |
 | Kullanıcılar | **Şu an kullanıcının kendisi dışında kimse kullanmıyor; birkaç gün içinde birkaç kişiye verilecek** (07.12.2026). Sonra yaklaşık 4–10 kişi; çoğu iPhone, **Android'de de her şey çalışmalı** (kullanıcının isteği, 06.12.2026). Veriler yalnız cihazda (IndexedDB), sunucu yok |
@@ -35,8 +35,13 @@ Geliştirirken ilgili testleri, yayından önce tam seti çalıştır. 500 kart 
 Kart metinlerini iletmek için Claude’un proje dosyalarına yazma yetkisi gerekmez.
 Kullanıcı iş birliğini kolaylaştırmak istiyor. Ek erişim gerekirse ilgili dosya ve işle sınırlı tut.
 
-**Kaldığımız yer (2.41.0).** Almanca 01–06 tamamlandı. 5.000 yeni kartın 4.500’ü hazır.
-Önceki 100 resimli kartla birlikte 2.41.0 sürümünde 4.600 Almanca kart var. Almanca hedefinde son 500 kart kaldı.
+**Kaldığımız yer (2.42.0).** Son 500 Almanca kartla 5.000 yeni Almanca kart hedefi tamamlandı.
+Ardından İngilizce 01 için 500 kart eklendi. Resimli kartlarla birlikte toplam 5.100 Almanca ve 600 İngilizce hazır kart var.
+İngilizce 01’de özgün örneklerle birlikte Tatoeba’dan seçilmiş ve gözden geçirilmiş çevirili cümleler kullanıldı.
+[Kaynak ve lisans kayıtları](INGILIZCE_KAYNAKLARI.md) cümle kimliklerini ve telaffuz lisansını içerir.
+Her kart için örnekler A1, A2, A2+, B1 ve B2 sırasıyla editoryal olarak seçildi.
+
+**Önceki yayınlar.** 2.41.0 sürümünde 4.500 yeni Almanca kart ve 100 resimli Almanca kart vardı.
 21.12.2026’da Claude Pro kotası dolunca kullanıcının isteğiyle ilk 500 kart 2.39.0’da yayımlandı.
 30.12.2026’da kullanıcı devam edilmesini istedi. Almanca 05’in kalan 500 ismi 2.40.0 ile yayına gönderildi.
 2.40.0 uzun bir GitHub Pages kuyruğunun ardından 31.12.2026’da canlıda doğrulandı (52817036204).
@@ -490,8 +495,9 @@ Derleme yok: düz HTML/CSS/JS (ES modülleri), hash yönlendirme. Tek stil dosya
   dilde anlam, çekim, çeviri, seviye ve kaynak lisansı ile atıfları doğrula. Adayları otomatik yayımlama.
   20 isimden 18'inde tek artikel ve çoğul çifti çıktı. Diamant ve Burg seçim gerektirdi. Kontroldeki 10
   kartın doğru artikel ve çoğulu seçeneklerdeydi. Bu adayların işlenen 20 başlığı yerel 04 paketine girdi.
-- **Almanca arşiv (2.41.0).** `js/archive.js` resimli kartlarla on iki Almanca dosyayı ortak bir dizinde arar.
-  `de-codex-04.js`, `de-claude-04.js`, `de-05a.js`, `de-05b.js`, `de-06a.js` ve `de-06b.js` 500’er isim içerir.
+- **Almanca ve İngilizce arşiv (2.42.0).** `js/archive.js` seçili dilin paketlerinde ve resimli kartlarında arar.
+  `de-codex-04.js`, `de-claude-04.js`, `de-05a.js`, `de-05b.js`, `de-06a.js`, `de-06b.js` ve `de-07.js` 500’er isim içerir.
+  `en-01.js` 500 İngilizce isim içerir. `neighbor`/`neighbour` ve `counselor`/`counsellor` aynı karta yönlenir.
   `js/archive/de-codex-01.js`, `de-codex-02.js` ve `de-codex-03.js` isimleri, ikincisi ayrıca kalıpları (`Ausdruck`) içerir.
   `de-claude-01.js`, `de-claude-02.js` ve `de-claude-03.js` fiilleri, sıfatları ve zarfları içerir. “zu Hause” ile “zuhause” gibi
   alternatif yazımlar tek karta yönlenir. Bir kalıp eklenirken boşluklar kelimeleri ayırmaz. Satır sırası
@@ -744,6 +750,7 @@ Gerçek iPhone'da doğrulanmamış: 2.14–2.21 düzeltmeleri (kullanıcı geri 
 | 2.16 | Kopyala-yapıştır kaldırıldı; Gemini Flash önce + bekleme; çok anlamlı kartlar; hikâye bağlamı kartta |
 | 2.18 | Dil seçiminden sonra örnek kart, çalışmayla ilerleyen günlük hedef, kısa test, Almanca hazır kitap ve hikâye cümlesini koruyan bekleme listesi |
 | 2.17 | Sessiz güncelleme + "Yenilikler"; eski kartlar arka planda yenilenir; uzun hikâyeler Flash-Lite ile; ortak çalışma dosyaları (AGENTS.md, docs/) |
+| 2.42.0 | 500 Almanca ve 500 İngilizce isim, toplam 5.000 çevirili örnek. Resimlilerle 5.100 Almanca ve 600 İngilizce kart |
 | 2.41.0 | 1.000 yeni Almanca isim ve beş seviyede 5.000 çevirili örnek. Resimlilerle 4.600 kart |
 | 2.40.0 | Almanca 05’in kalan 500 ismi ve 2.500 çevirili örnek. Resimlilerle 3.600 kart |
 | 2.39.0 | 500 yeni Almanca isim ve beş seviyede 2.500 çevirili örnek. Resimlilerle 3.100 kart |

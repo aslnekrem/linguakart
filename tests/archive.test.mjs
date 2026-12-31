@@ -20,12 +20,15 @@ import { nouns as nouns05a } from '../js/archive/de-05a.js';
 import { nouns as nouns05b } from '../js/archive/de-05b.js';
 import { nouns as nouns06a } from '../js/archive/de-06a.js';
 import { nouns as nouns06b } from '../js/archive/de-06b.js';
+import { nouns as nouns07 } from '../js/archive/de-07.js';
+import { nouns as englishNouns } from '../js/archive/en-01.js';
 
 const packs = [
   { id: '05a', groups: [nouns05a], counts: [500] },
   { id: '05b', groups: [nouns05b], counts: [500] },
   { id: '06a', groups: [nouns06a], counts: [500] },
   { id: '06b', groups: [nouns06b], counts: [500] },
+  { id: '07', groups: [nouns07], counts: [500] },
   // One release, two separate imports at the 500-card input limit.
   { id: '04a', groups: [codex04], counts: [500] },
   { id: '04b', groups: [claude04], counts: [500] },
@@ -42,11 +45,12 @@ test('German archive lookup keys are unique across packs', () => {
     assert.ok(!keys.has(key), label);
     keys.add(key);
   }
-  assert.equal(keys.size, 4500);
+  assert.equal(keys.size, 5000);
+  assert.equal(archiveEntry('de', 'Symphonie').label, 'die Sinfonie');
 });
 
-test('German 05 and 06 have distinct German examples and Turkish translations', () => {
-  const examples = [...nouns05a, ...nouns05b, ...nouns06a, ...nouns06b].flatMap(row => row.slice(10,15));
+test('German 05 through 07 have distinct German examples and Turkish translations', () => {
+  const examples = [...nouns05a, ...nouns05b, ...nouns06a, ...nouns06b, ...nouns07].flatMap(row => row.slice(10,15));
   for (const [i,locale] of ['de','tr'].entries()) {
     const seen = new Set();
     for (const pair of examples) {
@@ -54,8 +58,52 @@ test('German 05 and 06 have distinct German examples and Turkish translations', 
       assert.ok(key && !seen.has(key), pair);
       seen.add(key);
     }
-    assert.equal(seen.size,10000);
+    assert.equal(seen.size,12500);
   }
+});
+
+test('English 01 adds 500 complete offline cards and preserves alternate spellings', async t => {
+  const request = t.mock.method(globalThis, 'fetch', () => { throw Error('unexpected network request'); });
+  const words = englishNouns.map(([word]) => word);
+  assert.equal(words.length, 500);
+  assert.equal(new Set(words).size, 500);
+  assert.deepEqual(parseWordInput(words.join(', '), 'en'), { entries: words, overflow: 0 });
+  const { items } = parseCardPack(await prepareCards('en', words), 'en');
+  assert.equal(request.mock.callCount(), 0);
+  assert.equal(items.length, words.length);
+  const english = new Set(), turkish = new Set();
+  for (const [i, { status, card, errors, warnings }] of items.entries()) {
+    const word = words[i];
+    assert.equal(status, 'new', word);
+    assert.deepEqual([...errors, ...warnings], [], word);
+    assert.equal(displayWord(card), word);
+    assert.equal(archiveEntry('en', word).label, word);
+    assert.equal(deskItem('en', word), undefined, word);
+    assert.equal(pictureFor(card), undefined, word);
+    assert.ok(card.ipa && card.frequency && card.level && card.grammar.plural, word);
+    assert.ok(card.meanings.every(m => m.t && m.tr) && card.meanings.length, word);
+    assert.deepEqual(card.examples.map(e => e.level), EXAMPLE_LEVELS, word);
+    const raw = archiveCard('en', word);
+    for (const text of [card.usage, ...card.collocations, ...card.examples.map(e => e.t)]) {
+      assert.ok(mentionsWord(text, raw, 'en'), word + ' / ' + text);
+    }
+    for (const e of card.examples) {
+      const target = e.t.normalize('NFC').toLowerCase().replace(/\p{P}/gu, '');
+      const tr = e.tr.normalize('NFC').toLocaleLowerCase('tr').replace(/\p{P}/gu, '');
+      assert.ok(tr && !english.has(target) && !turkish.has(tr), word + ' / ' + e.t);
+      english.add(target);
+      turkish.add(tr);
+    }
+  }
+  for (const [alias, word] of [['neighbour', 'neighbor'], ['counsellor', 'counselor']]) {
+    assert.equal(archiveCard('en', alias).word, word);
+    const { items } = parseCardPack(await prepareCards('en', [alias, word]), 'en');
+    assert.deepEqual(items.map(item => item.card.word), [word]);
+  }
+  const sentence = 'The cook left the kitchen.';
+  assert.equal(archiveCard('en', 'cook', sentence).sourceSentence, sentence);
+  assert.equal(archiveCard('en', 'cook', 'She plans to cook dinner.'), undefined);
+  assert.equal(archiveCard('en', 'turkey', 'We went to Turkey last summer.'), undefined);
 });
 
 for (const {id, groups, counts} of packs) test(`German archive ${id} adds ${counts.reduce((a,b)=>a+b)} complete offline cards without scene collisions`, async t => {

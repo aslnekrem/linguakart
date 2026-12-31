@@ -7,8 +7,9 @@ export default async function () {
     const id = await t.eval("import('./js/state.js').then(s=>s.createList('Yolculuk')).then(l=>l.id)");
     await t.go('#/ekle',600);
     t.check('boş koleksiyon kendiliğinden dolmaz', (await t.db('cards','de')).length===0);
-    t.check('altı paketin on iki arşiv dosyası çevrimdışı hazır', await t.eval(`Promise.all(
-      ['codex-01','claude-01','codex-02','claude-02','codex-03','claude-03','codex-04','claude-04','05a','05b','06a','06b'].map(n=>caches.match('./js/archive/de-'+n+'.js').then(r=>r?.ok))
+    t.check('Almanca ve İngilizce arşiv dosyaları çevrimdışı hazır', await t.eval(`Promise.all(
+      ['codex-01','claude-01','codex-02','claude-02','codex-03','claude-03','codex-04','claude-04','05a','05b','06a','06b','07']
+        .map(n=>'de-'+n).concat('en-01').map(n=>caches.match('./js/archive/'+n+'.js').then(r=>r?.ok))
     ).then(a=>a.every(Boolean))`)===true);
     await t.b.send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     // The local backup server's HEAD probe runs on every boot. Record just that failed
@@ -34,6 +35,8 @@ export default async function () {
       ['Vertreter','Hingabe','Lungenentzündung','Bestechung'].every(w => archiveCard('de',w).examples.length===5))`));
     t.check('Almanca 06 iki dosyanın ilk ve son kartları çevrimdışı açılır', await t.eval(`import('./js/archive.js').then(({archiveCard}) =>
       ['Bienenstock','Salon','Sprachfamilie','Zusammenhalt'].every(w => archiveCard('de',w).examples.length===5))`));
+    t.check('Almanca 07 kartı çevrimdışı açılır', await t.eval(`import('./js/archive.js').then(({archiveCard}) =>
+      archiveCard('de','Testergebnis').examples.length===5)`));
     await t.type('#add-words','Bahnhof, anrufen, schön, gern, Sonderfahrt');
     t.check('bağlantı olmadan hazır kartların sayısı', /4 hazır/.test(await t.text('#add-auto')));
     await t.eval(`(()=>{const s=document.querySelector('#add-list');s.value='${id}';s.dispatchEvent(new Event('change'));return 1})()`);
@@ -88,6 +91,13 @@ export default async function () {
     t.check('üçüncü paketin dört türü çevrimdışı listede', !!await t.waitFor(count+'===18)') &&
       (await t.db('cards','de')).filter(c=>['Birne','sich bedanken','zuverlässig','vorgestern'].includes(c.word) && c.examples.length===5).length===4);
     t.check('yatay taşma yok', await t.eval('document.documentElement.scrollWidth<=innerWidth')===true);
+    await t.setLang('en');
+    await t.go('#/ekle',600);
+    await t.type('#add-words','apartment, thermometer, year');
+    t.check('İngilizce hazır kart sayısı çevrimdışı görünür', /3 hazır/.test(await t.text('#add-auto')));
+    await t.click('#add-auto');
+    t.check('İngilizce 01 kartları çevrimdışı kaydolur', !!await t.waitFor(`import('./js/state.js').then(s=>
+      ['apartment','thermometer','year'].every(word=>s.state.cards.some(card=>card.word===word && card.examples.length===5)))`));
   } catch(e) { t.check('test tamamlandı',false,String(e)); }
   await t.b.send('Network.emulateNetworkConditions', {offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
   return t.done();
