@@ -22,6 +22,12 @@ Bu belge herkese açık depodadır: kişisel bilgi yazma.
 
 ## 2. Ürün ilkeleri (kullanıcının açıkça istedikleri)
 
+**01.01.2027, Almanca arşiv hedefi.** Kullanıcı hedefi 10.000 karta çıkardı ve çalışmaya başlanmasını istedi.
+Önceki 5.000 hedefi gibi bu sayı arşiv paketlerini sayar. Ayrı duran 100 Almanca resimli kartla
+hedef tamamlandığında toplam 10.100 hazır kart olacak. Almanca 08’in ilk 20 kartı yerelde hazır.
+08 için ilk yayın hedefi 1.000 kart, her biri 500 kartlık iki dosya. Her kartta A1, A2, A2+, B1 ve B2
+seviyelerinde özgün ve Türkçe çevirili örnekler yer alır.
+
 **20.12.2026, kelime arşivi.** Önce Almanca için 5.000 yeni kart hedefleniyor. İngilizceye bundan sonra geçilecek.
 İlk üç pakette 500’er kart eklendi. Kullanıcı artık 1.000 kartı bir arada yayımlamak istiyor. Kullanıcı kaliteyi dosya boyutundan daha önemli buluyor,
 gerekirse 100–200 MB arşiv de değerlendirilebilir. Kullanıcıdan dosya veya kelime listesi taşımasını isteme.

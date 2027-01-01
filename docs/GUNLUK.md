@@ -12,6 +12,11 @@ Biçim:
 
 ---
 
+## 2027-01-01 · Codex · Almanca 08 başlangıcı (yerel)
+- Kullanıcının isteğiyle Almanca arşiv hedefi 10.000 karta çıktı. Almanca 08a’ya 20 yeni isim ve A1–B2 seviyelerinde 100 özgün Türkçe çevirili örnek eklendi.
+- Arşiv paketlerinde 5.020 Almanca kart var. İlk 1.000 kartlık yayın için 980, 10.000 hedefine 4.980 kart kaldı.
+- Birim testleri 95/95 ve seçili çevrimdışı tarayıcı testi 27/27 geçti. İlk tarayıcı denemesinde Chrome açılamadı. Test profiliyle yeniden çalıştırıldı. Tam tarayıcı seti çalıştırılmadı. Gerçek iPhone’da denenmedi. Yayın yapılmadı.
+
 ## 2026-12-31 · Codex ve Claude · 2.42.0 yayını
 - Almanca 07 ve İngilizce 01 ile 500’er kart ve toplam 5.000 Türkçe çevirili örnek eklendi.
   5.000 yeni Almanca kart hedefi tamamlandı. Resimli kartlarla birlikte toplam 5.100 Almanca ve 600 İngilizce hazır kart var.
