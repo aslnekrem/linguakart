@@ -8,7 +8,7 @@ export default async function () {
     await t.go('#/ekle',600);
     t.check('boş koleksiyon kendiliğinden dolmaz', (await t.db('cards','de')).length===0);
     t.check('Almanca ve İngilizce arşiv dosyaları çevrimdışı hazır', await t.eval(`Promise.all(
-      ['codex-01','claude-01','codex-02','claude-02','codex-03','claude-03','codex-04','claude-04','05a','05b','06a','06b','07','08a']
+      ['codex-01','claude-01','codex-02','claude-02','codex-03','claude-03','codex-04','claude-04','05a','05b','06a','06b','07','08a','08b','08c']
         .map(n=>'de-'+n).concat('en-01').map(n=>caches.match('./js/archive/'+n+'.js').then(r=>r?.ok))
     ).then(a=>a.every(Boolean))`)===true);
     await t.b.send('Network.emulateNetworkConditions', {offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
@@ -90,10 +90,11 @@ export default async function () {
     await t.click('#add-auto');
     t.check('üçüncü paketin dört türü çevrimdışı listede', !!await t.waitFor(count+'===18)') &&
       (await t.db('cards','de')).filter(c=>['Birne','sich bedanken','zuverlässig','vorgestern'].includes(c.word) && c.examples.length===5).length===4);
-    await t.type('#add-words','Abholschein, Paketfach');
+    const newWords = ['Abholschein','Paketfach','Fusselrolle','Einzahlung'];
+    await t.type('#add-words',newWords.join(', '));
     await t.click('#add-auto');
-    t.check('Almanca 08a kartları beş örnekle çevrimdışı kaydolur', !!await t.waitFor(count+'===20)') &&
-      (await t.db('cards','de')).filter(c=>['Abholschein','Paketfach'].includes(c.word) && c.examples.length===5).length===2);
+    t.check('Almanca 08 kartları beş örnekle çevrimdışı kaydolur', !!await t.waitFor(count+'===22)') &&
+      (await t.db('cards','de')).filter(c=>newWords.includes(c.word) && c.examples.length===5).length===newWords.length);
     t.check('yatay taşma yok', await t.eval('document.documentElement.scrollWidth<=innerWidth')===true);
     await t.setLang('en');
     await t.go('#/ekle',600);

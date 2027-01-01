@@ -22,10 +22,14 @@ import { nouns as nouns06a } from '../js/archive/de-06a.js';
 import { nouns as nouns06b } from '../js/archive/de-06b.js';
 import { nouns as nouns07 } from '../js/archive/de-07.js';
 import { nouns as nouns08a } from '../js/archive/de-08a.js';
+import { nouns as nouns08b } from '../js/archive/de-08b.js';
+import { nouns as nouns08c } from '../js/archive/de-08c.js';
 import { nouns as englishNouns } from '../js/archive/en-01.js';
 
 const packs = [
   { id: '08a', groups: [nouns08a], counts: [20] },
+  { id: '08b', groups: [nouns08b], counts: [500] },
+  { id: '08c', groups: [nouns08c], counts: [500] },
   { id: '05a', groups: [nouns05a], counts: [500] },
   { id: '05b', groups: [nouns05b], counts: [500] },
   { id: '06a', groups: [nouns06a], counts: [500] },
@@ -47,12 +51,12 @@ test('German archive lookup keys are unique across packs', () => {
     assert.ok(!keys.has(key), label);
     keys.add(key);
   }
-  assert.equal(keys.size, 5020);
+  assert.equal(keys.size, 6020);
   assert.equal(archiveEntry('de', 'Symphonie').label, 'die Sinfonie');
 });
 
-test('German 05 through 08a have distinct German examples and Turkish translations', () => {
-  const examples = [...nouns05a, ...nouns05b, ...nouns06a, ...nouns06b, ...nouns07, ...nouns08a].flatMap(row => row.slice(10,15));
+test('German 05 through 08 have distinct German examples and Turkish translations', () => {
+  const examples = [...nouns05a, ...nouns05b, ...nouns06a, ...nouns06b, ...nouns07, ...nouns08a, ...nouns08b, ...nouns08c].flatMap(row => row.slice(10,15));
   for (const [i,locale] of ['de','tr'].entries()) {
     const seen = new Set();
     for (const pair of examples) {
@@ -60,7 +64,7 @@ test('German 05 through 08a have distinct German examples and Turkish translatio
       assert.ok(key && !seen.has(key), pair);
       seen.add(key);
     }
-    assert.equal(seen.size,12600);
+    assert.equal(seen.size,17600);
   }
 });
 

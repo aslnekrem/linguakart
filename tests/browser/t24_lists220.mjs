@@ -146,18 +146,18 @@ export default async function () {
   t.check('üç düğme tek satırda, iki satıra kaymıyor', await t.eval(`(() => { const r = ['#list-study', '#list-quiz', '#list-story'].map(s => document.querySelector(s).getBoundingClientRect()); return r.every(x => Math.abs(x.top - r[0].top) < 2 && x.height < 90); })()`));
   // 2.22.6: the words of a list in alphabetical order (added: Hafen, Bahnhofsuhr, Fahrziel); a dot only on words of the last 3 days
   const rowWords = `[...document.querySelectorAll('#list-words .wr-word')].map(e => e.textContent)`;
-  t.check('listedeki kelimeler alfabetik', (await t.eval(rowWords)).join() === 'Bahnhofsuhr,Fahrziel,Hafen', JSON.stringify(await t.eval(rowWords)));
+  t.check('listedeki kelimeler alfabetik', (await t.eval(rowWords)).join() === 'Bahnhofsuhr,Fahrziel,der Hafen', JSON.stringify(await t.eval(rowWords)));
   await t.eval(`import('./js/state.js').then(async s => { const c = s.state.cards.find(x => x.word === 'Hafen'); c.createdAt = Date.now() - 10 * 864e5; await s.saveList({ ...s.state.lists.find(l => l.id === '${reise}') }); return 1; })`); await t.sleep(200);
   const dots = await t.eval(`[...document.querySelectorAll('#list-words .wr-word')].map(e => e.textContent + ':' + !!e.querySelector('.new-dot'))`);
-  t.check('yalnız son 3 günde eklenenlerde küçük işaret', dots.join() === 'Bahnhofsuhr:true,Fahrziel:true,Hafen:false' && (await t.text('.screen-head .sub')) === '3 kart · 2 son eklenen', dots.join() + ' | ' + await t.text('.screen-head .sub'));
+  t.check('yalnız son 3 günde eklenenlerde küçük işaret', dots.join() === 'Bahnhofsuhr:true,Fahrziel:true,der Hafen:false' && (await t.text('.screen-head .sub')) === '3 kart · 2 son eklenen', dots.join() + ' | ' + await t.text('.screen-head .sub'));
   await t.shot('liste_kelime_ekle');
-  // a second word typed while the first is being prepared waits in line
+  // A made-up test noun keeps the first card out of the offline archive.
   await t.eval('window.__slow = 1500; 1');
-  await typeNew('Reisetasche'); await typeNew('Schiene');
+  await typeNew('Testreiseproviant'); await typeNew('Schiene');
   t.check('hazırlanırken: sekmelerin üstündeki çubukta ilerleme (ikisi tek işte)', /Kartlar hazırlanıyor · \d \/ 2/.test(await t.text('#jobbar') || ''), await t.text('#jobbar'));
   await t.shot('liste_kelime_hazirlaniyor');
   const both = await t.waitFor(`import('./js/state.js').then(s => { const l = s.state.lists.find(x => x.id === '${reise}'); return l.cardIds.length === 5 ? 1 : null; })`, 12000);
-  t.check('sıradaki kelime de eklendi', !!both && (await t.eval(listCards(reise))).slice(3).join() === 'Reisetasche,Schiene', JSON.stringify(await t.eval(listCards(reise))));
+  t.check('sıradaki kelime de eklendi', !!both && (await t.eval(listCards(reise))).slice(3).join() === 'Testreiseproviant,Schiene', JSON.stringify(await t.eval(listCards(reise))));
   await t.waitFor(`/2 kart eklendi/.test(document.querySelector('#jobbar')?.textContent || '') ? 1 : null`, 4000);
   await t.click('#jobbar-close');
   // "Durdur": the word waits in the "Yeni kelime ekle" box
@@ -171,9 +171,9 @@ export default async function () {
   await t.eval('window.__slow = 0; 1');
   // the daily limit: the word waits with this list
   await t.eval('window.__quotaAfter = window.__calls; 1');
-  await typeNew('Ticket');
-  const waited = await t.waitFor(`import('./js/state.js').then(s => s.state.pending.some(p => p.word === 'Ticket' && p.source === 'quota') ? 1 : null)`, 8000);
-  const p2 = await t.eval(`import('./js/state.js').then(s => s.state.pending.filter(p => p.word === 'Ticket').map(p => p.listId))`);
+  await typeNew('Testfahrkarte');
+  const waited = await t.waitFor(`import('./js/state.js').then(s => s.state.pending.some(p => p.word === 'Testfahrkarte' && p.source === 'quota') ? 1 : null)`, 8000);
+  const p2 = await t.eval(`import('./js/state.js').then(s => s.state.pending.filter(p => p.word === 'Testfahrkarte').map(p => p.listId))`);
   t.check('günlük sınırda kelime bu listeyle bekliyor', !!waited && p2.length === 1 && p2[0] === reise, JSON.stringify(p2));
   await t.eval(`window.__quotaAfter = 1e9; localStorage.removeItem('lk2.aiDayOut'); 1`);
   await t.click('#jobbar-close');
@@ -204,12 +204,12 @@ export default async function () {
   const rowOf = w => `[...document.querySelectorAll('#list-words .word-row')].find(r => [...r.querySelector('.wr-word').childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('') === '${w}')`; // 2.28: the article is its own colored span
   await t.click('#list-menu'); await t.menuItem('/Kelimeleri seç/'); await t.sleep(300);
   t.check('seçim: alt çubukta Kopyala, Taşı, Çıkar, Sil; ⋯ yerine “Vazgeç”', await t.exists('#list-sel-copy') && await t.exists('#list-sel-move') && await t.exists('#list-sel-remove') && await t.exists('#list-sel-delete') && await t.exists('#list-sel-done') && !(await t.exists('#list-menu')));
-  await t.eval(`${rowOf('Reisetasche')}.click(); ${rowOf('Schiene')}.click(); 1`); await t.sleep(200);
+  await t.eval(`${rowOf('Testreiseproviant')}.click(); ${rowOf('Schiene')}.click(); 1`); await t.sleep(200);
   t.check('dokununca seçilir, kart açılmaz', (await t.eval('location.hash')) === '#/liste/' + reise && /2 kart seçili/.test(await t.text('#list-sel-bar .sel-count') || ''));
   await t.shot('liste_secim');
   await t.click('#list-sel-remove'); await t.sleep(500);
-  const after1 = await t.eval(listCards(reise)), stillCards = await t.eval(`import('./js/state.js').then(s => ['Reisetasche', 'Schiene'].every(w => s.state.cards.some(c => c.word === w)))`);
-  t.check('“Listeden çıkar”: listeden çıktı, kartlar Kelimeler’de duruyor', !after1.includes('Reisetasche') && !after1.includes('Schiene') && stillCards && !(await t.exists('#list-sel-bar:not([hidden])')), JSON.stringify(after1));
+  const after1 = await t.eval(listCards(reise)), stillCards = await t.eval(`import('./js/state.js').then(s => ['Testreiseproviant', 'Schiene'].every(w => s.state.cards.some(c => c.word === w)))`);
+  t.check('“Listeden çıkar”: listeden çıktı, kartlar Kelimeler’de duruyor', !after1.includes('Testreiseproviant') && !after1.includes('Schiene') && stillCards && !(await t.exists('#list-sel-bar:not([hidden])')), JSON.stringify(after1));
   // a long press starts the choosing with that word; "Başka listeye" moves it
   await t.eval(`${rowOf('Handgepäck')}.id = 'row-gepaeck'; 1`);
   await t.holdEl('#row-gepaeck', 700); await t.sleep(200);
@@ -247,7 +247,7 @@ export default async function () {
   t.check('adı değişen liste yeni yerine geçer', (await t.eval(names)).join() === 'Dizi: Dark,Reise,Zug fahren', JSON.stringify(await t.eval(names)));
   await t.go('#/kelimeler', 700); await t.eval("document.querySelector('#words-filters .fchip.on')?.click(); 1"); await t.sleep(200); // every word (an earlier save opened "Son eklenenler"; 2.23: a lit chip is tapped off)
   t.check('Kelimeler: son eklenenlerde işaret, sayı satırında açıklaması', (await t.eval(`[...document.querySelectorAll('#words-list .word-row')].filter(r => r.querySelector('.new-dot')).length`)) > 0
-    && (await t.eval(`(() => { const r = [...document.querySelectorAll('#words-list .word-row')].find(r => r.querySelector('.wr-word').textContent === 'Hafen'); return !!r && !r.querySelector('.new-dot'); })()`)) === true
+    && (await t.eval(`(() => { const r = [...document.querySelectorAll('#words-list .word-row')].find(r => r.querySelector('.wr-word').textContent === 'der Hafen'); return !!r && !r.querySelector('.new-dot'); })()`)) === true
     && / son eklenen$/.test(await t.text('#words-count') || ''), await t.text('#words-count'));
   await t.shot('kelimeler_yeni_isaret');
   // 2.23: three chips (no "Tümü", no "Yeni"), on one line even on a small iPhone; a lit chip tapped again shows every word

@@ -12,6 +12,11 @@ Biçim:
 
 ---
 
+## 2027-01-01 · Codex ve Claude · 2.43.0
+- Kullanıcının istediği 1.000 ek Almanca kart, Almanca 08’in yereldeki ilk 20 kartıyla birleştirildi. Bu sürüm 1.020 yeni isim ve A1–B2 seviyelerinde 5.100 özgün Türkçe çevirili örnek getiriyor. Almanca paketlerde 6.020, resimli kartlarla 6.120 hazır kart var. 10.000 arşiv kartı hedefine 3.980 kaldı.
+- Çekim ve telaffuz kontrolünde yerel sözlük verisi kullanıldı. Claude Pro Opus 5.5 High kayıtlı gruplarda 1.055.699 çıktı tokenı bildirdi. Pro kotası dolunca Codex kalan kartları yazdı. İki dilde örnek tekrarı, başlık çakışmaları ve dil örnekleri denetlendi.
+- 97/97 birim testi ve 39 dosyada 1.021/1.021 tarayıcı kontrolü geçti. Yedekleme testi ilk turda Python erişiminden durdu. Liste testinin hazır arşive giren sözcükleri ve görünen artikeli güncellendi. İki test yeniden 71/71 geçti. Anahtar ve kişisel bilgi taramaları temiz. Gerçek iPhone’da denenmedi.
+
 ## 2027-01-01 · Codex · Almanca 08 başlangıcı (yerel)
 - Kullanıcının isteğiyle Almanca arşiv hedefi 10.000 karta çıktı. Almanca 08a’ya 20 yeni isim ve A1–B2 seviyelerinde 100 özgün Türkçe çevirili örnek eklendi.
 - Arşiv paketlerinde 5.020 Almanca kart var. İlk 1.000 kartlık yayın için 980, 10.000 hedefine 4.980 kart kaldı.
